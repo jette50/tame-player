@@ -193,8 +193,8 @@ class TameText {
     0x99FFFFFF,
   ); // 60% white: channel numbers, hints
   static const gold = Color(0xFFF2C14E); // channel number: header and the row you're on
-  static const playing = Color(0xFF3DDC84); // the channel that's playing: green on every theme
-  static const playingOnWhite = Color(0xFF12893F);
+  static const playing = Color(0xFFFFFFFF); // the channel that's playing: pure white with a glow, on every theme
+  static const playingOnWhite = Color(0xFFC8551B);
   static const time = Color(0xFFA9BDD6); // start and end times, quieter than the title
   static const soft = Color(0xE0FFFFFF); // a touch dimmer than white: NEXT
   static const hint = Color(0xB3FFFFFF); // button hints at the bottom
@@ -575,7 +575,8 @@ class PlayMark extends StatelessWidget {
           maxWidth: size * 1.4,
           maxHeight: size * 1.4,
           child: Icon(Icons.play_arrow_rounded, size: size, color: color, shadows: [
-            const Shadow(color: Color(0x99000000), blurRadius: 5, offset: Offset(0, 1.5)),
+            Shadow(color: color.withValues(alpha: .85), blurRadius: size * .32),
+            Shadow(color: color.withValues(alpha: .55), blurRadius: size * .75),
           ]),
         ),
       );

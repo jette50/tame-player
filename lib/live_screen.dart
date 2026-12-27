@@ -3403,19 +3403,20 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           _info(),
           _brand(),
           _guide(),
+          // the guide runs on to the bottom of the screen, and a see-through charcoal lies over it: no edge, no dark bar
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
             height: _guideFooterHeight + 26,
-            child: const IgnorePointer(
+            child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0x002C2D32), Color(0x472C2D32), Color(0xA62E2F34), Color(0xB3323338)],
-                    stops: [0, .18, .42, 1],
+                    colors: [for (final (a, c) in [(0.0, .5), (.3, .5), (.94, .5), (1.0, .56)]) Color.lerp(_tones.$2.colors[1], const Color(0xFF3F4148), c)!.withValues(alpha: a)],
+                    stops: const [0, .16, .4, 1],
                   ),
                 ),
               ),
@@ -3882,7 +3883,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (_moving == ch.id)
             Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.unfold_more_rounded, size: 22 * s, color: TameText.gold))
           else ...[
-            if (here) Padding(padding: EdgeInsets.only(left: 4, right: fav || ch.catchup ? 8 : 0), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 26 * s))),
+            if (here) Padding(padding: EdgeInsets.only(left: 4, right: fav || ch.catchup ? 11 : 0), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 26 * s))),
             if (ch.catchup) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.history_rounded, size: 15 * s, color: TameText.secondary)),
             // the shield always sits in the same place: the end of the row, in the middle
             if (fav) Padding(padding: const EdgeInsets.only(left: 5), child: FavMark(size: 14.5 * s)),
