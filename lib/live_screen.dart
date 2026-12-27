@@ -28,10 +28,10 @@ enum Area { guide, menu, full, settings, dialog, input, side }
 
 const double kChW = 300;
 const double _guideInset = 40;
-const double _guideHeroHeight = 248;
+const double _guideHeroHeight = 194;
 const double _timelineHeight = 36;
 const double _guideFooterHeight = 56; // the button hints, with open space above them
-const double _previewWidth = 384;
+const double _previewWidth = 304;
 const double _previewHeight = _previewWidth * 9 / 16;
 const double _infoLeft = _guideInset + 18;
 const double _clockWidth = 172;
@@ -118,8 +118,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   double sw = 1280, sh = 720; // stage size: always fills the window exactly
   bool get roomy => true;
   // roomy: taller rows and wider half hours (about 2 hours across instead of 2½)
-  // seven channels on Small, then six, five and four
-  double get rowH => const {'xl': 94.0, 'large': 75.5, 'medium': 63.0}[app.opt('guidesize', _defSize)] ?? 54.0;
+  // eight channels on Small, then seven, six and five
+  double get rowH => const {'xl': 86.5, 'large': 72.0, 'medium': 61.5}[app.opt('guidesize', _defSize)] ?? 54.0;
   double get _guideWidth => sw - _guideInset; // the grid runs off the right edge of the screen
   double get pxPerMin => roomy ? (_guideWidth - kChW) / 120 : 980 / 150;
   static final String _defSize = Platform.isAndroid ? 'large' : 'small';
@@ -3486,12 +3486,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final title = noInfo ? app.nameOf(ch) : splitTag(p.title).$1;
     return Positioned(
       left: _infoLeft,
-      top: 22,
+      top: 13,
       right: _previewRight + _previewWidth + 34 + _pvShift,
-      height: _guideHeroHeight - 24,
+      height: _guideHeroHeight - 16,
       child: LayoutBuilder(builder: (context, box) {
         // one line: a long title gets smaller first, and only a really long one ends in dots
-        var size = 35.0;
+        var size = 32.0;
         for (; size > 23; size -= 2) {
           final t = TextPainter(
             text: TextSpan(text: title, style: _guideText(size, weight: FontWeight.w700)),
@@ -3506,34 +3506,32 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         Widget at(double top, double h, Widget child) =>
             Positioned(left: 0, right: 0, top: top, height: h, child: Align(alignment: Alignment.centerLeft, child: child));
         return Stack(children: [
-          at(0, 46, Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(size, weight: FontWeight.w700))),
+          at(0, 42, Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(size, weight: FontWeight.w700))),
           at(
-            50,
+            45,
             28,
             noInfo
-                ? Text('No guide info', style: _guideText(20, color: TameText.about))
-                : Text.rich(
-                    TextSpan(children: [
-                      if (live) const TextSpan(text: 'LIVE   ', style: TextStyle(color: Color(0xFFFF7A6E), fontWeight: FontWeight.w700)),
-                      TextSpan(text: fmtRange(p.start, p.end)),
-                      TextSpan(text: '   ·   $meta', style: const TextStyle(color: TameText.secondary)),
-                    ]),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _guideText(20, color: TP.text),
-                  ),
+                ? Text('No guide info', style: _guideText(19, color: TameText.about))
+                : Row(children: [
+                    if (live) Text('LIVE   ', style: _guideText(19, color: const Color(0xFFFF7A6E), weight: FontWeight.w700)),
+                    Text(fmtRange(p.start, p.end), style: _guideText(19, color: TP.text)),
+                    if (live)
+                      Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: _guideProgress(progress(p, now), width: 72))
+                    else
+                      Text('   ·   ', style: _guideText(19, color: TameText.secondary)),
+                    Flexible(child: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(19, color: TameText.secondary))),
+                  ]),
           ),
-          if (live) at(84, 8, _guideProgress(progress(p, now), width: 340)),
           Positioned(
             left: 0,
             right: 0,
-            top: 106,
-            height: 52,
+            top: 81,
+            height: 51,
             child: Text(tidyDates(p.desc), maxLines: 2, overflow: TextOverflow.ellipsis, style: _guideText(18, color: TameText.about).copyWith(height: 1.38)),
           ),
           if (next)
             at(
-              168,
+              141,
               28,
               Text.rich(
                 TextSpan(children: [
@@ -4225,7 +4223,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       left: full ? 0 : sw - _previewRight - _previewWidth - _pvShift,
-      top: full ? 0 : 20,
+      top: full ? 0 : 13,
       width: full ? sw : _previewWidth,
       height: full ? sh : _previewHeight,
       child: GestureDetector(
