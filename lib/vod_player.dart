@@ -630,6 +630,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(48, 70, 48, 12),
                   decoration: const BoxDecoration(
                     gradient: kSeeThrough,
