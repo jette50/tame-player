@@ -41,12 +41,12 @@ hold Return; shot 29-options; k BackSpace; sleep .5
 n 40 Page_Up; k Return; sleep 2; hold Return; k Left Left; shot 60-bar 1; n 7 Left; for x in 1 2 3 4 5 6 7 8; do :; done; k BackSpace; sleep .5
 snd(){ (echo "== $1"; pactl list sink-inputs | grep -E "Sink Input|Mute|media.name") >> /tmp/shots/sound.log; }
 k Return; sleep .5; hold Return; k Down Down Down; shot 60b-options 1; k Return; shot 61-multi 3; snd one
-k Return; shot 62-two 5; snd two-new-on; k Right; k Left; sleep .5; snd moved-left; shot 63-left 1; k Return; shot 64-menu 1; k Return; sleep 1; k Left; shot 64b-groups 1; k Down Down; k Return; shot 64c-group 1; k Down; k Return; shot 65-three 6; snd three
-k Return Return; sleep 1; k Left; k Up; k Return; shot 65b-ask 1; k Down Return; sleep 1; xdotool type --delay 60 'music 1'; shot 65c-typed 1; k Return; shot 65d-list 1; k Down; k Return; shot 66-four 7; snd four
+k Down Down Return; sleep .5; k Down Return; shot 62-two 5; snd two-new-on; k Right; k Left; sleep .5; snd moved-left; shot 63-left 1; k Return; shot 64-menu 1; k Return; sleep 1; shot 64b-groups 1; k Down Down; k Return; shot 64c-group 1; k Down Down; k Return; shot 65-three 6; snd three
+k Return Return; sleep 1; k Up; k Return; shot 65b-ask 1; k Down Return; sleep 1; xdotool type --delay 60 'music 1'; shot 65c-typed 1; k Return; shot 65d-list 1; k Down; k Return; shot 66-four 7; snd four
 k Return Right Right Return; shot 67-bigger 2; k Return Right Right Right Return; shot 68-full 2; k Escape; shot 69-back 1
-for c in $(seq 12); do k Return Right Return; sleep .6; k Left; n $(( c % 4 )) Down; k Return; sleep .5; n $c Down; k Return; sleep 3; done; shot 69b-changed 3
+for c in $(seq 12); do k Return Right Return; sleep .6; n $(( 2 + c % 4 )) Down; k Return; sleep .5; n $c Down; k Return; sleep 3; done; shot 69b-changed 3
 pgrep tame_player >> /tmp/shots/alive.log || echo DEAD-after-change >> /tmp/shots/alive.log
-k Escape; shot 6a-leave 1; k Right Return; shot 6b-left 5; snd left
+k Escape; shot 6a-leave 1; k Right Return; for i in 1 2 3 4 5 6; do import -window root -resize 640x /tmp/intro/l$i.png; done; montage /tmp/intro/l*.png -tile 3x -geometry +3+3 /tmp/shots/6ab-leaving.png; shot 6b-left 5; snd left; k Escape; k Escape; sleep 1
 (date; pactl info | head -3; grep -E 'VmRSS|Threads' /proc/$(pgrep -x tame_player | head -1)/status) >> /tmp/shots/alive.log 2>&1
 pkill tame_player; pulseaudio -k; sleep 1; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=n; pactl set-default-sink n; $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 16; place 1
@@ -62,4 +62,17 @@ pkill tame_player; sleep 1
 $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; shot 80-line 1; hold Right; k Return; sleep .6; k Up Up; k Return; shot 24j-crash 1; k Escape Escape Escape; sleep .5
 for i in $(seq -w 1 10); do hold Right; k Return; sleep .3; k Down Return; sleep .3; k Down Return; sleep .3; [ $i = 04 ] && shot 7$i-panel .5; k Escape Escape Escape; sleep .5; shot 7$i 1; done
+pkill tame_player
+
+# reminders: the question, the message, the card on the guide, over a movie, and in multiview
+$APP >> /tmp/shots/app-$S.log 2>&1 &
+sleep 14; place 1; hold Return; k Right Right Return; shot 90-already 1; k Escape; k Right; hold Return; shot 91-later-bar 1; k Right Right Return; shot 92-ask 1; k Down Return; shot 93-set 1; shot 94-card 14; shot 95-switched 22
+k Escape; k Right; hold Return; k Right Right Return; sleep .5; k Return; sleep .5; k Escape; menu; n 3 Up; k Return; sleep 3; k Return; sleep 2; k Return; shot 96-over-movie 12; k Return; shot 97-from-movie 6
+# leaves in full screen, comes back in full screen
+pkill tame_player; sleep 1; $APP >> /tmp/shots/app-$S.log 2>&1 &
+sleep 14; place 1; shot 98-back-in-full 1; k Escape
+# text sizes, and moving a favorite
+for i in small medium xl; do hold Right; k Return; sleep .4; k Return; sleep .4; k Up Up Up Up; [ $i = medium ] && k Down; [ $i = xl ] && k Down Down Down; k Return; k Escape Escape Escape; sleep .5; shot 99-$i 1; done
+menu; n 40 Up; k Down; for x in 1 2 3; do :; done; k Escape
+grep -n -i -A8 "exception\|RenderFlex\|overflowed" /tmp/shots/app-$S.log | head -120 > /tmp/shots/errors.log
 pkill tame_player
