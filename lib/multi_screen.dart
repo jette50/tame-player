@@ -289,7 +289,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     await Future.delayed(const Duration(milliseconds: 1200));
     final out = <String>[];
     for (final p in [...panes]) {
-      if (p.gone || !p.set) continue;
+      if (p.gone || !p.set || !p.picture) continue; // this question waits on the engine, so never while it's busy starting
       final d = p.player.platform as dynamic;
       out.add('${p.ch.id}${_on(p) ? '*' : ''} mute=${await d.getProperty('mute')} sound=${await d.getProperty('audio-pts')}');
     }

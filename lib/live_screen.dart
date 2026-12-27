@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'dart:async';
-import 'dart:io' show Platform, exit;
+import 'dart:io' show InternetAddress, Platform, exit;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -275,6 +275,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _savedTimer?.cancel();
     _remTimer?.cancel();
     _browseTimer?.cancel();
+    _againTimer?.cancel();
     _inputCtl.dispose();
     _inputFocus.dispose();
     stripes.dispose();
@@ -300,7 +301,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _fixTop();
   }
 
+  String? _errSeen;
   void _onApp() {
+    if (app.error != _errSeen) {
+      _errSeen = app.error;
+      _whyNot();
+    }
     if (!mounted) return;
     if (app.fullGuideLoaded != _hadFullGuide) {
       _hadFullGuide = app.fullGuideLoaded;
@@ -2140,6 +2146,15 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       k == LogicalKeyboardKey.backspace ||
       k == LogicalKeyboardKey.gameButtonB;
 
+  final HoldSense _leftHold = HoldSense(least: 600);
+  bool _leftMenu = false; // this press of Left opened the side menu
+  void _leftSearch() {
+    _leftMenu = false;
+    _goHomeCat();
+    _closeMenu();
+    _openInput('search');
+  }
+
   void _openQuick() => setState(() {
         _setFrom = '';
         _panelFrom = Area.guide;
@@ -2195,6 +2210,28 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       }
       _okDown = null;
       return KeyEventResult.handled;
+    }
+    // Left opens the side menu right away; keep holding it and Search opens instead
+    if (k == LogicalKeyboardKey.arrowLeft) {
+      if (e is KeyUpEvent) {
+        final late = _leftHold.up(e);
+        if (late && _leftMenu && area == Area.menu) _leftSearch();
+        _leftMenu = false;
+      } else {
+        final held = _leftHold.down(e);
+        if (_leftHold.isNew) {
+          final was = area;
+          if (was == Area.guide) {
+            _act('left');
+            _leftMenu = area == Area.menu;
+            return KeyEventResult.handled;
+          }
+          _leftMenu = false;
+        } else if (_leftMenu) {
+          if (held && area == Area.menu) _leftSearch();
+          return KeyEventResult.handled; // still the same press
+        }
+      }
     }
     // OK: a short press acts on release; holding it opens the options (like TiviMate)
     if (_isOkKey(k)) {
@@ -2848,6 +2885,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       ('ok', 'OK', 'Watch, again for full screen', 'Show what\'s on', 'Pause or play'),
       ('ok+', 'Hold OK', 'Channel options', 'Player options', 'Add a poster to My List'),
       ('left', '◀', 'Playlists', 'Channels', 'Back 10 seconds'),
+      ('left+', 'Hold ◀', 'Search', '', ''),
       ('right', '▶', 'Later shows', 'Last channel', 'Ahead 10 seconds'),
       ('right+', 'Hold ▶', 'Settings and Search', '', ''),
       ('updown', '▲▼', 'Move through channels', 'Next channel', 'Down: captions on or off'),
@@ -2855,7 +2893,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       ('back+', 'Hold BACK', 'Full screen', '', ''),
     ];
     final b = _remBtn == 'up' || _remBtn == 'down' ? 'updown' : _remBtn;
-    final lit = _remHeld && (b == 'ok' || b == 'right') ? '$b+' : b;
+    final lit = _remHeld && (b == 'ok' || b == 'right' || b == 'left') ? '$b+' : b;
     const names = {'ok': 'OK', 'left': 'Left', 'right': 'Right', 'up': 'Up', 'down': 'Down'};
     Widget cell(String t, int flex, {TextStyle? style, bool on = false}) =>
         Expanded(flex: flex, child: Padding(padding: const EdgeInsets.only(right: 12), child: Text(t, maxLines: 2, style: style ?? ts(19, w: on ? FontWeight.w600 : FontWeight.w400, c: on ? TameText.inkOnWhite : Colors.white, h: 1.12))));
@@ -2901,8 +2939,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                       for (final r in rows)
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 150),
-                          height: 58,
-                          margin: const EdgeInsets.only(bottom: 5),
+                          height: 52,
+                          margin: const EdgeInsets.only(bottom: 4),
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
                             color: r.$1 == lit ? Colors.white : const Color(0x12FFFFFF),
@@ -4114,8 +4152,69 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 Kbd('OK', later ? 'Details' : full ? 'Full screen' : 'Watch'),
                 const Kbd('Hold OK', 'Options'),
                 const Kbd('Hold ▶', 'Settings'),
+                const Kbd('Hold ◀', 'Search'),
                 if (later) const Kbd('BACK', 'Back to now') else if (_lost) const Kbd('BACK', 'My channel'),
               ]),
+      ),
+    );
+  }
+
+  /// While a channel is coming back, or isn't there: quiet and dark, with its logo, its name and one line about it.
+  Widget _tuneCard(Channel ch, bool full) {
+    final (name, place) = app.renames.containsKey(ch.id) ? (app.nameOf(ch), '') : stationName(app.nameOf(ch));
+    final gone = _retries >= 5 && _compat || !(playError ?? '').startsWith('Reconnecting');
+    return Positioned.fill(
+      child: DecoratedBox(
+        decoration: const BoxDecoration(color: Color(0xFF0B0C0E)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(0, -.1),
+              radius: .95,
+              colors: [Color.lerp(_guideLook.base, Colors.white, .1)!.withValues(alpha: .95), _guideLook.base.withValues(alpha: .35), const Color(0x000B0C0E)],
+              stops: const [0, .55, 1],
+            ),
+          ),
+          child: FittedBox(
+            child: SizedBox(
+              width: full ? 1280 : 560,
+              height: full ? 720 : 315,
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                ChannelBadge(ch: ch, w: 96, h: 64, fontSize: 25),
+                const SizedBox(height: 20),
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(27, w: FontWeight.w600, c: Colors.white)),
+                if (place.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(place, style: ts(15.5, c: TameText.secondary))),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: 150,
+                  height: 3,
+                  child: gone
+                      ? null
+                      : AnimatedBuilder(
+                          animation: stripes,
+                          builder: (context, _) {
+                            final t = (stripes.value * 4) % 1;
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: Stack(children: [
+                                const Positioned.fill(child: ColoredBox(color: Color(0x29FFFFFF))),
+                                Positioned(left: -60 + 210 * Curves.easeInOut.transform(t), top: 0, bottom: 0, width: 60, child: const ColoredBox(color: Color(0xFFFF8A45))),
+                              ]),
+                            );
+                          },
+                        ),
+                ),
+                SizedBox(height: gone ? 0 : 15),
+                Text(gone ? 'This channel is off right now' : _retries < 3 ? 'Getting it back' : 'Still trying', style: ts(17, w: FontWeight.w500, c: Colors.white)),
+                if (gone || _retries >= 3)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(gone ? 'Your provider isn\'t sending it. Try it again later.' : 'Your provider is slow to answer', style: ts(15, c: TameText.secondary)),
+                  ),
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -4173,19 +4272,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   child: Text('Press OK on a show to start watching',
                       textAlign: TextAlign.center, style: ts(18, c: const Color(0xFF8DA0B5))),
                 ),
-              if (showStripes)
-                AnimatedBuilder(
-                  animation: stripes,
-                  builder: (context, _) => CustomPaint(
-                    painter: StripesPainter(
-                      stripes.value,
-                      _guideLook.background.colors.first,
-                      _guideLook.background.colors.last,
-                      app.renames.containsKey(ch!.id) ? app.nameOf(ch) : stationName(app.nameOf(ch)).$1,
-                      playError ?? (paused ? 'Paused' : 'Tuning in…'),
-                    ),
-                  ),
-                ),
+              if (showStripes) _tuneCard(ch, full),
               if (paused)
                 Center(
                   child: Container(
@@ -4845,44 +4932,68 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         ),
       );
 
+  // ---- couldn't load: finds out whose side it's on, and keeps trying by itself
+  bool? _netOff; // null = still finding out
+  int _againIn = 0;
+  Timer? _againTimer;
+  bool get _cantReach => (app.error ?? '').contains('reach');
+
+  void _whyNot() {
+    _againTimer?.cancel();
+    _netOff = null;
+    if (!_cantReach) return;
+    Future.wait([
+      for (final h in const ['google.com', 'cloudflare.com'])
+        InternetAddress.lookup(h).then((a) => a.isNotEmpty).timeout(const Duration(seconds: 5)).catchError((_) => false),
+    ]).then((l) {
+      if (mounted) setState(() => _netOff = !l.contains(true));
+    });
+    _againIn = 15;
+    _againTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || app.error == null) return t.cancel();
+      if (area != Area.guide) return; // not while you're in Settings
+      setState(() => _againIn--);
+      if (_againIn > 0) return;
+      t.cancel();
+      app.openAccount(app.active);
+    });
+  }
+
   Widget _loadingPanel() {
     final err = app.error;
+    final name = app.acc?.name ?? 'your channels';
+    final (title, about) = !_cantReach
+        ? ('Couldn\'t load $name', err ?? '')
+        : _netOff == null
+            ? ('Couldn\'t load $name', 'Finding out why')
+            : _netOff!
+                ? ('This device isn\'t online', 'Check your Wi-Fi or the internet box. Your channels come back by themselves once it\'s on.')
+                : ('Your provider isn\'t answering', 'Your internet is fine. $name is down or busy right now. If you just signed in, check the server address in Settings.');
     return Positioned.fill(
       child: Container(
-        decoration: TP.background,
+        decoration: BoxDecoration(gradient: _panelGrad),
         alignment: Alignment.center,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset('assets/logo.png', width: 120),
-          const SizedBox(height: 24),
+          Image.asset('assets/logo.png', width: 92),
+          const SizedBox(height: 22),
           if (err == null) ...[
-            const SizedBox(width: 36, height: 36, child: CircularProgressIndicator(color: TP.orange, strokeWidth: 3)),
+            const SizedBox(width: 32, height: 32, child: CircularProgressIndicator(color: TP.orange, strokeWidth: 3)),
             const SizedBox(height: 18),
-            Text('Loading your channels…', style: ts(22, w: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text(app.acc?.name ?? '', style: ts(16, c: TP.dim2)),
+            Text('Loading your channels', style: ts(22, w: FontWeight.w700, c: Colors.white)),
+            const SizedBox(height: 5),
+            Text(app.acc?.name ?? '', style: ts(16, c: TameText.secondary)),
           ] else ...[
-            Text('Couldn\'t load ${app.acc?.name ?? 'your channels'}', style: ts(24, w: FontWeight.w800)),
-            const SizedBox(height: 10),
-            SizedBox(width: 640, child: Text(err, textAlign: TextAlign.center, style: ts(17, c: TP.dim2, h: 1.4))),
+            Text(title, style: ts(27, w: FontWeight.w700, c: Colors.white)),
+            const SizedBox(height: 8),
+            SizedBox(width: 560, child: Text(about, textAlign: TextAlign.center, style: ts(17.5, c: TameText.about, h: 1.4))),
+            if (_cantReach) ...[
+              const SizedBox(height: 12),
+              Text('Trying again in ${math.max(0, _againIn)}', style: ts(16, c: TameText.secondary)),
+            ],
             const SizedBox(height: 22),
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              GestureDetector(
-                onTap: () => app.openAccount(app.active),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                  decoration: BoxDecoration(color: TP.orange, borderRadius: BorderRadius.circular(10)),
-                  child: Text('OK  Try again', style: ts(17, w: FontWeight.w700, c: const Color(0xFF111111))),
-                ),
-              ),
-              const SizedBox(width: 14),
-              GestureDetector(
-                onTap: _openSettings,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                  decoration: BoxDecoration(color: TP.kbd, borderRadius: BorderRadius.circular(10)),
-                  child: Text('☰  Settings', style: ts(17, w: FontWeight.w700)),
-                ),
-              ),
+            HintRow([
+              GestureDetector(onTap: () => app.openAccount(app.active), child: const Kbd('OK', 'Try now')),
+              GestureDetector(onTap: _openSettings, child: const Kbd('◀', 'Settings')),
             ]),
           ],
         ]),

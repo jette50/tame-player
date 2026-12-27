@@ -57,54 +57,6 @@ class ChannelBadge extends StatelessWidget {
   }
 }
 
-/// The moving channel-colored stripes shown while a channel loads or can't play.
-class StripesPainter extends CustomPainter {
-  final double t;
-  final Color from, to; // the theme's own colors
-  final String title, sub;
-  StripesPainter(this.t, this.from, this.to, this.title, this.sub);
-
-  @override
-  void paint(Canvas c, Size s) {
-    final rect = Offset.zero & s;
-    final g = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [from, to],
-    );
-    c.drawRect(rect, Paint()..shader = g.createShader(rect));
-    final k = s.width / 960;
-    final p = Paint()..color = const Color(0x0DFFFFFF);
-    final span = s.width + 300 * k;
-    for (var i = 0; i < 7; i++) {
-      final x = ((t * span + i * 170 * k) % span) - 150 * k;
-      final path = Path()
-        ..moveTo(x, 0)
-        ..lineTo(x + 90 * k, 0)
-        ..lineTo(x - 60 * k, s.height)
-        ..lineTo(x - 150 * k, s.height)
-        ..close();
-      c.drawPath(path, p);
-    }
-    void text(String str, double size, FontWeight w, Color col, double dy) {
-      final tp = TextPainter(
-        text: TextSpan(text: str, style: TextStyle(fontFamily: 'Roboto', fontSize: size * k, fontWeight: w, color: col)),
-        textDirection: TextDirection.ltr,
-        textAlign: TextAlign.center,
-        maxLines: 1,
-        ellipsis: '…',
-      )..layout(maxWidth: s.width * 0.88);
-      tp.paint(c, Offset((s.width - tp.width) / 2, s.height / 2 + dy * k - tp.height / 2));
-    }
-
-    text(title, 58, FontWeight.w800, Colors.white, -30);
-    if (sub.isNotEmpty) text(sub, 34, FontWeight.w500, const Color(0xFFCFD8E3), 42);
-  }
-
-  @override
-  bool shouldRepaint(covariant StripesPainter o) => o.t != t || o.title != title || o.sub != sub || o.from != from;
-}
-
 /// A remote button and what it does.
 class Kbd extends StatelessWidget {
   final String k, label;
