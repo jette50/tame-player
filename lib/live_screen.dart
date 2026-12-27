@@ -28,7 +28,7 @@ enum Area { guide, menu, full, settings, dialog, input, side }
 
 const double kChW = 300;
 const double _guideInset = 40;
-const double _guideHeroHeight = 194;
+const double _guideHeroHeight = 200;
 const double _timelineHeight = 36;
 const double _guideFooterHeight = 56; // the button hints, with open space above them
 const double _previewWidth = 304;
@@ -119,7 +119,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   bool get roomy => true;
   // roomy: taller rows and wider half hours (about 2 hours across instead of 2½)
   // eight channels on Small, then seven, six and five
-  double get rowH => const {'xl': 86.5, 'large': 72.0, 'medium': 61.5}[app.opt('guidesize', _defSize)] ?? 54.0;
+  double get rowH => const {'xl': 85.5, 'large': 71.0, 'medium': 61.0}[app.opt('guidesize', _defSize)] ?? 53.4;
   double get _guideWidth => sw - _guideInset; // the grid runs off the right edge of the screen
   double get pxPerMin => roomy ? (_guideWidth - kChW) / 120 : 980 / 150;
   static final String _defSize = Platform.isAndroid ? 'large' : 'small';
@@ -3799,7 +3799,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final own = app.nameOf(ch);
     final (name, place) = app.renames.containsKey(ch.id) ? (own, '') : stationName(own);
     final s = guideScale;
-    final style = _guideText(14 * s, weight: here || isCur ? FontWeight.w600 : FontWeight.w500).copyWith(height: 1.14);
+    final style = _guideText(12.7 * s, weight: here || isCur ? FontWeight.w600 : FontWeight.w500).copyWith(height: 1.25);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _tapChannel(i),
@@ -3831,7 +3831,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 ? Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: style)
                 : Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
-                    Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(10.8 * s, color: TameText.secondary).copyWith(height: 1.25)),
+                    Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(10.4 * s, color: TameText.secondary).copyWith(height: 1.35)),
                   ]),
           ),
           if (_moving == ch.id)
