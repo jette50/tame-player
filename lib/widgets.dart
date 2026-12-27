@@ -805,12 +805,12 @@ class NoteBar extends StatelessWidget {
 /// Where a [NoteBar] goes on any page.
 class NoteSpot extends StatelessWidget {
   final String? text;
-  final double bottom;
-  const NoteSpot(this.text, {super.key, this.bottom = 16});
+  final double bottom, right; // [right]: keeps clear of a side panel
+  const NoteSpot(this.text, {super.key, this.bottom = 16, this.right = 0});
   @override
   Widget build(BuildContext context) => Positioned(
         left: 0,
-        right: 0,
+        right: right,
         bottom: bottom,
         child: IgnorePointer(
           child: AnimatedSwitcher(

@@ -5168,6 +5168,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Widget _toastWidget() {
     final m = toast;
     final text = m?.replaceFirst(RegExp(r'^(●|▶|★|❚❚|♥|♡)\s*'), '');
-    return NoteSpot(text, bottom: area == Area.settings && !_barMode ? 74 : _barMode ? _barH * _panelK + 14 : _isFull && osd ? 218 : 7);
+    final panel = area == Area.settings && !_barMode && setPage != 'remote' && setPage != 'crash';
+    return NoteSpot(text, right: panel ? _setW * _panelK : 0, bottom: _barMode ? _barH * _panelK + 14 : _isFull && osd ? 218 : 7);
   }
 }
