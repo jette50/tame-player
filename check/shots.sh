@@ -36,7 +36,7 @@ k s; shot 1a-ask 1; k Down Return; sleep 1; xdotool type --delay 60 'w r a l'; s
 k s; k Down Return; sleep 1; xdotool type --delay 60 'a and e'; shot 1e-ae 1; k Escape; k s; k Down Return; sleep 1; xdotool type --delay 60 'hbo two'; shot 1f-hbo 1; k Escape; k s; k Down Return; sleep 1; xdotool type --delay 60 'music'; k Return; shot 1g-list 1; k Down Down Return; shot 1h-picked 4; k Escape
 # settings
 hold Right; k Return; sleep .4; shot 20-settings; k Down; k Return; shot 20b-pick; k Escape; k Down; k Return; shot 21-fav-groups; n 1 Down; k Return; shot 22-many; k Down Down Return; shot 23-many-on .5; k Escape Escape; k Down; k Return; shot 24-order; k Down; k Return; k Down Down; k Return; shot 24b-order .5; k Escape
-n 4 Up; shot 24c-end; k Return; shot 24d-advanced; n 5 Down; shot 24e-adv2; k Escape; n 5 Up; shot 24f; k Return; shot 24g-backup 1; k Down; k Return; shot 24h-restore 1; k Escape; k Escape; sleep .5; shot 24i-menu; k Return; sleep .4; k Up Up; k Return; shot 24j-crash 1; k Escape; k Escape; k Down Down; k Return; hold Right; shot 25-remote; k Left; shot 26-left 1; k Escape; shot 26a-back 1; sleep 1.2; xdotool key Escape; sleep .25; xdotool key Escape; sleep .5; k Up; k Return; shot 26b-search 1; k Escape; shot 26c-back 1; k Escape
+n 4 Up; shot 24c-end; k Return; shot 24d-advanced; n 5 Down; shot 24e-adv2; k Escape; n 5 Up; shot 24f; k Return; shot 24g-backup 1; k Down; k Return; shot 24h-restore 1; k Escape; sleep .5; shot 24i-menu; k Return; sleep .4; k Up Up; k Return; shot 24j-crash 1; k Escape; k Escape; k Down Down; k Return; hold Right; shot 25-remote; k Left; shot 26-left 1; k Escape; shot 26a-back 1; sleep 1.2; xdotool key Escape; sleep .25; xdotool key Escape; sleep .5; k Up; k Return; shot 26b-search 1; k Escape; shot 26c-back 1; k Escape
 menu; shot 27-menu; k Down; k Return; sleep 1; hold Return; shot 28-fav-bar; k Escape; shot 28b-favs
 hold Return; shot 29-options; k BackSpace; sleep .5
 # multiview
@@ -77,7 +77,7 @@ sleep 14; place 1; shot 98-back-in-full 1; k Escape; sleep 1
 # moving a favorite, hiding a playlist
 menu; k Down Return; sleep .6; hold Return; k Right; shot 9a-fav-on 1; n 5 Right; shot 9a2 .5; k Return; sleep .6; shot 9b-moving 1; k Down; shot 9c-moved 1; k Return; shot 9d-done .8; menu; k Down Down Down; hold Return; shot 9e-hide 1; k Escape; k Escape
 # text sizes
-siz(){ hold Right; k Return; sleep .4; k Return; sleep .4; k $1; k Return; k Escape Escape; sleep 3; shot $2 1; }
+siz(){ hold Right; k Return; sleep .4; k Return; sleep .4; k $1; k Return; k Escape Escape Escape; sleep 3; shot $2 1; }
 siz Up 99a-medium; siz Up 99b-small; siz "Down Down Down" 99c-xl
 # matching the voices, in full screen
 k Return Return; sleep 2; hold Return; sleep .5; k Down; k Return Return; shot 9f-voices 1; k Down Return; shot 9g-sleep 1; k Escape; shot 9h-sleep-card 28; sleep 40; shot 9i-dark 1; k Down; shot 9j-awake 8; k Escape; sleep 1
