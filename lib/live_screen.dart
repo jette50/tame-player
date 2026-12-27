@@ -4293,6 +4293,64 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   /// While a channel is coming back, or isn't there: quiet and dark, with its logo, its name and one line about it.
+  /// A channel that's down, in full screen: one box that says so, which channel it is, and what you can do.
+  Widget _noSignal(Channel ch, String name, String place) {
+    Widget step(int n, String t, String sub) => Padding(
+          padding: const EdgeInsets.only(top: 18),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(color: Color(0xFFC8551B), shape: BoxShape.circle),
+              child: Text('$n', style: ts(18, w: FontWeight.w700, c: Colors.white)),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(t, style: ts(21, w: FontWeight.w600, c: Colors.white, h: 1.25)),
+                Text(sub, style: ts(18, c: TameText.secondary, h: 1.35)),
+              ]),
+            ),
+          ]),
+        );
+    return SizedBox(
+      width: 660,
+      child: LitBox(
+        radius: 26,
+        padding: const EdgeInsets.fromLTRB(34, 28, 34, 34),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('No signal', style: ts(36, w: FontWeight.w700, c: Colors.white)),
+          const SizedBox(height: 20),
+          Container(
+            height: 92,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0x4DFFFFFF)),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5A5E68), Color(0xFF3C3F47)]),
+            ),
+            child: Row(children: [
+              const SizedBox(width: 18),
+              ChannelBadge(ch: ch, w: 92, h: 62, fontSize: 26),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(28, w: FontWeight.w700, c: Colors.white, h: 1.2)),
+                  if (place.isNotEmpty) Text(place, maxLines: 1, style: ts(18, c: TameText.secondary)),
+                ]),
+              ),
+              const SizedBox(width: 16),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          step(1, 'It\'s your provider, not your TV', 'You can stay here. The channel comes back by itself.'),
+          step(2, 'Or press Up or Down for another channel', 'Press Left to pick one from your favorites.'),
+        ]),
+      ),
+    );
+  }
+
   Widget _tuneCard(Channel ch, bool full) {
     final (name, place) = app.renames.containsKey(ch.id) ? (app.nameOf(ch), '') : stationName(app.nameOf(ch));
     final gone = _offAir || _retries >= 5 && _compat || !(playError ?? '').startsWith('Reconnecting');
@@ -4312,7 +4370,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOut,
               padding: EdgeInsets.only(bottom: !full ? 0 : osd ? 190 : 40),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              child: gone && full ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: _noSignal(ch, name, place))) : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Container(
                   width: 236 * k,
                   height: 150 * k,
