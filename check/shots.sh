@@ -26,7 +26,7 @@ k Escape; k f; shot 05-toast .6; k f; sleep 1; k Escape; shot 06-exit 1; k Escap
 # flipping fast in full screen: 60 presses, then one at a time
 k Return; sleep 1; for x in $(seq 60); do xdotool key Down; sleep .06; done; shot 07-flip 3; for x in $(seq 14); do xdotool key Up; sleep .5; done; shot 08-flip2 3; pgrep tame_player >> /tmp/shots/alive.log || echo DEAD-after-flip >> /tmp/shots/alive.log
 (date; pactl info | head -20; timeout 4 pactl list short sink-inputs; grep -E 'VmRSS|Threads' /proc/$(pgrep -x tame_player | head -1)/status) >> /tmp/shots/alive.log 2>&1
-k Right; shot 09-info 1.5
+k Right; shot 09-info 1.5; k Return; shot 09b-buttons .8; k Escape; shot 09c-name .8
 k Left; shot 10-shelf 2; k Down; shot 12-shelf-fav 2; k Down; k Right; k Return; shot 15-picked 2; k Escape; shot 18-guide 1
 n 6 Down; shot 18b-scrolled 1; k Escape; shot 18c-my-channel 1
 # the side menu: scrolling fast, around the end
@@ -55,7 +55,7 @@ k Escape; shot 6a-leave 1; k Right Return; for i in 1 2 3 4 5 6; do import -wind
 pkill tame_player; pulseaudio -k; sleep 1; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=n; pactl set-default-sink n; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 16; place 1
 # movies, shows, apps
-menu; n 3 Up; k Return; shot 30-movies 6; k Right Right; shot 31-movies-right 2; k Up; k Left; k Return; shot 33-drop 1; k Escape; k Right; k Return; sleep .5; xdotool type --delay 90 harbor; shot 34-search 2; k Down; shot 35-results 1; k Return; shot 36-detail 3; k Return; sleep 5; k Down; shot 37-movie 1.5; n 5 Right; shot 38-skip .3; sleep 3; k Escape
+menu; n 3 Up; k Return; shot 30-movies 6; k Right Right; shot 31-movies-right 2; k Up; k Left; k Return; shot 33-drop 1; k Escape; k Right; k Return; sleep .5; xdotool type --delay 90 harbor; shot 34-search 2; k Down; shot 35-results 1; k Return; shot 36-detail 3; k Return; sleep 5; k Down; shot 37-movie 1.5; n 5 Right; shot 38-skip .3; k Escape; shot 38b-title .5; sleep 5; k Up; k Escape Escape; shot 39-left 1
 pkill tame_player; sleep 1; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 & 
 sleep 14; place 1; menu; n 2 Up; k Return; shot 40-shows 6; k Return; shot 41-show 3; k Down; k Down; shot 42-episodes 1; k Return; sleep 5; n 17 Right; shot 43-episode 5; shot 44-next 7; shot 45-after 9; k Escape; sleep 1; k Escape; k Escape; k Escape; k Escape; sleep 1
 pkill tame_player; sleep 1; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
