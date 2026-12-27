@@ -447,8 +447,14 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  void _showOsd() {
-    setState(() => osd = true);
+  bool _osdAll = true; // the time bar and the buttons too, or only the title
+
+  /// BACK first takes the buttons away and leaves the title. The next one stops.
+  void _showOsd({bool all = true}) {
+    setState(() {
+      osd = true;
+      _osdAll = all;
+    });
     _captionSpot();
     _osdTimer?.cancel();
     _osdTimer = Timer(const Duration(seconds: 4), () {
@@ -554,6 +560,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
     final now = DateTime.now();
     if (now.difference(_lastBack).inMilliseconds < 300) return;
     _lastBack = now;
+    if (osd && _osdAll && _moving && error == null) return _showOsd(all: false);
     _save(); // before the page behind shows, so Resume is there right away
     Navigator.of(context).maybePop();
   }
@@ -630,6 +637,8 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     if (it.subtitle.isNotEmpty) Text(it.subtitle, style: ts(16, c: TameText.secondary)),
                     Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(27, w: FontWeight.w700, c: Colors.white)),
+                    if (!_osdAll) const SizedBox(height: 16),
+                    if (_osdAll) ...[
                     const SizedBox(height: 7),
                     LayoutBuilder(
                       builder: (context, c) => GestureDetector(
@@ -654,9 +663,10 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
                         const Kbd('▶', 'Ahead 10 seconds'),
                         Kbd('OK', playing ? 'Pause' : 'Play'),
                         Kbd('▼', _capTracks.isEmpty ? 'No captions' : 'Captions: ${caps ? 'On' : 'Off'}'),
-                        const Kbd('BACK', 'Stop and save your spot'),
+                        const Kbd('BACK', 'Hide'),
                       ]),
                     ),
+                    ],
                   ]),
                 ),
               ),

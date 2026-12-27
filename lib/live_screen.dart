@@ -840,8 +840,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     });
   }
 
-  void _showOsd() {
-    setState(() => osd = true);
+  bool _osdAll = false; // the buttons too, or only the name of what's on
+
+  /// Two steps: arriving on a channel shows only its name. OK brings the buttons, BACK takes them away again.
+  void _showOsd({bool all = false}) {
+    setState(() {
+      osd = true;
+      _osdAll = all;
+    });
     _osdTimer?.cancel();
     _osdTimer = Timer(const Duration(seconds: 5), () {
       if (mounted && !paused) setState(() => osd = false);
@@ -2689,12 +2695,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         }
       case 'ok':
         // the bar says OK Options, so with the bar up that's what it does
-        if (osd) {
+        if (osd && _osdAll) {
           _openPanel('player', ch: playing);
         } else {
-          _showOsd();
+          _showOsd(all: true);
         }
       case 'back':
+        if (osd && _osdAll) return _showOsd();
         _exitFull();
       case 'fav':
         _toggleFav(playing);
@@ -2720,7 +2727,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           _openShelf();
         }
       default:
-        _showOsd();
+        _showOsd(all: true);
     }
   }
 
@@ -4453,11 +4460,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           left: 0,
           right: 0,
           bottom: 0,
-          height: 214,
-          child: DecoratedBox(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            height: _osdAll ? 214 : 178,
             decoration: const BoxDecoration(gradient: kSeeThrough),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(inside, 0, inside, 10),
+              padding: EdgeInsets.fromLTRB(inside, 0, inside, _osdAll ? 10 : 24),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SizedBox(
                   height: 88,
@@ -4498,8 +4507,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                     ),
                   ]),
                 ),
-                const SizedBox(height: 14),
-                SizedBox(
+                if (_osdAll) const SizedBox(height: 14),
+                if (_osdAll) SizedBox(
                   height: 36,
                   child: HintRow([
                     const Kbd('◀', 'Channels'),
@@ -4510,7 +4519,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                         ChannelBadge(ch: prev, w: 40, h: 26, fontSize: 11),
                       ]),
                     const Kbd('OK', 'Options'),
-                    const Kbd('BACK', 'Guide'),
+                    const Kbd('BACK', 'Hide'),
                   ]),
                 ),
               ]),
