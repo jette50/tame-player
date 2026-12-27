@@ -19,7 +19,22 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
-    companion object { @Volatile var inFront = false }
+    companion object {
+        @Volatile var inFront = false
+        private var open = 0
+    }
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        open++
+    }
+
+    /** Leaving Tame: the video engine must not go on by itself once its screen is gone, or it ends in a crash. */
+    override fun onDestroy() {
+        open--
+        if (open <= 0) android.os.Process.killProcess(android.os.Process.myPid())
+        super.onDestroy()
+    }
 
     override fun onResume() {
         super.onResume()
