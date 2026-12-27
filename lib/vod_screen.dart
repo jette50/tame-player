@@ -113,6 +113,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    MovieAhead.drop();
     _focus.dispose();
     _menuScroll.dispose();
     _searchCtl.dispose();
@@ -461,6 +462,13 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
         seasons = eps.keys.toList()..sort();
         if (seasons.isNotEmpty) dzone = 'eps';
       });
+      // starts loading while you read, so Play is quick
+      if (!series) {
+        await Future.delayed(const Duration(milliseconds: 350));
+        if (!mounted || sel != v || zone != 'detail' || ModalRoute.of(context)?.isCurrent != true) return;
+        final at = app.vodPos('m${v.id}');
+        MovieAhead.get(app, _movieUrl(v), at > 30 ? at : 0);
+      }
     } catch (_) {
       if (mounted) setState(() => loadingInfo = false);
     }
@@ -501,12 +509,16 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
     });
   }
 
+  String _movieUrl(VodItem v) {
+    final md = info['movie_data'] is Map ? info['movie_data'] as Map : const {};
+    return client!.movieUrl(v.id, '${md['container_extension'] ?? v.ext}');
+  }
+
   void _playMovie({required bool resume}) {
     final v = sel;
     if (v == null) return;
-    final md = info['movie_data'] is Map ? info['movie_data'] as Map : const {};
     final key = 'm${v.id}';
-    _play(VodPlay(client!.movieUrl(v.id, '${md['container_extension'] ?? v.ext}'), v.title, 'Movie', key,
+    _play(VodPlay(_movieUrl(v), v.title, 'Movie', key,
         startAt: resume ? app.vodPos(key) : 0, capKey: key));
   }
 
@@ -924,6 +936,8 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    // you left the movie's page without playing it: let go of what was loading
+    if (zone != 'detail' && MovieAhead.waiting) WidgetsBinding.instance.addPostFrameCallback((_) => MovieAhead.drop());
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, r) {

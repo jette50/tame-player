@@ -35,6 +35,90 @@ String hms(Duration d) {
   return h > 0 ? '$h:$mm:$ss' : '$mm:$ss';
 }
 
+/// A movie that's already loading while you're still reading about it, so it starts right after you press Play.
+class MovieAhead {
+  static MovieAhead? _now;
+  static bool get waiting => _now != null;
+
+  final Player player;
+  final String url;
+  final int startAt;
+  late final VideoController vc = VideoController(player, configuration: videoConfig());
+  late final Future<void> pic, opened;
+  late final StreamSubscription _err;
+  bool failed = false;
+
+  MovieAhead._(this.player, this.url, this.startAt, AppState app) {
+    vc;
+    final (w0, h0) = sizeFrom(app.opt('vodsize', '1920x1080'));
+    pic = readyPicture(player, vc, w: w0, h: h0);
+    _err = player.stream.error.listen((_) => failed = true);
+    opened = () async {
+      try {
+        await _tuneMovie(player, app, startAt);
+        await pic;
+        await player.open(Media(url), play: false).timeout(const Duration(seconds: 14));
+      } catch (_) {
+        failed = true;
+      }
+    }();
+  }
+
+  static void get(AppState app, String url, int startAt) {
+    if (_now?.url == url) return;
+    drop();
+    _now = MovieAhead._(Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024)), url, startAt, app);
+  }
+
+  static MovieAhead? take(String url) {
+    final x = _now;
+    if (x == null) return null;
+    if (x.url != url || x.failed) {
+      drop();
+      return null;
+    }
+    _now = null;
+    x._err.cancel();
+    return x;
+  }
+
+  static void drop() {
+    final x = _now;
+    _now = null;
+    if (x == null) return;
+    x._err.cancel();
+    letGoOf(x.player);
+  }
+}
+
+/// Tunes the engine for quick starts.
+Future<void> _tuneMovie(Player player, AppState app, int startAt) async {
+  final d = player.platform as dynamic;
+  final props = <String, String>{
+    'cache': 'yes',
+    // saves up a moment first, so it starts once and keeps going instead of stopping again right away
+    'cache-pause-initial': 'yes',
+    'cache-pause-wait': '1.5',
+    'demuxer-max-bytes': '${64 * 1024 * 1024}',
+    'demuxer-readahead-secs': '60',
+    'cache-secs': '60',
+    'network-timeout': '20',
+    // look at less of the file before the picture starts, and jump to the nearest full picture
+    'demuxer-lavf-probesize': '1000000',
+    'demuxer-lavf-analyzeduration': '1',
+    'hr-seek': 'no',
+    'sid': 'no',
+    'user-agent': app.opt('ua', 'tame') == 'vlc' ? 'VLC/3.0.20 LibVLC/3.0.20' : 'TamePlayer/0.1',
+    'alang': app.opt('alang', 'eng,en'),
+    'start': startAt > 5 ? '$startAt' : 'none',
+  };
+  for (final e in props.entries) {
+    try {
+      await d.setProperty(e.key, e.value);
+    } catch (_) {}
+  }
+}
+
 class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
   late VodPlay it = widget.play;
   late Player player;
@@ -54,35 +138,25 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
   bool _moving = false, _slow = false;
   Timer? _slowTimer;
 
-  /// Tunes the engine for quick starts, then opens the title (resuming right at the saved spot).
+  MovieAhead? _ahead;
+
+  /// Opens the title, resuming right at the saved spot. One that was loading already only has to go.
   Future<void> _start() async {
-    try {
-      final d = player.platform as dynamic;
-      final props = <String, String>{
-        'cache': 'yes',
-        // saves up a moment first, so it starts once and keeps going instead of stopping again right away
-        'cache-pause-initial': 'yes',
-        'cache-pause-wait': '1.5',
-        'demuxer-max-bytes': '${64 * 1024 * 1024}',
-        'demuxer-readahead-secs': '60',
-        'cache-secs': '60',
-        'network-timeout': '20',
-        // look at less of the file before the picture starts, and jump to the nearest full picture
-        'demuxer-lavf-probesize': '1000000',
-        'demuxer-lavf-analyzeduration': '1',
-        'hr-seek': 'no',
-        'sid': 'no',
-        'user-agent': widget.app.opt('ua', 'tame') == 'vlc' ? 'VLC/3.0.20 LibVLC/3.0.20' : 'TamePlayer/0.1',
-        'alang': widget.app.opt('alang', 'eng,en'),
-        'start': it.startAt > 5 ? '${it.startAt}' : 'none',
-      };
-      for (final e in props.entries) {
-        try {
-          await d.setProperty(e.key, e.value);
-        } catch (_) {}
-      }
-      if (it.startAt > 5) _seeked = true;
-    } catch (_) {}
+    final a = _ahead;
+    _ahead = null;
+    if (a != null) {
+      _seeked = true;
+      _mark('ready');
+      it.started?.call();
+      await a.opened;
+      if (!mounted || !identical(a.player, player)) return;
+      if (a.failed) return _fresh();
+      if (it.startAt != a.startAt) await player.seek(Duration(seconds: it.startAt));
+      await player.play();
+      return;
+    }
+    await _tuneMovie(player, widget.app, it.startAt);
+    if (it.startAt > 5) _seeked = true;
     _mark('ready');
     it.started?.call();
     if (!mounted) return;
@@ -237,11 +311,19 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
   }
 
   void _make() {
-    player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024));
-    vc = VideoController(player, configuration: videoConfig(compat: _compat));
+    final a = _ahead = _compat ? null : MovieAhead.take(it.url);
+    if (a != null) {
+      player = a.player;
+      vc = a.vc;
+      _picReady = a.pic;
+    } else {
+      player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024));
+      vc = VideoController(player, configuration: videoConfig(compat: _compat));
+      final (w0, h0) = sizeFrom(widget.app.opt('vodsize', '1920x1080'));
+      _picReady = readyPicture(player, vc, w: w0, h: h0);
+    }
     _pic = GlobalKey();
-    final (w0, h0) = sizeFrom(widget.app.opt('vodsize', '1920x1080'));
-    _picReady = readyPicture(player, vc, w: w0, h: h0);
+    _from = null;
     _subs.add(player.stream.position.listen((p) {
       if (!mounted) return;
       final to = _target;
@@ -250,7 +332,11 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
         if (_seekTimer != null || ((p - to).inSeconds.abs() > 12 && DateTime.now().difference(_sentAt).inSeconds < 6)) return;
         _target = null;
       }
-      if (!_moving && p > Duration.zero && (p - pos).inMilliseconds.abs() > 0 && (player.state.width ?? 0) > 0 && !player.state.buffering) _mark('moving');
+      // "moving" only counts once the picture has really gone on for half a second
+      if (!_moving && (player.state.width ?? 0) > 0 && !player.state.buffering && player.state.playing) {
+        if (_from == null || p < _from!) _from = p;
+        if (p - _from! >= const Duration(milliseconds: 500)) _mark('moving');
+      }
       setState(() => pos = p);
       _nextSoon();
     }));
@@ -291,7 +377,18 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
         Navigator.of(context).maybePop();
       }
     }));
+    if (a != null) {
+      // what it found out while it was loading ahead
+      total = player.state.duration;
+      if (total > Duration.zero) _marks.add('provider 0.0');
+      if ((player.state.width ?? 0) > 0) _marks.add('picture 0.0');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyCaps();
+      });
+    }
   }
+
+  Duration? _from; // where the picture was when it first showed
 
   /// It wouldn't start: try once more the backup way before giving up.
   void _failed() {

@@ -188,7 +188,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       setState(() {
         hasVideo = (w ?? 0) > 0;
         if (hasVideo) _keepSize();
-        if (hasVideo) {
+        if (hasVideo) _seenAt = DateTime.now();
+        if (hasVideo && !_offAir) {
           _retries = 0;
           playError = null;
           if (_otherName) {
@@ -200,13 +201,38 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       });
     }));
     _subs.add(player.stream.completed.listen((done) {
-      if (done) _scheduleReconnect(); // a live channel should never "finish": the stream dropped
+      if (!done) return;
+      // a live channel should never "finish". One that stops twice after the same short time is the provider's
+      // own "offline" clip: from then on Tamé's screen stays up until the real channel is there.
+      final ran = _seenAt == null ? null : DateTime.now().difference(_seenAt!);
+      _seenAt = null;
+      if (ran != null && ran.inSeconds < 40) {
+        if (_clip != null && (ran - _clip!).inMilliseconds.abs() < 3000) _offAir = true;
+        _clip = ran;
+      } else if (ran != null) {
+        _clip = null;
+      }
+      if (_offAir) _hush(true);
+      _scheduleReconnect();
     }));
     _applyPlayerProps();
     _subs.add(player.stream.error.listen(_onPlayError));
     if (old != null) {
       letGoOf(old); // only once its video has really stopped
     }
+  }
+
+  DateTime? _seenAt; // when the picture came up
+  Duration? _clip; // how long the last short one lasted
+  bool _offAir = false;
+  void _hush(bool on) => (player.platform as dynamic)?.setProperty('mute', on ? 'yes' : 'no').catchError((_) {});
+
+  void _backOnAir() {
+    _seenAt = null;
+    _clip = null;
+    if (!_offAir) return;
+    _offAir = false;
+    _hush(false);
   }
 
   bool _playerReady = false;
@@ -308,6 +334,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _whyNot();
     }
     if (!mounted) return;
+    _news++;
     if (app.fullGuideLoaded != _hadFullGuide) {
       _hadFullGuide = app.fullGuideLoaded;
       if (area == Area.input && _inputMode == 'search') {
@@ -393,6 +420,17 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   void _scheduleReconnect() {
     if (!mounted || playingId == null || paused || (_flipTimer?.isActive ?? false)) return;
+    void later(int seconds) {
+      _retryTimer?.cancel();
+      _retryTimer = Timer(Duration(seconds: seconds), () {
+        if (mounted && playingId != null && playError != null) _open();
+      });
+    }
+
+    if (_offAir) {
+      setState(() => playError = 'This channel is off right now');
+      return later(20);
+    }
     if (_retries >= 5) {
       // last resort: play it the other way (not straight through the box's video chip)
       if (!_compat) {
@@ -403,7 +441,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         return;
       }
       setState(() => playError = 'This channel isn\'t playing right now');
-      return;
+      return later(30); // it comes back by itself
     }
     _retries++;
     setState(() => playError = 'Reconnecting… ($_retries of 5)');
@@ -652,6 +690,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   void _watch() {
     final f = _first;
     if (f != null && playingId == null && introDone.value && !_away && area != Area.input) _tune(f);
+    // it has played on past the end of the "offline" clip: the real channel is back
+    if (_offAir && _seenAt != null && !buffering && DateTime.now().difference(_seenAt!) > _clip! + const Duration(seconds: 4)) {
+      _backOnAir();
+      _retries = 0;
+      setState(() => playError = null);
+    }
     if (playingId == null || paused || _away || buffering || !hasVideo || playError != null || _opening || (_flipTimer?.isActive ?? false)) {
       _still = 0;
       return;
@@ -681,6 +725,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     }
     _retries = 0;
     _retryTimer?.cancel();
+    _backOnAir();
     if (playingId != ch.id) {
       // every channel starts out the fast way
       _stalls = 0;
@@ -1663,7 +1708,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _browseTimer?.cancel();
     // Search, Settings and the rest aren't groups: the guide goes back to the group you came from
     final id = m.kind == 'cat' ? allCats[m.cat].id : _homeCat;
-    _browseTimer = Timer(const Duration(milliseconds: 220), () {
+    _browseTimer = Timer(const Duration(milliseconds: 340), () {
       if (!mounted || area != Area.menu || id == _catId) return;
       if (id == _homeCat) {
         setState(_goHomeCat);
@@ -2049,6 +2094,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   int _rightTaps = 0;
   (DateTime, DateTime, bool, int, int) _rightFrom = (DateTime(2000), DateTime(2000), false, 0, 0);
   bool _rightDown = false; // still held
+  DateTime _sideAt = DateTime(2000); // the last sign of life from Left or Right
   LogicalKeyboardKey? _slipKey; // the wheel is one ring: a thumb holding Right can touch its neighbor
   DateTime _quietTo = DateTime(2000); // after the panel opens, nothing counts until the wheel is let go
 
@@ -2073,6 +2119,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   bool _slipped(LogicalKeyboardKey k, KeyEvent e) {
     final wheel = k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown || k == (_sideLeft ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.arrowLeft) || _isOkKey(k);
     if (!wheel) return false;
+    if (_rightDown && DateTime.now().difference(_sideAt).inMilliseconds > 900) _rightDown = false;
+    if (area == Area.menu) {
+      _slipKey = null;
+      return false;
+    }
     if (_rightHold.fired && _rightIn && (_rightDown || DateTime.now().isBefore(_quietTo))) {
       _quietTo = DateTime.now().add(const Duration(milliseconds: 250));
       return true;
@@ -2255,6 +2306,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     // Nothing moves until the button is let go, so a long press never slides the guide first.
     if (k == LogicalKeyboardKey.arrowRight || k == LogicalKeyboardKey.arrowLeft) {
       final left = k == LogicalKeyboardKey.arrowLeft;
+      _sideAt = DateTime.now();
       if (left != _sideLeft) {
         if (e is KeyUpEvent) return KeyEventResult.handled; // the other one is already in charge
         _rightGo();
@@ -2522,6 +2574,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           // the guide behind the panel follows the highlighted group
           _browseTo(items[menuIdx]);
           _scrollMenu();
+          if (const bool.fromEnvironment('APPS')) debugPrint('tame: menu $a $menuIdx');
           setState(() {});
         }
       case 'ok':
@@ -3423,7 +3476,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (!_isFull) _guideBackdrop(),
           _info(),
           _brand(),
-          _guide(),
+          _guideKept(),
           // the guide runs on to the bottom of the screen, and a see-through charcoal lies over it: no edge, no dark bar
           Positioned(
             left: 0,
@@ -3642,6 +3695,24 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         }),
       ]),
     );
+  }
+
+  Widget? _kept;
+  Object? _keptFor;
+  int _news = 0; // goes up whenever the app has something new to show
+
+  /// While a side panel is open the guide behind it stands still, so it isn't drawn again for every press. That made
+  /// a slower box fall behind, and a press of Up or Down seemed to do nothing.
+  Widget _guideKept() {
+    if (area != Area.menu && (area != Area.settings || _barMode || _picking) && area != Area.input) {
+      _kept = null;
+      return _guide();
+    }
+    final now = DateTime.now();
+    final key = (area, _catId, row, top, win, cursor, playingId, _news, now.minute, _moving, (sw, sh, toast == null));
+    if (_kept != null && key == _keptFor) return _kept!;
+    _keptFor = key;
+    return _kept = _guide();
   }
 
   Widget _guide() {
@@ -4225,55 +4296,57 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// While a channel is coming back, or isn't there: quiet and dark, with its logo, its name and one line about it.
   Widget _tuneCard(Channel ch, bool full) {
     final (name, place) = app.renames.containsKey(ch.id) ? (app.nameOf(ch), '') : stationName(app.nameOf(ch));
-    final gap = full ? 20.0 : 11.0;
-    final gone = _retries >= 5 && _compat || !(playError ?? '').startsWith('Reconnecting');
+    final gone = _offAir || _retries >= 5 && _compat || !(playError ?? '').startsWith('Reconnecting');
+    final k = full ? 1.0 : .6;
     return Positioned.fill(
       child: DecoratedBox(
-        decoration: const BoxDecoration(color: Color(0xFF0B0C0E)),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0, -.1),
-              radius: .95,
-              colors: [Color.lerp(_guideLook.base, Colors.white, .1)!.withValues(alpha: .95), _guideLook.base.withValues(alpha: .35), const Color(0x000B0C0E)],
-              stops: const [0, .55, 1],
-            ),
-          ),
-          child: FittedBox(
-            child: SizedBox(
-              width: full ? 1280 : 440,
-              height: full ? 720 : 247.5,
+        // the same charcoal on every color theme
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(center: Alignment(0, -.2), radius: 1.05, colors: [Color(0xFF34373D), Color(0xFF202227), Color(0xFF131417)], stops: [0, .5, 1]),
+        ),
+        child: FittedBox(
+          child: SizedBox(
+            width: full ? 1280 : 620,
+            height: full ? 720 : 348.75,
+            // clear of the channel information along the bottom
+            child: AnimatedPadding(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              padding: EdgeInsets.only(bottom: !full ? 0 : osd ? 190 : 40),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                ChannelBadge(ch: ch, w: full ? 102 : 72, h: full ? 68 : 48, fontSize: full ? 27 : 20),
-                SizedBox(height: gap),
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(full ? 30 : 24, w: FontWeight.w600, c: Colors.white)),
-                if (place.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(place, style: ts(15.5, c: TameText.secondary))),
-                SizedBox(height: gap),
-                SizedBox(
-                  width: 150,
-                  height: 3,
-                  child: gone
-                      ? null
-                      : AnimatedBuilder(
-                          animation: stripes,
-                          builder: (context, _) {
-                            final t = (stripes.value * 4) % 1;
-                            return ClipRRect(
-                              borderRadius: BorderRadius.circular(2),
-                              child: Stack(children: [
-                                const Positioned.fill(child: ColoredBox(color: Color(0x29FFFFFF))),
-                                Positioned(left: -60 + 210 * Curves.easeInOut.transform(t), top: 0, bottom: 0, width: 60, child: const ColoredBox(color: Color(0xFFFF8A45))),
-                              ]),
-                            );
-                          },
-                        ),
+                Container(
+                  width: 236 * k,
+                  height: 150 * k,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(26 * k),
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF474A52), Color(0xFF292B30)]),
+                    border: Border.all(color: const Color(0x2EFFFFFF)),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x99000000), blurRadius: 50, offset: Offset(0, 22)),
+                      BoxShadow(color: Color(0x14FFFFFF), blurRadius: 80),
+                    ],
+                  ),
+                  child: ChannelBadge(ch: ch, w: 168 * k, h: 106 * k, fontSize: 46 * k),
                 ),
-                SizedBox(height: gone ? 0 : gap * .75),
-                Text(gone ? 'This channel is off right now' : _retries < 3 ? 'Getting it back' : 'Still trying', style: ts(19, w: FontWeight.w500, c: Colors.white)),
+                SizedBox(height: 28 * k),
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(full ? 40 : 30, w: FontWeight.w700, c: Colors.white)),
+                if (place.isNotEmpty) Padding(padding: EdgeInsets.only(top: 4 * k), child: Text(place, style: ts(full ? 21 : 18, c: TameText.secondary))),
+                SizedBox(height: 26 * k),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (!gone) ...[
+                    SizedBox.square(
+                      dimension: full ? 24 : 21,
+                      child: const CircularProgressIndicator(strokeWidth: 3, color: Color(0xFFFF8A45), backgroundColor: Color(0x33FFFFFF)),
+                    ),
+                    const SizedBox(width: 14),
+                  ],
+                  Text(gone ? 'This channel is off right now' : _retries < 3 ? 'Getting it back' : 'Still trying', style: ts(full ? 23 : 21, w: FontWeight.w500, c: Colors.white)),
+                ]),
                 if (gone || _retries >= 3)
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(gone ? 'Your provider isn\'t sending it. Try it again later.' : 'Your provider is slow to answer', style: ts(16.5, c: TameText.secondary)),
+                    padding: EdgeInsets.only(top: 8 * k),
+                    child: Text(gone ? 'It\'s your provider, not your TV. It comes back here by itself.' : 'Your provider is slow to answer', style: ts(full ? 19 : 16, c: TameText.secondary)),
                   ),
               ]),
             ),

@@ -723,7 +723,7 @@ class AppState extends ChangeNotifier {
   /// Movies you stopped partway through, and shows you've been watching. Newest first.
   List<VodItem> watching(bool series) => [
         for (final v in _vread('watching', series))
-          if (series || vodPos('m${v.id}') > 30) v,
+          if (series || vodPos('m${v.id}') > 2) v,
       ];
   void addWatching(VodItem v) {
     final l = _vread('watching', v.series)..removeWhere((x) => x.id == v.id);
