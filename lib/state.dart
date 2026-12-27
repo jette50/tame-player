@@ -449,6 +449,9 @@ class AppState extends ChangeNotifier {
   String _didNow = '';
   late final String didBefore = _prefs.getString('did') ?? '';
 
+  /// Remembered without redrawing anything.
+  void keepQuiet(String key, String v) => _prefs.setString('opt_$key', v);
+
   void setOpt(String key, String v) {
     _prefs.setString('opt_$key', v);
     if (key == 'shift' || key == 'days') {
@@ -536,20 +539,19 @@ class AppState extends ChangeNotifier {
   bool hasReminder(Channel c, Program p) =>
       reminders.any((r) => r['ch'] == c.id && r['start'] == p.start.millisecondsSinceEpoch);
 
-  void toggleReminder(Channel c, Program p) {
+  void toggleReminder(Channel c, Program p, {int lead = 1}) {
     final ms = p.start.millisecondsSinceEpoch;
     final before = reminders.length;
     reminders.removeWhere((r) => r['ch'] == c.id && r['start'] == ms);
-    if (reminders.length == before) reminders.add({'ch': c.id, 'start': ms, 'title': p.title});
+    if (reminders.length == before) reminders.add({'ch': c.id, 'start': ms, 'title': p.title, 'lead': lead});
     _saveReminders();
   }
 
-  /// Reminders whose show starts within a minute (removed once handed out).
-  List<Map<String, dynamic>> dueReminders({int leadMinutes = 1}) {
+  /// Reminders that are due, each as early as you asked for (removed once handed out).
+  List<Map<String, dynamic>> dueReminders() {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final lead = leadMinutes * 60000;
     // a snoozed one comes back right on time, not early
-    bool isDue(Map<String, dynamic> r) => (r['start'] as int) <= now + (r['snooze'] == true ? 0 : lead);
+    bool isDue(Map<String, dynamic> r) => (r['start'] as int) <= now + (r['snooze'] == true ? 0 : ((r['lead'] as int?) ?? 1) * 60000);
     final due = reminders.where(isDue).toList();
     if (due.isNotEmpty) {
       reminders.removeWhere(isDue);

@@ -40,12 +40,21 @@ class MainActivity : FlutterActivity() {
     private val micCode = 7302
     private var heard: MethodChannel.Result? = null
     private var prompt = ""
+    private var channel: MethodChannel? = null
+    private var heardAny = false
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tooLong = Runnable { // it never stays on "listening"
+        if (recognizer == null) finishActivity(listenCode)
+        done(if (heardAny) null else "!")
+    }
     private var recognizer: SpeechRecognizer? = null
     private val work = Executors.newSingleThreadExecutor()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tame/tv").setMethodCallHandler { call, result ->
+        val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tame/tv")
+        channel = ch
+        ch.setMethodCallHandler { call, result ->
             when (call.method) {
                 "apps" -> background(result) { installedApps() }
                 "picture" -> background(result) { picture(call.arguments as String) }
@@ -211,48 +220,78 @@ class MainActivity : FlutterActivity() {
         .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         .putExtra(RecognizerIntent.EXTRA_PROMPT, p)
 
+    // Tamé listens by itself first. The box's own voice screen is only the backup: on some boxes it never answers.
     private fun listen(p: String, result: MethodChannel.Result) {
         done(null) // only one at a time
         heard = result
         prompt = p
-        // the box's own listening screen first; it brings its own microphone permission
-        try {
-            startActivityForResult(listenIntent(p), listenCode)
-            return
-        } catch (e: Exception) { }
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) return done(null)
+        heardAny = false
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return boxScreen()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) direct()
         else requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), micCode)
     }
 
+    private fun boxScreen() {
+        if (heard == null) return
+        try {
+            startActivityForResult(listenIntent(prompt), listenCode)
+            main.removeCallbacks(tooLong)
+            main.postDelayed(tooLong, 20000)
+        } catch (e: Exception) {
+            done("!")
+        }
+    }
+
     private fun direct() {
-        val r = SpeechRecognizer.createSpeechRecognizer(this)
+        val r = try { SpeechRecognizer.createSpeechRecognizer(this) } catch (e: Exception) { return boxScreen() }
         recognizer = r
+        main.removeCallbacks(tooLong)
+        main.postDelayed(tooLong, 12000)
         r.setRecognitionListener(object : RecognitionListener {
-            override fun onResults(b: Bundle?) = done(b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull())
-            override fun onError(e: Int) = done(null)
-            override fun onReadyForSpeech(b: Bundle?) {}
+            override fun onResults(b: Bundle?) = done(words(b))
+            override fun onError(e: Int) {
+                if (recognizer !== r) return
+                // it ran, but nobody said anything it knew
+                if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) return done(null)
+                recognizer = null
+                main.removeCallbacks(tooLong)
+                try { r.destroy() } catch (x: Exception) { }
+                boxScreen()
+            }
+            override fun onReadyForSpeech(b: Bundle?) {
+                heardAny = true
+                channel?.invokeMethod("voice", "ready")
+            }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(v: Float) {}
             override fun onBufferReceived(b: ByteArray?) {}
             override fun onEndOfSpeech() {}
-            override fun onPartialResults(b: Bundle?) {}
+            override fun onPartialResults(b: Bundle?) {
+                words(b)?.takeIf { it.isNotBlank() }?.let { channel?.invokeMethod("voice", it) }
+            }
             override fun onEvent(t: Int, b: Bundle?) {}
         })
-        r.startListening(listenIntent(prompt))
+        try { r.startListening(listenIntent(prompt).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)) } catch (e: Exception) {
+            recognizer = null
+            boxScreen()
+        }
     }
 
+    private fun words(b: Bundle?) = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+
     private fun done(text: String?) {
-        heard?.success(text)
+        main.removeCallbacks(tooLong)
+        val r = heard
         heard = null
-        recognizer?.destroy()
+        r?.success(text)
+        try { recognizer?.destroy() } catch (e: Exception) { }
         recognizer = null
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, grants: IntArray) {
         super.onRequestPermissionsResult(code, permissions, grants)
         if (code == micCode) {
-            if (grants.firstOrNull() == PackageManager.PERMISSION_GRANTED) direct() else done(null)
+            if (grants.firstOrNull() == PackageManager.PERMISSION_GRANTED) direct() else boxScreen()
         }
     }
 

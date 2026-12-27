@@ -181,7 +181,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                         width: 284,
                         child: _tile(i),
                       ),
-                    if (note != null) Positioned(right: 30, bottom: 24, child: CornerNote(note!)),
+                    NoteSpot(note),
                     const Positioned(
                       left: 48,
                       bottom: 24,

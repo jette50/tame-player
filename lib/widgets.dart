@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +8,7 @@ import 'package:media_kit/media_kit.dart' show Player;
 import 'package:media_kit_video/media_kit_video.dart';
 
 
+import 'tame_premium_look.dart';
 import 'theme.dart';
 import 'xtream.dart';
 
@@ -88,14 +91,14 @@ class StripesPainter extends CustomPainter {
         text: TextSpan(text: str, style: TextStyle(fontFamily: 'Roboto', fontSize: size * k, fontWeight: w, color: col)),
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
-        maxLines: 2,
+        maxLines: 1,
         ellipsis: '…',
-      )..layout(maxWidth: s.width * 0.9);
+      )..layout(maxWidth: s.width * 0.88);
       tp.paint(c, Offset((s.width - tp.width) / 2, s.height / 2 + dy * k - tp.height / 2));
     }
 
-    text(title, 64, FontWeight.w800, Colors.white, -24);
-    if (sub.isNotEmpty) text(sub, 30, FontWeight.w500, const Color(0xFFCFD8E3), 44);
+    text(title, 58, FontWeight.w800, Colors.white, -30);
+    if (sub.isNotEmpty) text(sub, 34, FontWeight.w500, const Color(0xFFCFD8E3), 42);
   }
 
   @override
@@ -110,9 +113,105 @@ class Kbd extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         KeyCap(k),
-        const SizedBox(width: 10),
-        Text(label, style: ts(20.5, w: FontWeight.w500, c: labelColor)),
+        const SizedBox(width: 9),
+        Text(label, style: ts(18, w: FontWeight.w500, c: labelColor.withValues(alpha: .86))),
       ]);
+}
+
+/// A row of button hints, in the middle of the screen.
+class HintRow extends StatelessWidget {
+  final List<Widget> kids;
+  final double gap;
+  const HintRow(this.kids, {super.key, this.gap = 38});
+  @override
+  Widget build(BuildContext context) => Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 0; i < kids.length; i++) ...[if (i > 0) SizedBox(width: gap), kids[i]],
+          ]),
+        ),
+      );
+}
+
+/// The round button on the remote, with the part you press lit up. The same on every remote, arrows or not.
+class WheelKey extends StatelessWidget {
+  final Set<String> lit; // left right up down ok
+  final double size;
+  const WheelKey(this.lit, {super.key, this.size = 31});
+  @override
+  Widget build(BuildContext context) => SizedBox.square(dimension: size, child: CustomPaint(painter: _WheelPainter(lit)));
+}
+
+class _WheelPainter extends CustomPainter {
+  final Set<String> lit;
+  const _WheelPainter(this.lit);
+  @override
+  void paint(Canvas c, Size s) {
+    final m = s.center(Offset.zero), r = s.width / 2 - 1;
+    c.drawCircle(m, r, Paint()..color = const Color(0x1FFFFFFF));
+    const from = {'right': -.25, 'down': .25, 'left': .75, 'up': 1.25};
+    for (final e in from.entries) {
+      if (!lit.contains(e.key)) continue;
+      c.drawArc(Rect.fromCircle(center: m, radius: r * .73), e.value * math.pi, math.pi / 2, false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = r * .42
+            ..color = const Color(0xFFFF8A45));
+    }
+    c.drawCircle(m, r * .38, Paint()..color = lit.contains('ok') ? const Color(0xFFFF8A45) : const Color(0x40FFFFFF));
+    c.drawCircle(m, r, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..color = const Color(0xCCFFFFFF));
+  }
+
+  @override
+  bool shouldRepaint(_WheelPainter o) => o.lit != lit;
+}
+
+/// A little see-through, charcoal, with a thin light edge: every message and card that comes up over the screen.
+BoxDecoration glassBox({double radius = 13, double solid = .8}) => BoxDecoration(
+      color: const Color(0xFF1B1E23).withValues(alpha: solid),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: const Color(0x4DFFFFFF)),
+      boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 24, offset: Offset(0, 9))],
+    );
+
+/// The one button size used everywhere.
+class SlimButton extends StatelessWidget {
+  final String label;
+  final bool on; // the one you're on
+  final bool lit; // switched on: a gold button with a check mark
+  final Widget? icon;
+  final double height;
+  final bool wide;
+  final VoidCallback? onTap;
+  const SlimButton(this.label, {super.key, required this.on, this.lit = false, this.icon, this.height = 38, this.wide = false, this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final ink = on || lit ? TameText.inkOnWhite : Colors.white;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: height,
+        padding: EdgeInsets.symmetric(horizontal: height * .42),
+        decoration: BoxDecoration(
+          color: on ? Colors.white : lit ? TameText.gold : const Color(0x24FFFFFF),
+          borderRadius: BorderRadius.circular(height * .27),
+          border: lit ? Border.all(color: TameText.gold, width: 2.4) : null,
+        ),
+        child: Row(mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (icon != null) ...[
+            IconTheme(data: IconThemeData(size: height * .5, color: ink), child: icon!),
+            const SizedBox(width: 7),
+          ],
+          Text(label, maxLines: 1, style: ts(height * .415, w: FontWeight.w600, c: ink)),
+          if (lit) ...[const SizedBox(width: 6), Icon(Icons.check_rounded, size: height * .5, color: ink)],
+        ]),
+      ),
+    );
+  }
 }
 
 /// Solid charcoal with a thin light edge: buttons, labels and cards that look the same on every color theme.
@@ -230,7 +329,7 @@ class FavMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mark = Image.asset('assets/logo.png',
+    final mark = Image.asset('assets/fav.png', // the logo's shield in gold
         width: size, height: size, fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'Favorite');
     if (!filled) return Opacity(opacity: 0.4, child: mark);
     return TweenAnimationBuilder<double>(
@@ -334,6 +433,7 @@ class TagPill extends StatelessWidget {
 /// twice (once to learn its size, then again), which is slower and could leave a channel stuck.
 Future<void> readyPicture(Player p, VideoController vc, {int w = 1280, int h = 720}) async {
   if (!Platform.isAndroid) return;
+  _holdSurface(p, vc);
   try {
     final handle = await p.handle.timeout(const Duration(seconds: 3));
     await vc.platform.future.timeout(const Duration(seconds: 3));
@@ -344,6 +444,58 @@ Future<void> readyPicture(Player p, VideoController vc, {int w = 1280, int h = 7
     }
     await Future.delayed(const Duration(milliseconds: 60));
   } catch (_) {}
+}
+
+/// Keeps one picture surface for as long as the player lives. The video library throws the surface away and makes a
+/// new one whenever a channel comes in at another size, while the box's video chip is still drawing on the old one.
+/// With two channels up that could take the whole app down. The chip draws any size on the surface it has, so only
+/// the shape on the screen has to change. Must be called right after the controller is made, to be first in line.
+void _holdSurface(Player p, VideoController vc) {
+  dynamic pc;
+  vc.platform.future.then((c) {
+    if (c is PlatformVideoController && c.configuration.vo == 'mediacodec_embed') pc = c;
+  }).catchError((_) {});
+  p.stream.videoParams.listen((v) {
+    final c = pc;
+    if (c == null || p.platform == null) return;
+    final turned = v.rotate == 90 || v.rotate == 270;
+    final w = (turned ? v.dh : v.dw) ?? 0, h = (turned ? v.dw : v.dh) ?? 0;
+    if (w <= 0 || h <= 0) return;
+    try {
+      if (((c.wid.value as int?) ?? 0) == 0) return; // no surface yet: let the library make one
+      c.rect.value = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+    } catch (_) {}
+  });
+}
+
+/// Lets go of a player for good, but only once its video has really stopped. Throwing one away while the video chip
+/// is still busy with it closes the whole app; one that never stops is left alone instead.
+Future<void> letGoOf(Player p) async {
+  final stop = p.stop();
+  var stopped = false;
+  final wait = stop.then((_) => stopped = true).catchError((_) => false);
+  await Future.any([wait, Future.delayed(const Duration(seconds: 3))]);
+  unawaited(() async {
+    if (!stopped) await wait;
+    if (!stopped) return;
+    await Future.delayed(const Duration(milliseconds: 1500));
+    if (Platform.isAndroid) {
+      var idle = false;
+      for (var i = 0; i < 20 && !idle; i++) {
+        try {
+          idle = await (p.platform as dynamic).getProperty('idle-active').timeout(const Duration(seconds: 1)) == 'yes';
+        } catch (_) {}
+        if (!idle) await Future.delayed(const Duration(milliseconds: 500));
+      }
+      if (!idle) {
+        debugPrint('tame: a player never stopped, left alone');
+        return;
+      }
+    }
+    try {
+      await p.dispose();
+    } catch (_) {}
+  }());
 }
 
 /// The picture size to get ready for: the same as last time, which it nearly always is.
@@ -372,37 +524,35 @@ class KeyCap extends StatelessWidget {
   const KeyCap(this.k, {super.key});
   @override
   Widget build(BuildContext context) {
-    // every button name sits in its own soft box, so it never runs into the words next to it
-    const icons = {
-      '◀': [Icons.arrow_left_rounded],
-      '▶': [Icons.arrow_right_rounded],
-      '◀▶': [Icons.arrow_left_rounded, Icons.arrow_right_rounded],
-      '▲▼': [Icons.arrow_drop_up_rounded, Icons.arrow_drop_down_rounded],
-      '▲': [Icons.arrow_drop_up_rounded],
-      '▼': [Icons.arrow_drop_down_rounded],
-      '♥': [Icons.shield_rounded],
-      'rw': [Icons.fast_rewind_rounded],
-      'ff': [Icons.fast_forward_rounded],
+    const wheel = {
+      '◀': {'left'},
+      '▶': {'right'},
+      '◀▶': {'left', 'right'},
+      '▲▼': {'up', 'down'},
+      '▲': {'up'},
+      '▼': {'down'},
+      'OK': {'ok'},
     };
-    final held = k.startsWith('Hold ') && icons.containsKey(k.substring(5));
-    final ic = icons[held ? k.substring(5) : k];
-    final small = k == '♥' || k == 'rw' || k == 'ff';
-    return Container(
-      height: 34,
-      constraints: const BoxConstraints(minWidth: 38),
-      padding: EdgeInsets.symmetric(horizontal: ic == null || held ? 11 : 5),
-      decoration: charcoalBox(),
-      child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-        if (ic == null || held) Text(held ? 'Hold' : k, style: ts(17.5, w: FontWeight.w800, c: Colors.white)),
-        if (held) const SizedBox(width: 2),
-        for (final d in ic ?? const <IconData>[])
-          // the triangles have a lot of empty space around them: trim it
-          SizedBox(
-            width: 23,
-            child: OverflowBox(maxWidth: 52, maxHeight: 52, child: Icon(d, size: small ? 24 : 43, color: Colors.white)),
-          ),
-      ]),
-    );
+    final held = k.startsWith('Hold ');
+    final name = held ? k.substring(5) : k;
+    final lit = wheel[name];
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      if (held) ...[
+        Text('Hold', style: ts(18, w: FontWeight.w700, c: Colors.white)),
+        const SizedBox(width: 7),
+      ],
+      if (lit != null)
+        WheelKey(lit)
+      else
+        // a real button with a name on it, like BACK
+        Container(
+          height: 26,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: const Color(0xCCFFFFFF), width: 1.5)),
+          child: Text(name, style: ts(14.5, w: FontWeight.w700, c: Colors.white)),
+        ),
+    ]);
   }
 }
 
@@ -609,83 +759,78 @@ SubtitleViewConfiguration captionLook(String size, {double lift = 0}) => Subtitl
       padding: EdgeInsets.fromLTRB(40, 0, 40, 40 + lift),
     );
 
-/// The same pop-up message everywhere: charcoal, down in the corner.
-class CornerNote extends StatelessWidget {
+/// The same little message everywhere: one slim line at the bottom, in the middle.
+class NoteBar extends StatelessWidget {
   final String text;
-  const CornerNote(this.text, {super.key});
+  const NoteBar(this.text, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-        constraints: const BoxConstraints(maxWidth: 520),
-        padding: const EdgeInsets.fromLTRB(20, 17, 26, 17),
-        decoration: charcoalBox(radius: 14, line: const Color(0x40FFFFFF)).copyWith(
-          boxShadow: const [BoxShadow(color: Color(0xA6000000), blurRadius: 30, offset: Offset(0, 12))],
-        ),
+        constraints: const BoxConstraints(maxWidth: 760),
+        height: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        decoration: glassBox(solid: .88),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const FavMark(size: 38),
-          const SizedBox(width: 16),
-          Flexible(child: Text(text, maxLines: 3, style: ts(22, w: FontWeight.w600, c: Colors.white, h: 1.25))),
+          Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(18, w: FontWeight.w600, c: Colors.white))),
         ]),
+      );
+}
+
+/// Where a [NoteBar] goes on any page.
+class NoteSpot extends StatelessWidget {
+  final String? text;
+  final double bottom;
+  const NoteSpot(this.text, {super.key, this.bottom = 16});
+  @override
+  Widget build(BuildContext context) => Positioned(
+        left: 0,
+        right: 0,
+        bottom: bottom,
+        child: IgnorePointer(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: text == null ? const SizedBox(height: 42) : Center(key: ValueKey(text), child: NoteBar(text!)),
+          ),
+        ),
       );
 }
 
 /// "Are you sure?": a charcoal box that owns the screen. The safe answer is on the left.
 class AskBox extends StatelessWidget {
-  final String title, sub, no, yes;
+  final String title, sub;
+  final List<String> options;
   final int at;
+  final bool ends; // the last answer ends something: a hint of orange
   final void Function(int) onTap;
-  const AskBox({super.key, required this.title, required this.sub, required this.no, required this.yes, required this.at, required this.onTap});
+  AskBox({super.key, required this.title, required this.sub, String no = '', String yes = '', List<String>? options, required this.at, required this.onTap, this.ends = true})
+      : options = options ?? [no, yes];
 
   @override
   Widget build(BuildContext context) {
-    Widget btn(String label, int i) {
-      final on = at == i;
-      return Expanded(
-        child: GestureDetector(
-          onTap: () => onTap(i),
-          child: AnimatedScale(
-            scale: on ? 1.04 : 1,
-            duration: const Duration(milliseconds: 150),
-            child: Container(
-              height: 45,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? Colors.white : const Color(0x14FFFFFF),
-                borderRadius: BorderRadius.circular(12),
-                // the one that ends something has a hint of orange
-                border: Border.all(color: on ? Colors.white : (i == 1 ? const Color(0xB3F4752A) : const Color(0x66FFFFFF)), width: 1.6),
-                boxShadow: on ? const [BoxShadow(color: Color(0x80000000), blurRadius: 18, offset: Offset(0, 8))] : null,
-              ),
-              child: Text(label, style: ts(17.5, w: FontWeight.w800, c: on ? const Color(0xFF1A1C20) : Colors.white)),
-            ),
-          ),
-        ),
-      );
-    }
-
+    final many = options.length > 2;
+    Widget btn(int i) => SlimButton(options[i], on: at == i, wide: true, height: 40, onTap: () => onTap(i));
     return ColoredBox(
-      color: const Color(0xC7050608), // the screen behind goes dark, so the box owns it
+      color: const Color(0x99050608), // the screen behind goes darker, so the box owns it
       child: Center(
         child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: .94, end: 1),
+          tween: Tween(begin: .95, end: 1),
           duration: const Duration(milliseconds: 170),
           curve: Curves.easeOutCubic,
           builder: (context, v, child) => Transform.scale(scale: v, child: child),
           child: Container(
-            width: 380,
-            padding: const EdgeInsets.fromLTRB(28, 24, 28, 26),
-            decoration: charcoalBox(radius: 22, line: const Color(0x47FFFFFF)).copyWith(
-              boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 60, offset: Offset(0, 24))],
-            ),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Image.asset('assets/logo.png', width: 60, filterQuality: FilterQuality.medium),
-              const SizedBox(height: 12),
-              Text(title, textAlign: TextAlign.center, style: ts(22.5, w: FontWeight.w800, c: Colors.white)),
+            width: many ? 340 : 380,
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+            decoration: glassBox(radius: 20, solid: .92),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(21, w: FontWeight.w700, c: Colors.white)),
               if (sub.isNotEmpty) ...[
                 const SizedBox(height: 5),
-                Text(sub, textAlign: TextAlign.center, style: ts(15.5, c: const Color(0xE6FFFFFF), h: 1.35)),
+                Text(sub, textAlign: TextAlign.center, style: ts(15.5, c: const Color(0xD9FFFFFF), h: 1.35)),
               ],
-              const SizedBox(height: 20),
-              Row(children: [btn(no, 0), const SizedBox(width: 13), btn(yes, 1)]),
+              const SizedBox(height: 18),
+              if (many)
+                for (var i = 0; i < options.length; i++) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 9), child: btn(i))
+              else
+                Row(children: [Expanded(child: btn(0)), const SizedBox(width: 11), Expanded(child: btn(1))]),
             ]),
           ),
         ),

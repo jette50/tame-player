@@ -85,35 +85,6 @@ class TameLook {
     Color(0xFFE08A2C),
   );
 
-  static const stormIndigo = TameLook(
-    'Storm indigo',
-    Color(0xFF2A2F52),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF363C62), Color(0xFF2A2F52), Color(0xFF1E2240)], stops: [0, 0.55, 1]),
-    Color(0xFFE08A2C),
-  );
-
-  static const bronze = TameLook(
-    'Bronze',
-    Color(0xFF3A291C),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF4A3524), Color(0xFF3A291C), Color(0xFF2A1D14)], stops: [0, 0.55, 1]),
-    Color(0xFFE08A2C),
-  );
-
-  // From the Apple TV demo (exact demo colors)
-  static const sapphireGold = TameLook(
-    'Sapphire & gold',
-    Color(0xFF061547),
-    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0B2470), Color(0xFF061547), Color(0xFF040E33)], stops: [0, 0.6, 1]),
-    Color(0xFFE8B84A),
-  );
-
-  static const sapphireViolet = TameLook(
-    'Sapphire to violet',
-    Color(0xFF1B1660),
-    LinearGradient(begin: Alignment(-0.35, -1), end: Alignment(0.35, 1), colors: [Color(0xFF0A2A7A), Color(0xFF1B1660), Color(0xFF3A1260)], stops: [0, 0.5, 1]),
-    Color(0xFFFF9F6B),
-  );
-
   static const twilight = TameLook(
     'Twilight',
     Color(0xFF1E1F55),
@@ -121,25 +92,28 @@ class TameLook {
     Color(0xFFFFB07A),
   );
 
-  static const royalNight = TameLook(
-    'Royal night',
-    Color(0xFF0A1440),
-    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0E1B52), Color(0xFF0A1440), Color(0xFF070E2E)], stops: [0, 0.6, 1]),
-    Color(0xFFFFB25C),
+  /// For people who don't want a color: a soft dark gray, never flat black.
+  static const charcoal = TameLook(
+    'Charcoal',
+    Color(0xFF24272C),
+    LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [Color(0xFF3A3E45), Color(0xFF24272C), Color(0xFF14161A)], stops: [0, 0.48, 1]),
+    Color(0xFFF2C14E),
+    time: Color(0xFFC4C8CF),
+    about: Color(0xFFB9BEC6),
   );
 
   static const byId = {
     'cocoa': cocoa,
+    'charcoal': charcoal,
     'sapphire': sapphire,
     'slate': slateNavy,
     'dusk': duskBlue,
-    'storm': stormIndigo,
-    'bronze': bronze,
-    'sapgold': sapphireGold,
-    'sapviolet': sapphireViolet,
     'twilight': twilight,
-    'royalnight': royalNight,
   };
+
+  /// Colors that are gone go to the one that looks the most like them.
+  static const _was = {'bronze': 'cocoa', 'sapgold': 'sapphire', 'sapviolet': 'sapphire', 'royalnight': 'slate', 'storm': 'dusk'};
+  static String idOf(String saved) => byId.containsKey(saved) ? saved : _was[saved] ?? 'cocoa';
 
   /// Pre-darken and calm the colors for TVs that boost brightness and saturation (Samsung "vivid"),
   /// so what shows on the TV matches the demo. strength 0 = no change.
@@ -594,6 +568,7 @@ class PlayMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
         width: size * .72,
+        height: size, // without this it had no height in a column, and wasn't drawn at all
         child: OverflowBox(
           maxWidth: size * 1.4,
           maxHeight: size * 1.4,
@@ -603,3 +578,86 @@ class PlayMark extends StatelessWidget {
         ),
       );
 }
+
+/// A show in the guide: words on one smooth surface, with a thin line before the next one. No box, except the white
+/// one you're on. The time line runs under the words, so it never cuts through a letter.
+class GuideCell extends StatelessWidget {
+  final bool focused, outlined, first, compact, shut;
+  final String title;
+  final String? times;
+  final Widget? leading;
+  final double scale, pad;
+  final double? lineX; // where the time line passes, from the left of this show
+  const GuideCell({
+    super.key,
+    required this.title,
+    this.times,
+    this.leading,
+    this.focused = false,
+    this.outlined = false,
+    this.first = false,
+    this.compact = false,
+    this.shut = true,
+    this.scale = 1,
+    this.pad = 14,
+    this.lineX,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = focused ? TameText.onSelected : TameText.primary;
+    final x = lineX;
+    return Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
+      if (!first) const Positioned(left: 0, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x2BFFFFFF))),
+      if (focused || outlined)
+        Padding(
+          padding: const EdgeInsets.all(3),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: focused ? Colors.white : const Color(0x1AFFFFFF),
+              borderRadius: BorderRadius.circular(11),
+              border: focused ? null : Border.all(color: Colors.white, width: 2),
+              boxShadow: focused
+                  ? const [BoxShadow(color: Color(0x80000000), blurRadius: 20, offset: Offset(0, 6)), BoxShadow(color: Color(0x33FFFFFF), blurRadius: 14)]
+                  : null,
+            ),
+          ),
+        ),
+      if (x != null) Positioned(left: x - 1, top: focused ? 3 : 0, bottom: focused ? 3 : 0, width: 2, child: const ColoredBox(color: kNowLine)),
+      Padding(
+        padding: EdgeInsets.fromLTRB(compact ? 7 : pad, 0, shut ? 8 : 24, 0),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            if (leading != null) leading!,
+            Expanded(
+              child: Text(title,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontFamily: 'Inter', fontSize: (compact ? 12.5 : 14.6) * scale, height: 1.2, fontWeight: FontWeight.w600, color: ink)),
+            ),
+          ]),
+          if (times != null) ...[
+            SizedBox(height: 2 * scale),
+            Text(times!,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontFamily: 'Inter', fontSize: 11.6 * scale, height: 1.2, fontWeight: FontWeight.w400, color: focused ? TameText.onSelectedSub : const Color(0xBFFFFFFF))),
+          ],
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// The time line: one even, see-through strip from the dot all the way down.
+const kNowLine = Color(0x8CF4752A);
+
+/// Behind words over a show: dark at the bottom, clear at the top, and light enough to see the picture through it.
+const kSeeThrough = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  stops: [0, .34, .68, 1],
+  colors: [Color(0x000C0C0E), Color(0xA80C0C0E), Color(0xD10C0C0E), Color(0xE00C0C0E)],
+);

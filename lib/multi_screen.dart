@@ -8,7 +8,6 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import 'search_match.dart';
-import 'shelf_card.dart';
 import 'state.dart';
 import 'tame_premium_look.dart';
 import 'theme.dart';
@@ -29,6 +28,8 @@ class _Pane {
   String? problem;
   Timer? retry;
   bool gone = false;
+  int waits = 0; // how much to save up after a stop
+  DateTime? stuckAt; // when the picture stopped moving
   _Pane(this.ch, this.player) : vc = VideoController(player, configuration: videoConfig());
 }
 
@@ -40,6 +41,12 @@ class MultiScreen extends StatefulWidget {
   const MultiScreen({super.key, required this.app, required this.first, this.maxed = false});
 
   /// Done once every channel here has been let go.
+  /// The first channel here waits until the one that was playing has let go of the video chip.
+  static void after(Future<void> job) {
+    final wait = job.timeout(const Duration(seconds: 3)).catchError((_) {});
+    _MultiScreenState._line = _MultiScreenState._line.then((_) => wait);
+  }
+
   static Future<void> get letGo => _MultiScreenState._line.timeout(const Duration(seconds: 3), onTimeout: () {});
 
   @override
@@ -57,7 +64,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
   bool _changing = false; // the shelf swaps a channel instead of adding one
   bool name = true;
   String? note;
-  Timer? _nameTimer, _noteTimer, _tick;
+  Timer? _nameTimer, _noteTimer, _tick, _look;
   DateTime _lastBack = DateTime(2000), _backKeyAt = DateTime(2000);
   bool _told = false;
 
@@ -83,8 +90,9 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     _tick = Timer.periodic(const Duration(seconds: 20), (_) {
       if (mounted) setState(() {});
     });
+    _look = Timer.periodic(const Duration(seconds: 1), (_) => _watch());
     // with only one channel there's nothing to compare yet: go straight to picking the next one
-    if (panes.length == 1) WidgetsBinding.instance.addPostFrameCallback((_) => _openShelf(false));
+    if (panes.length == 1) WidgetsBinding.instance.addPostFrameCallback((_) => _openList(false));
   }
 
   @override
@@ -93,6 +101,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     _nameTimer?.cancel();
     _noteTimer?.cancel();
     _tick?.cancel();
+    _look?.cancel();
     for (final p in panes) {
       _drop(p);
     }
@@ -129,6 +138,8 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
         p.problem = null;
         p.tries = 0;
       });
+      _step(p, 'picture ${w}x${p.player.state.height}');
+      _sound(); // its sound waits for the picture
     }));
     p.subs.add(p.player.stream.buffering.listen((b) {
       if (b && p.picture && !p.paused && DateTime.now().difference(p.since).inSeconds > 12) _stopped(p);
@@ -143,6 +154,46 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
       if (!p.gone) _open(p);
     });
     return p;
+  }
+
+  /// A channel that hangs gets help by itself: a fresh connection when there's sound but no picture, or when it has
+  /// been standing still. After each stop it saves up a little more first, so it doesn't stutter.
+  void _watch() {
+    if (!mounted) return;
+    var say = false;
+    for (final p in [...panes]) {
+      if (p.gone || p.paused || p.problem != null || !p.set) continue;
+      final still = !p.picture || p.player.state.buffering;
+      if (!still) {
+        if (p.stuckAt != null) say = true;
+        p.stuckAt = null;
+        continue;
+      }
+      final at = p.stuckAt ??= DateTime.now();
+      final secs = DateTime.now().difference(at).inSeconds;
+      if (secs == 5) say = true; // "Slow from your provider"
+      if (secs >= 14 && !(p.retry?.isActive ?? false)) {
+        p.stuckAt = null;
+        if (p.waits < 3) {
+          p.waits++;
+          (p.player.platform as dynamic).setProperty('cache-pause-wait', '${2 + p.waits * 2}').catchError((_) {});
+        }
+        _step(p, 'slow, starting it again');
+        _again(p);
+      }
+    }
+    if (say) setState(() {});
+  }
+
+  bool _slow(_Pane p) => p.stuckAt != null && DateTime.now().difference(p.stuckAt!).inSeconds >= 5;
+
+  /// The last few things the video part did, for the page that says why Tamé closed.
+  static final List<String> _steps = [];
+  void _step(_Pane p, String what) {
+    final t = DateTime.now();
+    _steps.add('${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')} #${panes.indexOf(p) + 1} $what');
+    if (_steps.length > 6) _steps.removeAt(0);
+    app.did('Multiview with ${panes.length} channel${panes.length == 1 ? '' : 's'}\n${_steps.join(' · ')}');
   }
 
   /// The box's video chip takes one start or stop at a time: each waits for the one before it.
@@ -185,9 +236,13 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
       await p.ready;
       if (p.gone || !mounted) return;
       p.since = DateTime.now();
+      p.stuckAt = null;
+      _step(p, 'opening');
       try {
-        await p.player.open(Media(url)).timeout(const Duration(seconds: 7));
+        await p.player.open(Media(url)).timeout(const Duration(seconds: 12));
+        _step(p, 'opened');
       } on TimeoutException {
+        _step(p, 'no answer');
         // the video engine got stuck: put a new one in the same spot
         final i = panes.indexOf(p);
         if (!mounted || i < 0 || p.stuck) return;
@@ -224,7 +279,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
   void _sound() {
     for (final p in panes) {
       if (!p.set || p.gone) continue;
-      (p.player.platform as dynamic).setProperty('mute', _on(p) ? 'no' : 'yes').catchError((_) {});
+      (p.player.platform as dynamic).setProperty('mute', _on(p) && p.picture ? 'no' : 'yes').catchError((_) {});
     }
     if (const bool.fromEnvironment('APPS')) _hear();
   }
@@ -248,9 +303,8 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     for (final s in p.subs) {
       s.cancel();
     }
-    _next(() => p.player.stop().timeout(const Duration(seconds: 3)));
-    // after the picture has left the screen
-    Future.delayed(const Duration(milliseconds: 1500), () => _next(() => p.player.dispose().timeout(const Duration(seconds: 3))));
+    // away for good only once its video has really stopped; never while the chip is still busy with it
+    _next(() => letGoOf(p.player));
   }
 
   /// A line about what you were doing, in case it closes by itself.
@@ -285,9 +339,9 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
           _close();
           return _say(_max < 4 ? 'Your subscription allows $_max screens' : 'Four is the most you can watch at once');
         }
-        _openShelf(false);
+        _openList(false);
       }),
-      ('Change channel', () => _openShelf(true)),
+      ('Change channel', () => _openList(true)),
       if (panes.length > 1)
         (isBig ? 'All the same size' : 'Make it bigger', () {
           _did('changing the sizes');
@@ -330,33 +384,11 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     Navigator.of(context).pop(to);
   }
 
-  // ---------------------------------------------------------------- picking a channel: the same shelf as full screen
+  // ---------------------------------------------------------------- picking a channel
 
-  List<(String, String, List<Channel>)> rows = const [];
-  int rowIdx = 0, cardIdx = 0;
-  Map<int, int> _favNo = const {}; // your own numbers for your favorites
-
-  void _openShelf(bool change) {
-    // only what isn't on the screen already
-    bool free(Channel c) => !panes.any((p) => p.ch.id == c.id);
-    final all = app.listFor(const ChannelGroup('__fav', ''));
-    _favNo = {for (var i = 0; i < all.length; i++) all[i].id: i + 1};
-    final fav = all.where(free).toList(), rec = app.listFor(const ChannelGroup('__recent', '')).where(free).toList();
-    rows = [
-      if (rec.isNotEmpty) ('__recent', 'Recent', rec.take(5).toList()),
-      if (fav.isNotEmpty) ('__fav', 'Favorites', fav),
-    ];
-    if (rows.isEmpty) {
-      _changing = change;
-      return _openGroups();
-    }
-    setState(() {
-      _changing = change;
-      rowIdx = math.max(0, rows.indexWhere((r) => r.$1 == '__fav'));
-      cardIdx = 0;
-      zone = 'shelf';
-    });
-    _listings();
+  void _openList(bool change) {
+    _changing = change;
+    _openGroups();
   }
 
   // ---- every channel: a list on the left, first the groups, then the channels in one
@@ -375,12 +407,15 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
   void _openGroups() {
     setState(() {
       zone = 'groups';
-      groups = [for (final c in app.visibleCats) if (app.countFor(c) > 0) c];
+      groups = [
+        for (final c in const [ChannelGroup('__recent', 'Recent'), ChannelGroup('__fav', 'Favorites')]) if (app.listFor(c).isNotEmpty) c,
+        for (final c in app.visibleCats) if (app.countFor(c) > 0) c,
+      ];
       group = null;
       how = '';
       gIdx = groups.isEmpty ? 0 : 1; // Search is on top
     });
-    _scroll.fresh(gIdx, 54);
+    _scroll.fresh(gIdx, 48);
   }
 
   void _toGroup(ChannelGroup g) {
@@ -389,7 +424,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
       found = app.listFor(g);
       cIdx = 0;
     });
-    _scroll.fresh(0, 54);
+    _scroll.fresh(0, 48);
     app.ensureEpg(found.take(12));
   }
 
@@ -434,6 +469,12 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     setState(() => _listening = false);
     if (zone != 'groups') return;
+    if (t == '!') {
+      return setState(() {
+        askHow = 1;
+        _heard = 'Voice isn\'t working on this box right now. Type it instead.';
+      });
+    }
     if (t == null || t.trim().isEmpty) {
       return setState(() => _heard = 'I didn\'t catch that. Try again, or type it.');
     }
@@ -449,7 +490,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     _focus.requestFocus();
     if (found.length == 1) return _pick(found.first);
     setState(() => how = 'list');
-    _scroll.fresh(cIdx, 54);
+    _scroll.fresh(cIdx, 48);
   }
 
   void _stopSearch() {
@@ -459,7 +500,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
       how = '';
       gIdx = 0;
     });
-    _scroll.fresh(0, 54);
+    _scroll.fresh(0, 48);
   }
 
   void _groupsAct(String a) {
@@ -482,7 +523,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
         if (n == 0) return;
         final to = ((channels ? cIdx : gIdx) + (a == 'up' ? -1 : 1) + n) % n;
         setState(() => channels ? cIdx = to : gIdx = to);
-        _scroll.to(to, 54);
+        _scroll.to(to, 48);
         if (channels) app.ensureEpg(found.skip(math.max(0, to - 6)).take(12));
       case 'ok':
       case 'right':
@@ -498,9 +539,9 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
         if (how == 'list') return _stopSearch();
         if (group != null) {
           setState(() => group = null);
-          _scroll.fresh(gIdx, 54);
+          _scroll.fresh(gIdx, 48);
         } else {
-          a == 'back' ? _close() : _openShelf(_changing);
+          _close();
         }
     }
   }
@@ -517,14 +558,14 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
             child: Row(children: kids),
           ),
         );
-    Text t(String s, bool on, {double size = 20, FontWeight w = FontWeight.w500, Color? c}) =>
+    Text t(String s, bool on, {double size = 18.5, FontWeight w = FontWeight.w500, Color? c}) =>
         Text(s, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(size, w: w, c: on ? TameText.inkOnWhite : c ?? Colors.white));
     Widget askRow(int i, IconData icon, String s) => SizedBox(
-          height: 74,
+          height: 52,
           child: row(askHow == i, [
-            Icon(icon, size: 32, color: askHow == i ? const Color(0xFFC8551B) : Colors.white),
-            const SizedBox(width: 18),
-            t(s, askHow == i, size: 24, w: FontWeight.w700),
+            Icon(icon, size: 24, color: askHow == i ? const Color(0xFFC8551B) : Colors.white),
+            const SizedBox(width: 14),
+            t(s, askHow == i, size: 18.5, w: FontWeight.w700),
           ], () {
             askHow = i;
             _act('ok');
@@ -534,18 +575,18 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
       left: 0,
       top: 0,
       bottom: 0,
-      width: 430,
+      width: 380,
       child: DecoratedBox(
         decoration: const BoxDecoration(
-          color: Color(0xF716171A),
+          color: Color(0xE816171A),
           border: Border(right: BorderSide(color: Color(0x40FFFFFF))),
           boxShadow: [BoxShadow(color: Color(0xCC000000), blurRadius: 50)],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(26, 26, 26, 14),
-            child: Text(how.isNotEmpty ? 'Search' : group != null ? tidyGroup(group!.name) : _changing ? 'Change to' : 'All channels',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(28, w: FontWeight.w700, c: Colors.white)),
+            child: Text(how.isNotEmpty ? 'Search' : group != null ? tidyGroup(group!.name) : _changing ? 'Change to' : 'Add a channel',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(23, w: FontWeight.w700, c: Colors.white)),
           ),
           if (how == 'ask') ...[askRow(0, Icons.mic_rounded, _listening ? 'Listening…' : 'Say it'), askRow(1, Icons.keyboard_rounded, 'Type it')],
           if (how == 'type')
@@ -576,7 +617,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
                 : ListView.builder(
                     key: ValueKey(channels),
                     controller: _scroll.list,
-                    itemExtent: 54,
+                    itemExtent: 48,
                     itemCount: channels ? found.length : groups.length + 1,
                     itemBuilder: (context, i) {
                       if (channels) {
@@ -606,19 +647,19 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
                   ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(22, 10, 10, 16),
-            child: Row(children: [
-              Kbd('OK', !channels || how == 'ask' ? 'Open' : _changing ? 'Change to this' : 'Add this one'),
-              const SizedBox(width: 24),
-              const Kbd('BACK', 'Back'),
-            ]),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+            child: SizedBox(
+              height: 34,
+              child: HintRow(gap: 26, [
+                Kbd('OK', !channels || how == 'ask' ? 'Open' : _changing ? 'Change to this' : 'Add this one'),
+                const Kbd('BACK', 'Back'),
+              ]),
+            ),
           ),
         ]),
       ),
     );
   }
-
-  void _listings() => app.ensureEpg(rows[rowIdx].$3.skip(math.max(0, cardIdx - 4)).take(9));
 
   void _pick(Channel c) {
     if (app.isLocked(c) && !widget.maxed) return _say('That group is locked');
@@ -709,30 +750,9 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
         if (a == 'ok') askIdx == 1 ? _leave() : _close();
       case 'groups':
         _groupsAct(a);
-      case 'shelf':
-        final l = rows[rowIdx].$3;
-        if (a == 'left' && cardIdx == 0) {
-          _openGroups();
-        } else if (a == 'left' || a == 'right') {
-          setState(() => cardIdx = (cardIdx + (a == 'left' ? -1 : 1)).clamp(0, l.length - 1).toInt());
-          _listings();
-        } else if (a == 'up' || a == 'down') {
-          final to = (rowIdx + (a == 'up' ? -1 : 1)).clamp(0, rows.length - 1).toInt();
-          if (to == rowIdx) return;
-          setState(() {
-            rowIdx = to;
-            cardIdx = 0;
-          });
-          _listings();
-        } else if (a == 'ok') {
-          _pick(l[cardIdx.clamp(0, l.length - 1).toInt()]);
-        } else if (a == 'back') {
-          _close();
-        }
     }
   }
 
-  DateTime _leftAt = DateTime(2000);
   KeyEventResult _onKey(FocusNode n, KeyEvent e) {
     final k = e.logicalKey;
     if (_typing.hasFocus) {
@@ -756,11 +776,8 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     if (k == LogicalKeyboardKey.arrowLeft) a = 'left';
     if (k == LogicalKeyboardKey.arrowRight) a = 'right';
     if (e is KeyRepeatEvent) {
-      // only the shelf and the lists scroll while you hold; holding Left stops at the first channel
-      if (a != null && (zone == 'shelf' && !(a == 'left' && cardIdx == 0) || zone == 'groups' && (a == 'up' || a == 'down'))) {
-        if (a == 'left') _leftAt = DateTime.now();
-        _act(a);
-      }
+      // only the list scrolls while you hold
+      if (zone == 'groups' && (a == 'up' || a == 'down')) _act(a!);
       return KeyEventResult.handled;
     }
     if (back) a = 'back';
@@ -773,7 +790,6 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     }
     if (k == LogicalKeyboardKey.contextMenu || k == LogicalKeyboardKey.keyM) a = 'menu';
     if (a == null) return KeyEventResult.ignored;
-    if (a == 'left' && zone == 'shelf' && cardIdx == 0 && DateTime.now().difference(_leftAt).inMilliseconds < 300) return KeyEventResult.handled;
     _act(a);
     return KeyEventResult.handled;
   }
@@ -846,7 +862,6 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
       for (var i = 0; i < panes.length; i++) if (i != at) _pane(i, r[i], full),
       _pane(at, full ? const Rect.fromLTWH(0, 0, sw, sh) : r[at], false),
       if (zone == 'menu') _menuBar(),
-      if (zone == 'shelf') _shelf(),
       if (zone == 'groups') _groupsPanel(),
       if (zone == 'ask')
         Positioned.fill(
@@ -862,7 +877,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
             },
           ),
         ),
-      if (note != null) Positioned(right: 30, bottom: 34, child: CornerNote(note!)),
+      NoteSpot(note),
     ]);
   }
 
@@ -898,8 +913,17 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
               borderRadius: BorderRadius.circular(full ? 0 : 9),
               child: Stack(fit: StackFit.expand, children: [
                 Video(controller: p.vc, controls: NoVideoControls, fill: const Color(0xFF101114), subtitleViewConfiguration: const SubtitleViewConfiguration(visible: false)),
-                if (!p.picture && p.problem == null)
-                  const Center(child: SizedBox(width: 34, height: 34, child: CircularProgressIndicator(color: TameText.progress, strokeWidth: 3))),
+                if ((!p.picture || _slow(p)) && p.problem == null)
+                  Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const SizedBox(width: 32, height: 32, child: CircularProgressIndicator(color: TameText.progress, strokeWidth: 3)),
+                      if (_slow(p))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text('Slow from your provider', style: ts(16, w: FontWeight.w600, c: Colors.white).copyWith(shadows: const [Shadow(color: Color(0xE6000000), blurRadius: 8)])),
+                        ),
+                    ]),
+                  ),
                 if (p.problem != null)
                   ColoredBox(
                     color: const Color(0xFF1D1E22),
@@ -919,19 +943,19 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
                   ),
                 if ((on && name) || zone == 'menu' || !p.picture)
                   Positioned(
-                    left: 14,
-                    bottom: 13,
-                    right: 14,
-                    child: Align(
-                      alignment: Alignment.bottomLeft,
-                      child: Container(
-                        height: 36,
-                        padding: const EdgeInsets.symmetric(horizontal: 13),
-                        decoration: charcoalBox(),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('${p.ch.num}', style: ts(18, w: FontWeight.w700, c: TameText.gold)),
+                    left: 0,
+                    bottom: 0,
+                    right: 0,
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000C0C0E), Color(0xC70C0C0E)]),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 26, 16, 11),
+                        child: Row(children: [
+                          Text('${p.ch.num}', style: ts(17, w: FontWeight.w700, c: TameText.gold)),
                           const SizedBox(width: 9),
-                          Flexible(child: Text(app.nameOf(p.ch), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(18, w: FontWeight.w600, c: Colors.white))),
+                          Flexible(child: Text(app.nameOf(p.ch), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(17, w: FontWeight.w600, c: Colors.white))),
                         ]),
                       ),
                     ),
@@ -949,91 +973,18 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     return Positioned(
       left: 20,
       right: 20,
-      bottom: 26,
+      bottom: 24,
       child: Center(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 17),
-          decoration: charcoalBox(radius: 21, line: const Color(0x40FFFFFF)).copyWith(
-            boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 40, offset: Offset(0, 14))],
-          ),
+          padding: const EdgeInsets.all(12),
+          decoration: glassBox(radius: 17),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             for (var i = 0; i < m.length; i++) ...[
-              if (i > 0) const SizedBox(width: 11),
-              GestureDetector(
-                onTap: () => m[i].$2(),
-                child: Container(
-                  height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: 21),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: i == menuIdx ? Colors.white : const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(24)),
-                  child: Text(m[i].$1, style: ts(19.5, w: FontWeight.w600, c: i == menuIdx ? TameText.inkOnWhite : Colors.white)),
-                ),
-              ),
+              if (i > 0) const SizedBox(width: 9),
+              SlimButton(m[i].$1, on: i == menuIdx, onTap: () => m[i].$2()),
             ],
           ]),
         ),
-      ),
-    );
-  }
-
-  Widget _shelf() {
-    const w = 244.0, h = 162.0, gap = 16.0, side = 48.0, dark = Color(0xFF0C0C0E);
-    final (id, title, l) = rows[rowIdx];
-    final i0 = cardIdx.clamp(0, l.length - 1).toInt();
-    final first = math.max(0, i0 - 3);
-    final now = DateTime.now();
-    Widget card(int i) => AnimatedPositioned(
-          key: ValueKey('$rowIdx-${l[i].id}'),
-          duration: const Duration(milliseconds: 170),
-          curve: Curves.easeOutCubic,
-          left: side + (i - first) * (w + gap),
-          top: 104,
-          width: w,
-          height: h,
-          child: GestureDetector(
-            onTap: () => _pick(l[i]),
-            child: ShelfCard(
-              app: app,
-              ch: l[i],
-              number: id == '__fav' ? _favNo[l[i].id] ?? l[i].num : l[i].num,
-              playing: panes.any((p) => p.ch.id == l[i].id),
-              focused: i == i0,
-              now: now,
-            ),
-          ),
-        );
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      height: 330,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: const [0, .26, .6, 1],
-            colors: [dark.withValues(alpha: 0), dark.withValues(alpha: .84), dark.withValues(alpha: .96), dark],
-          ),
-        ),
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned(left: side, top: 54, child: Text(title, style: ts(28, w: FontWeight.w700, c: Colors.white))),
-          for (var i = math.max(0, first - 1); i < l.length && i < first + 6; i++) if (i != i0) card(i),
-          card(i0),
-          Positioned(
-            left: side,
-            bottom: 17,
-            child: Row(children: [
-              cardIdx == 0 ? const Kbd('◀', 'All channels') : const Kbd('◀▶', 'Channels'),
-              if (rowIdx > 0) ...[const SizedBox(width: 34), Kbd('▲', rows[rowIdx - 1].$2)],
-              if (rowIdx < rows.length - 1) ...[const SizedBox(width: 34), Kbd('▼', rows[rowIdx + 1].$2)],
-              const SizedBox(width: 34),
-              Kbd('OK', _changing ? 'Change to this' : 'Add this one'),
-              const SizedBox(width: 34),
-              const Kbd('BACK', 'Close'),
-            ]),
-          ),
-        ]),
       ),
     );
   }

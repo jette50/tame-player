@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'state.dart';
+import 'station.dart';
 import 'tame_premium_look.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -22,72 +23,66 @@ class ShelfCard extends StatelessWidget {
     final f = focused;
     final p = app.progAt(ch, now);
     final noInfo = p.placeholder;
-    final nx = noInfo ? p : app.progAt(ch, p.end);
-    final next = noInfo || nx.placeholder || identical(nx, p) ? null : nx;
     final ink = f ? TameText.inkOnWhite : Colors.white;
     final soft = f ? const Color(0xFF33373E) : TameText.about;
     final m = math.max(0, (p.end.difference(now).inSeconds / 60).ceil());
     final left = m >= 60 ? '${m ~/ 60}h ${m % 60}m left' : '${m}m left';
+    // slim and wide: the logo on the left, the channel and the show beside it
     return Lift3D(
-          focused: focused,
-          ring: !f,
-          grow: app.fx == 'off' ? 1 : 1.07,
-          child: ColoredBox(
-            color: f ? Colors.white : const Color(0xFF2C2E33),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SizedBox(width: 7, child: ColoredBox(color: f ? const Color(0xFFC8551B) : Colors.transparent)),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(9, 12, 14, 10),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      ChannelBadge(ch: ch, w: 54, h: 34, fontSize: 13),
-                      const SizedBox(width: 9),
-                      Text('$number', style: ts(16, w: FontWeight.w500, c: soft)),
-                      const Spacer(),
-                      if (app.favs.contains(ch.id))
-                        Image.asset('assets/logo.png', width: 19, height: 19, filterQuality: FilterQuality.medium),
-                      if (playing) ...[
-                        const SizedBox(width: 6),
-                        SizedBox(height: 24, child: PlayMark(size: 24, color: f ? const Color(0xFFC8551B) : TameText.gold)),
-                      ],
-                    ]),
-                    const SizedBox(height: 5),
-                    Text(app.nameOf(ch), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, c: soft)),
-                    const SizedBox(height: 2),
-                    Text(noInfo ? 'No guide info' : splitTag(p.title).$1,
-                        maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(17, w: FontWeight.w700, c: ink, h: 1.12)),
-                    const Spacer(),
-                    if (!noInfo)
-                      Row(children: [
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(2),
-                            child: SizedBox(
-                              height: 4,
-                              child: ColoredBox(
-                                color: f ? const Color(0xFFD9DBE0) : const Color(0x4DFFFFFF),
-                                child: FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor: (now.difference(p.start).inSeconds / math.max(1, p.end.difference(p.start).inSeconds)).clamp(0.0, 1.0).toDouble(),
-                                  child: const ColoredBox(color: TameText.progress),
+      focused: focused,
+      ring: !f,
+      radius: 13,
+      grow: app.fx == 'off' ? 1 : 1.05,
+      child: ColoredBox(
+        color: f ? Colors.white : const Color(0xB82A2D33),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
+          child: Row(children: [
+            ChannelBadge(ch: ch, w: 66, h: 46, fontSize: 15),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Text('$number', style: ts(13.5, w: FontWeight.w700, c: f ? soft : TameText.gold)),
+                  const SizedBox(width: 7),
+                  Expanded(child: Text(stationName(app.nameOf(ch)).$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, c: soft))),
+                  if (playing) PlayMark(size: 19, color: f ? const Color(0xFFC8551B) : Colors.white),
+                  if (app.favs.contains(ch.id)) const Padding(padding: EdgeInsets.only(left: 5), child: FavMark(size: 15)),
+                ]),
+                const SizedBox(height: 2),
+                Text(noInfo ? 'No guide info' : splitTag(p.title).$1,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(17.5, w: FontWeight.w700, c: ink, h: 1.2)),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 15,
+                  child: noInfo
+                      ? null
+                      : Row(children: [
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: SizedBox(
+                                height: 3.5,
+                                child: ColoredBox(
+                                  color: f ? const Color(0xFFD9DBE0) : const Color(0x4DFFFFFF),
+                                  child: FractionallySizedBox(
+                                    alignment: Alignment.centerLeft,
+                                    widthFactor: (now.difference(p.start).inSeconds / math.max(1, p.end.difference(p.start).inSeconds)).clamp(0.0, 1.0).toDouble(),
+                                    child: const ColoredBox(color: TameText.progress),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(left, style: ts(13.5, c: soft)),
-                      ]),
-                    if (next != null) ...[
-                      const SizedBox(height: 3),
-                      Text('Next: ${splitTag(next.title).$1}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: FontWeight.w500, c: soft)),
-                    ],
-                  ]),
+                          const SizedBox(width: 9),
+                          Text(left, style: ts(12.5, c: soft)),
+                        ]),
                 ),
-              ),
-            ]),
-          ),
-        );
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 }

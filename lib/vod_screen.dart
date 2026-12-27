@@ -982,7 +982,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
         if (zone == 'search' || (zone == 'detail' && _detailFrom == 'search')) _searchView(),
         if (zone == 'menu') _menu(),
         if (zone == 'detail' && sel != null) _detail(),
-        if (toast != null) Positioned(right: 30, bottom: 34, child: CornerNote(toast!)),
+        NoteSpot(toast?.replaceFirst(RegExp(r'^(●|▶|★|❚❚|♥|♡)\s*'), '')),
       ]);
 
   Widget _pill(int i, List<Widget> children, VoidCallback onTap) {
