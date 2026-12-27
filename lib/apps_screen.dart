@@ -182,15 +182,14 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                         child: _tile(i),
                       ),
                     NoteSpot(note),
-                    const Positioned(
-                      left: 48,
-                      bottom: 24,
-                      child: Row(children: [
-                        Kbd('OK', 'Open'),
-                        SizedBox(width: 28),
-                        Kbd('BACK', 'Guide'),
-                      ]),
-                    ),
+                    if (note == null)
+                      const Positioned(
+                        left: 48,
+                        right: 48,
+                        bottom: 16,
+                        height: 34,
+                        child: HintRow([Kbd('OK', 'Open'), Kbd('BACK', 'Close')]),
+                      ),
                   ]),
                 ),
               ),

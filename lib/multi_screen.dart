@@ -139,7 +139,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
         p.tries = 0;
       });
       _step(p, 'picture ${w}x${p.player.state.height}');
-      _sound(); // its sound waits for the picture
+      _sound(test: false); // its sound waits for the picture
     }));
     p.subs.add(p.player.stream.buffering.listen((b) {
       if (b && p.picture && !p.paused && DateTime.now().difference(p.since).inSeconds > 12) _stopped(p);
@@ -276,12 +276,12 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
 
   /// Every channel keeps its sound running, and the ones you're not on are muted. Turning the sound itself
   /// off would throw it away: live TV can't go back for it, so it stayed quiet for up to 40 seconds.
-  void _sound() {
+  void _sound({bool test = true}) {
     for (final p in panes) {
       if (!p.set || p.gone) continue;
       (p.player.platform as dynamic).setProperty('mute', _on(p) && p.picture ? 'no' : 'yes').catchError((_) {});
     }
-    if (const bool.fromEnvironment('APPS')) _hear();
+    if (test && const bool.fromEnvironment('APPS')) _hear();
   }
 
   /// For the tests: asks the video engine itself which channels can be heard.
@@ -304,7 +304,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
       s.cancel();
     }
     // away for good only once its video has really stopped; never while the chip is still busy with it
-    _next(() => letGoOf(p.player));
+    _next(() => letGoOf(p.player, turn: _next));
   }
 
   /// A line about what you were doing, in case it closes by itself.

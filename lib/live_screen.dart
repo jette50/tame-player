@@ -1105,7 +1105,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     }
 
     return [
-      _SetItem(_manyHide ? 'Hide all' : 'Select all', '${chs.length} channels', (d) => app.setMany(chs, true, hide: _manyHide), button: true, ok: _manyHide ? 'Hide' : 'Add'),
+      _SetItem(_manyHide ? 'Hide all' : 'Select all', chs.length == 1 ? '1 channel' : '${chs.length} channels', (d) => app.setMany(chs, true, hide: _manyHide), button: true, ok: _manyHide ? 'Hide' : 'Add'),
       _SetItem(_manyHide ? 'Show all' : 'Clear all', '', (d) {
         final n = chs.where((c) => on.contains(c.id)).length;
         if (n == 0) return;
@@ -1427,8 +1427,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           button: true, help: 'Take playlists you never watch out of the side menu. You can also hold OK on one in the side menu.'),
       _SetItem('Hide channels', '${app.hiddenCh.length} hidden  ›', (d) => _openMany(true), button: true, help: 'Take channels you never watch out of the guide.'),
       _SetItem.note(Platform.isAndroid
-          ? 'Tip: Hold OK on a channel for options like Favorite, Rename, Hide and Lock.'
-          : 'Tip: Hold OK or right-click a channel for options like Favorite, Rename, Hide and Lock.'),
+          ? 'Tip: Hold OK on a channel for options like Favorites, Rename, Hide and Lock.'
+          : 'Tip: Hold OK or right-click a channel for options like Favorites, Rename, Hide and Lock.'),
       _SetItem.header('Help'),
       _SetItem('Remote guide', '›', (d) => _openPage('remote', idx: 0), button: true, help: 'See what every button on your remote does.'),
       _SetItem.header('Starting up'),
@@ -3805,7 +3805,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (_moving == ch.id)
             Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.unfold_more_rounded, size: 22 * s, color: TameText.gold))
           else ...[
-            if (here) Padding(padding: const EdgeInsets.only(left: 5), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 21 * s, color: Colors.white))),
+            if (here) Padding(padding: const EdgeInsets.only(left: 5), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 21 * s))),
             if (ch.catchup) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.history_rounded, size: 15 * s, color: TameText.secondary)),
             // the shield always sits in the same place: the end of the row, in the middle
             if (fav) Padding(padding: const EdgeInsets.only(left: 5), child: FavMark(size: 14.5 * s)),
@@ -4261,7 +4261,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                         ),
                         SizedBox(
                           height: 37,
-                          child: Text(noInfo ? 'No guide info' : splitTag(p.title).$1,
+                          child: Text(noInfo ? stationName(app.nameOf(ch)).$1 : splitTag(p.title).$1,
                               maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(28, w: FontWeight.w700, c: Colors.white, h: 1.2)),
                         ),
                         SizedBox(
@@ -4269,7 +4269,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           child: paused
                               ? Text('Paused. Press Play to keep watching.', style: ts(17, w: FontWeight.w700, c: const Color(0xFFFF8A45)))
                               : noInfo
-                                  ? null
+                                  ? Text('No guide info', style: ts(17, c: TameText.secondary))
                                   : Row(children: [
                                       if (live) Text('LIVE', style: ts(17, w: FontWeight.w700, c: const Color(0xFFFF7A6E))),
                                       if (live) const SizedBox(width: 12),
@@ -4497,7 +4497,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Timer? _savedTimer;
 
   static const _pageNames = {
-    'quick': 'menu', 'main': 'Settings', 'advanced': 'Advanced settings', 'mgroups': 'groups', 'channel': 'options', 'player': 'options',
+    'quick': 'menu', 'main': 'Settings', 'advanced': 'Advanced settings', 'mgroups': 'playlists', 'channel': 'options', 'player': 'options',
   };
 
   /// The bottom of every settings page: a plain sentence about the line you're on, then what OK and BACK do.
