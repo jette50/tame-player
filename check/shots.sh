@@ -4,7 +4,7 @@ cd "$GITHUB_WORKSPACE"; mkdir -p /tmp/intro
 APP=./build/linux/x64/profile/bundle/tame_player
 place(){ W=$(xdotool search --onlyvisible --class tame | tail -1); xdotool windowmove $W 0 0; xdotool windowsize $W 1920 1080; sleep $1; xdotool windowmove $W 0 0; xdotool windowfocus $W; sleep 1; }
 shot(){ sleep ${2:-1.5}; import -window root -crop 1920x1080+1+20 +repage /tmp/shots/$1.png; }
-k(){ local x; for x in "$@"; do xdotool key $x; sleep .35; done; }
+k(){ local x; for x in $@; do xdotool key $x; sleep .35; done; }
 n(){ local x; for x in $(seq $1); do xdotool key $2; sleep .22; done; }
 hold(){ xdotool keydown $1; sleep 1; xdotool keyup $1; sleep .5; }
 menu(){ xdotool key m; sleep .8; }
@@ -67,12 +67,13 @@ pkill tame_player
 # reminders: the question, the message, the card on the guide, over a movie, and in multiview
 $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; hold Return; k Right Right Return; shot 90-already 1; k Escape; k Right; hold Return; shot 91-later-bar 1; k Right Right Return; shot 92-ask 1; k Down Return; shot 93-set 1; shot 94-card 14; shot 95-switched 22
-k Escape; k Right; hold Return; k Right Right Return; sleep .5; k Return; sleep .5; k Escape; menu; n 3 Up; k Return; sleep 3; k Return; sleep 2; k Return; shot 96-over-movie 12; k Return; shot 97-from-movie 6
-# leaves in full screen, comes back in full screen
+k Escape; k Right Right; hold Return; k Right Right Return; sleep .5; k Return; sleep .5; k Escape; menu; n 3 Up; k Return; sleep 2.5; k Return; sleep 1.5; k Return; for i in 1 2 3 4 5 6; do sleep 3; import -window root -resize 640x /tmp/intro/r$i.png; done; montage /tmp/intro/r*.png -tile 3x -geometry +3+3 /tmp/shots/96-over-movie.png; sleep 8; shot 97-from-movie 6
 pkill tame_player; sleep 1; $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; shot 98-back-in-full 1; k Escape
-# text sizes, and moving a favorite
-for i in small medium xl; do hold Right; k Return; sleep .4; k Return; sleep .4; k Up Up Up Up; [ $i = medium ] && k Down; [ $i = xl ] && k Down Down Down; k Return; k Escape Escape Escape; sleep .5; shot 99-$i 1; done
-menu; n 40 Up; k Down; for x in 1 2 3; do :; done; k Escape
+# moving a favorite, hiding a playlist
+menu; k Down Return; sleep .6; hold Return; k Right; shot 9a-fav-on 1; n 5 Right; shot 9a2 .5; k Return; sleep .6; shot 9b-moving 1; k Down; shot 9c-moved 1; k Return; shot 9d-done .8; menu; k Down Down Down; hold Return; shot 9e-hide 1; k Escape; k Escape
+# text sizes
+siz(){ hold Right; k Return; sleep .4; k Return; sleep .4; k $1; k Return; k Escape Escape Escape; sleep 3; shot $2 1; }
+siz Up 99a-medium; siz Up 99b-small; siz "Down Down Down" 99c-xl
 grep -n -i -A8 "exception\|RenderFlex\|overflowed" /tmp/shots/app-$S.log | head -120 > /tmp/shots/errors.log
 pkill tame_player
