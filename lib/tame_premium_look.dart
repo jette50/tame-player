@@ -193,6 +193,8 @@ class TameText {
     0x99FFFFFF,
   ); // 60% white: channel numbers, hints
   static const gold = Color(0xFFF2C14E); // channel number: header and the row you're on
+  static const playing = Color(0xFF3DDC84); // the channel that's playing: green on every theme
+  static const playingOnWhite = Color(0xFF12893F);
   static const time = Color(0xFFA9BDD6); // start and end times, quieter than the title
   static const soft = Color(0xE0FFFFFF); // a touch dimmer than white: NEXT
   static const hint = Color(0xB3FFFFFF); // button hints at the bottom
@@ -564,7 +566,7 @@ class SoftEdges extends StatelessWidget {
 class PlayMark extends StatelessWidget {
   final double size;
   final Color color;
-  const PlayMark({super.key, this.size = 20, this.color = TameText.gold});
+  const PlayMark({super.key, this.size = 20, this.color = TameText.playing});
   @override
   Widget build(BuildContext context) => SizedBox(
         width: size * .72,
@@ -573,7 +575,7 @@ class PlayMark extends StatelessWidget {
           maxWidth: size * 1.4,
           maxHeight: size * 1.4,
           child: Icon(Icons.play_arrow_rounded, size: size, color: color, shadows: [
-            Shadow(color: color.withValues(alpha: .7), blurRadius: size * .5),
+            const Shadow(color: Color(0x99000000), blurRadius: 5, offset: Offset(0, 1.5)),
           ]),
         ),
       );
@@ -588,6 +590,8 @@ class GuideCell extends StatelessWidget {
   final Widget? leading;
   final double scale, pad;
   final double? lineX; // where the time line passes, from the left of this show
+  final Gradient? fill; // the show's own color, lit from the top
+  final Color edge; // the left end of the white one you're on
   const GuideCell({
     super.key,
     required this.title,
@@ -601,6 +605,8 @@ class GuideCell extends StatelessWidget {
     this.scale = 1,
     this.pad = 14,
     this.lineX,
+    this.fill,
+    this.edge = const Color(0xFFC8551B),
   });
 
   @override
@@ -608,10 +614,27 @@ class GuideCell extends StatelessWidget {
     final ink = focused ? TameText.onSelected : TameText.primary;
     final x = lineX;
     return Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
-      if (!first) const Positioned(left: 0, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x2BFFFFFF))),
+      if (fill != null) ...[
+        DecoratedBox(decoration: BoxDecoration(gradient: fill)),
+        const Positioned(left: 0, right: 0, top: 0, height: 1, child: ColoredBox(color: Color(0x2EFFFFFF))),
+        const Positioned(left: 0, right: 0, bottom: 0, height: 1.5, child: ColoredBox(color: Color(0x61000000))),
+      ],
+      // a thin line cut in between two shows: dark, then light
+      if (!first) ...[
+        const Positioned(left: 0, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x73000000))),
+        const Positioned(left: 1, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x1FFFFFFF))),
+      ] else
+        // the shows start in the shade of the channel side
+        const Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 15,
+          child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x80000000), Color(0x00000000)]))),
+        ),
       if (focused || outlined)
         Padding(
-          padding: const EdgeInsets.all(3),
+          padding: EdgeInsets.fromLTRB(focused ? 1 : 3, focused ? 1 : 3, 3, focused ? 1 : 3),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: focused ? Colors.white : const Color(0x1AFFFFFF),
@@ -621,11 +644,17 @@ class GuideCell extends StatelessWidget {
                   ? const [BoxShadow(color: Color(0x80000000), blurRadius: 20, offset: Offset(0, 6)), BoxShadow(color: Color(0x33FFFFFF), blurRadius: 14)]
                   : null,
             ),
+            child: focused
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(11),
+                    child: Align(alignment: Alignment.centerLeft, child: SizedBox(width: 7, height: double.infinity, child: ColoredBox(color: edge))),
+                  )
+                : null,
           ),
         ),
       if (x != null) Positioned(left: x - 1, top: focused ? 3 : 0, bottom: focused ? 3 : 0, width: 2, child: const ColoredBox(color: kNowLine)),
       Padding(
-        padding: EdgeInsets.fromLTRB(compact ? 7 : pad, 0, shut ? 8 : 24, 0),
+        padding: EdgeInsets.fromLTRB((compact ? 7 : pad) + (focused ? 5 : 0), 0, shut ? 8 : 24, 0),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             if (leading != null) leading!,

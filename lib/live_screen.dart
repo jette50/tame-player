@@ -28,10 +28,10 @@ enum Area { guide, menu, full, settings, dialog, input, side }
 
 const double kChW = 300;
 const double _guideInset = 40;
-const double _guideHeroHeight = 200;
+const double _guideHeroHeight = 248;
 const double _timelineHeight = 36;
 const double _guideFooterHeight = 56; // the button hints, with open space above them
-const double _previewWidth = 304;
+const double _previewWidth = 384;
 const double _previewHeight = _previewWidth * 9 / 16;
 const double _infoLeft = _guideInset + 18;
 const double _clockWidth = 172;
@@ -118,8 +118,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   double sw = 1280, sh = 720; // stage size: always fills the window exactly
   bool get roomy => true;
   // roomy: taller rows and wider half hours (about 2 hours across instead of 2½)
-  // eight channels on Small, then seven, six and five
-  double get rowH => const {'xl': 85.5, 'large': 71.0, 'medium': 61.0}[app.opt('guidesize', _defSize)] ?? 53.4;
+  // seven channels on Small, then six, five and four
+  double get rowH => const {'xl': 94.0, 'large': 75.5, 'medium': 63.0}[app.opt('guidesize', _defSize)] ?? 54.0;
   double get _guideWidth => sw - _guideInset; // the grid runs off the right edge of the screen
   double get pxPerMin => roomy ? (_guideWidth - kChW) / 120 : 980 / 150;
   static final String _defSize = Platform.isAndroid ? 'large' : 'small';
@@ -3403,6 +3403,24 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           _info(),
           _brand(),
           _guide(),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: _guideFooterHeight + 26,
+            child: const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x002C2D32), Color(0x472C2D32), Color(0xA62E2F34), Color(0xB3323338)],
+                    stops: [0, .18, .42, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
           _hints(),
           _video(),
           if (area == Area.menu)
@@ -3426,6 +3444,26 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   LinearGradient get _panelGrad {
     final g = _guideLook.background as LinearGradient;
     return LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: g.colors, stops: g.stops);
+  }
+
+  String _tonesOf = '';
+  (LinearGradient, LinearGradient) _tonesMade = (kCharcoal, kCharcoal);
+
+  /// The two browns (or blues, or grays) of the shows: what's on now, and what comes later. Both come from the theme.
+  (LinearGradient, LinearGradient) get _tones {
+    final look = _guideLook;
+    final key = '${look.name}${look.base}';
+    if (key == _tonesOf) return _tonesMade;
+    _tonesOf = key;
+    var c = HSLColor.fromColor(look.base);
+    for (final x in (look.background as LinearGradient).colors.take(2)) {
+      final h = HSLColor.fromColor(x);
+      if (h.lightness > c.lightness) c = h;
+    }
+    Color at(double k) => c.withLightness((c.lightness * k).clamp(0.0, 1.0)).toColor();
+    LinearGradient g(double a, double b, double d) =>
+        LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [at(a), at(b), at(d)], stops: const [0, .55, 1]);
+    return _tonesMade = (g(1.6, 1.24, 1.02), g(1.06, .84, .68));
   }
 
   /// A solid color from the chosen theme, lightened a little (0 = the theme's own base color).
@@ -3486,12 +3524,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final title = noInfo ? app.nameOf(ch) : splitTag(p.title).$1;
     return Positioned(
       left: _infoLeft,
-      top: 13,
+      top: 22,
       right: _previewRight + _previewWidth + 34 + _pvShift,
-      height: _guideHeroHeight - 16,
+      height: _guideHeroHeight - 24,
       child: LayoutBuilder(builder: (context, box) {
         // one line: a long title gets smaller first, and only a really long one ends in dots
-        var size = 32.0;
+        var size = 35.0;
         for (; size > 23; size -= 2) {
           final t = TextPainter(
             text: TextSpan(text: title, style: _guideText(size, weight: FontWeight.w700)),
@@ -3506,14 +3544,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         Widget at(double top, double h, Widget child) =>
             Positioned(left: 0, right: 0, top: top, height: h, child: Align(alignment: Alignment.centerLeft, child: child));
         return Stack(children: [
-          at(0, 42, Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(size, weight: FontWeight.w700))),
+          at(0, 46, Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(size, weight: FontWeight.w700))),
           at(
-            45,
-            28,
+            57,
+            30,
             noInfo
                 ? Text('No guide info', style: _guideText(19, color: TameText.about))
                 : Row(children: [
-                    if (live) Text('LIVE   ', style: _guideText(19, color: const Color(0xFFFF7A6E), weight: FontWeight.w700)),
+                    if (live) ...[_liveBadge(), const SizedBox(width: 12)],
                     Text(fmtRange(p.start, p.end), style: _guideText(19, color: TP.text)),
                     if (live)
                       Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: _guideProgress(progress(p, now), width: 72))
@@ -3525,23 +3563,21 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           Positioned(
             left: 0,
             right: 0,
-            top: 81,
-            height: 51,
+            top: 102,
+            height: 52,
             child: Text(tidyDates(p.desc), maxLines: 2, overflow: TextOverflow.ellipsis, style: _guideText(18, color: TameText.about).copyWith(height: 1.38)),
           ),
           if (next)
             at(
-              141,
-              28,
-              Text.rich(
-                TextSpan(children: [
-                  const TextSpan(text: 'Next   ', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white)),
-                  TextSpan(text: '${fmt(nx.start)}   ${splitTag(nx.title).$1}'),
-                ]),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _guideText(18.5, color: TameText.secondary),
-              ),
+              170,
+              30,
+              Row(children: [
+                _whiteTag('NEXT', like: true),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text('${fmt(nx.start)}   ${splitTag(nx.title).$1}', maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(18.5, color: TP.text)),
+                ),
+              ]),
             ),
         ]);
       }),
@@ -3678,7 +3714,16 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               top: _timelineHeight,
               width: _guideWidth - kChW,
               height: rowH * math.min(nRows, math.max(0, list.length - top)),
-              child: const IgnorePointer(child: ColoredBox(color: Color(0x12FFFFFF))),
+              child: IgnorePointer(child: ColoredBox(color: _tones.$2.colors.last)),
+            ),
+          // the channel side sits a step behind the shows
+          if (list.isNotEmpty)
+            Positioned(
+              left: -_guideInset,
+              top: _timelineHeight,
+              width: _guideInset + kChW,
+              height: rowH * math.min(nRows, math.max(0, list.length - top)),
+              child: const IgnorePointer(child: ColoredBox(color: Color(0x80060302))),
             ),
           Positioned(
             left: 0,
@@ -3766,7 +3811,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (fcell != null) cells.add(fcell);
     final moving = _moving == ch.id;
     final strip = Stack(clipBehavior: Clip.none, children: [
-      if (i > top) Positioned(left: 0, right: 0, top: 0, height: 1, child: const ColoredBox(color: Color(0x26FFFFFF))),
+      if (i > top) Positioned(left: 0, width: kChW, top: 0, height: 1, child: const ColoredBox(color: Color(0x21FFFFFF))),
       Positioned(left: 0, top: 0, width: kChW, height: rowH, child: _chCell(ch, i, isCur)),
       Positioned(left: kChW, top: 0, width: _guideWidth - kChW, height: rowH, child: Stack(clipBehavior: Clip.none, children: cells)),
       // the one you're moving is lifted out of the list, with arrows on it
@@ -3837,7 +3882,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (_moving == ch.id)
             Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.unfold_more_rounded, size: 22 * s, color: TameText.gold))
           else ...[
-            if (here) Padding(padding: const EdgeInsets.only(left: 5), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 21 * s))),
+            if (here) Padding(padding: EdgeInsets.only(left: 4, right: fav || ch.catchup ? 8 : 0), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 26 * s))),
             if (ch.catchup) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.history_rounded, size: 15 * s, color: TameText.secondary)),
             // the shield always sits in the same place: the end of the row, in the middle
             if (fav) Padding(padding: const EdgeInsets.only(left: 5), child: FavMark(size: 14.5 * s)),
@@ -3883,6 +3928,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           focused: focus,
           outlined: f && !focus,
           first: x < 1,
+          fill: isNow ? _tones.$1 : _tones.$2,
+          edge: _guideLook.edge,
           title: label,
           times: showTime ? fmtRange(p.start, p.end) : null,
           compact: compact,
@@ -4223,7 +4270,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       left: full ? 0 : sw - _previewRight - _previewWidth - _pvShift,
-      top: full ? 0 : 13,
+      top: full ? 0 : 20,
       width: full ? sw : _previewWidth,
       height: full ? sh : _previewHeight,
       child: GestureDetector(
@@ -4454,7 +4501,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           width: 36, // the same room as the pictures above, so every name lines up
                           // the same play mark as the guide; darker on the white bar so it still shows
                           child: cats[m.cat].id == dotId
-                              ? Align(alignment: Alignment.centerLeft, child: PlayMark(size: 23, color: focused ? const Color(0xFFC8551B) : TameText.gold))
+                              ? Align(alignment: Alignment.centerLeft, child: PlayMark(size: 25, color: focused ? TameText.playingOnWhite : TameText.playing))
                               : null,
                         ),
                       Expanded(
