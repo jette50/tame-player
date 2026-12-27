@@ -62,14 +62,14 @@ grep 'tame: hear' /tmp/shots/app-$S.log > /tmp/shots/hear.log; grep -n -i -A8 "e
 pkill tame_player; sleep 1
 
 $APP >> /tmp/shots/app-$S.log 2>&1 &
-sleep 14; place 1; shot 80-line 1; hold Left; shot 81-hold-left 1; k Escape; k Down Down Return; shot 82-getting-back 3; k Return; shot 83-back-full 8; shot 84-off 75; k Escape; k Up Up Return; sleep 3; hold Right; k Return; sleep .6; k Up Up; k Return; shot 24j-crash 1; k Escape Escape Escape; sleep .5
+sleep 14; place 1; shot 80-line 1; hold Left; shot 81-hold-left 1; k Escape; sleep .5; k Left Left Left; shot 81b-left-menu 1; k Escape; sleep .5; k Down Down Return; shot 82-getting-back 3; k Return; shot 83-back-full 8; shot 84-off 75; k Escape; k Up Up Return; sleep 3; hold Right; k Return; sleep .6; k Up Up; k Return; shot 24j-crash 1; k Escape Escape Escape; sleep .5
 for i in $(seq -w 1 10); do hold Right; k Return; sleep .3; k Down Return; sleep .3; k Down Return; sleep .3; [ $i = 04 ] && shot 7$i-panel .5; k Escape Escape Escape; sleep .5; shot 7$i 1; done
 pkill tame_player
 
 # reminders: the question, the message, the card on the guide, over a movie, and in multiview
 $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; hold Return; k Right Right Return; shot 90-already 1; k Escape; k Right; hold Return; shot 91-later-bar 1; k Right Right Return; shot 92-ask 1; k Down Return; shot 93-set 1; shot 94-card 14; shot 95-switched 22
-k Escape; sleep 1; k Escape; k Right Right; hold Return; k Right Right Return; sleep .5; k Return; sleep .5; k Escape; menu; n 3 Up; k Return; sleep 2.5; k Return; sleep 1.5; k Return; for i in 1 2 3 4 5 6; do sleep 3; import -window root -resize 640x /tmp/intro/r$i.png; done; montage /tmp/intro/r*.png -tile 3x -geometry +3+3 /tmp/shots/96-over-movie.png; sleep 8; shot 97-from-movie 6
+k Escape; sleep 1; k Escape; k Right Right; hold Return; k Right Right Return; sleep .5; k Return; sleep .5; k Escape; menu; n 3 Up; k Return; sleep 2; for i in 1 2 3 4 5 6; do sleep 3; import -window root -resize 640x /tmp/intro/r$i.png; done; montage /tmp/intro/r*.png -tile 3x -geometry +3+3 /tmp/shots/96-over-movie.png; sleep 8; shot 97-from-movie 6
 pkill tame_player; sleep 1; $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; shot 98-back-in-full 1; k Escape
 # moving a favorite, hiding a playlist
@@ -77,5 +77,9 @@ menu; k Down Return; sleep .6; hold Return; k Right; shot 9a-fav-on 1; n 5 Right
 # text sizes
 siz(){ hold Right; k Return; sleep .4; k Return; sleep .4; k $1; k Return; k Escape Escape Escape; sleep 3; shot $2 1; }
 siz Up 99a-medium; siz Up 99b-small; siz "Down Down Down" 99c-xl
+# the provider is down, then comes back by itself
+pkill tame_player; sleep 1; pkill -f check/server.py; sleep 1
+$APP >> /tmp/shots/app-$S.log 2>&1 &
+sleep 22; place 1; shot 87-down 1; (python3 check/server.py > /tmp/srv2.log 2>&1 &) ; sleep 32; shot 88-back 1
 grep -n -i -A8 "exception\|RenderFlex\|overflowed" /tmp/shots/app-$S.log | head -120 > /tmp/shots/errors.log
 pkill tame_player
