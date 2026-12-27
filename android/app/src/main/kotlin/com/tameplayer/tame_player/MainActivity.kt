@@ -83,6 +83,7 @@ class MainActivity : FlutterActivity() {
                 "store" -> result.success(openStore(call.arguments as String))
                 "maker" -> result.success(android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
                 "backOn" -> result.success(backOn())
+                "sleep" -> result.success(BackService.sleep())
                 "backSettings" -> result.success(start(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
                 "cacheDir" -> result.success(cacheDir.path)
                 "mayInstall" -> result.success(mayInstall())

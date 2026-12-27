@@ -42,7 +42,16 @@ class TameLook {
     this.about = const Color(0xFF9FB4D3),
     this.selected = TameText.onSelected,
     this.selectedSub = TameText.onSelectedSub,
+    this.lit,
+    this.later,
+    this.panel,
+    this.strip,
+    this.foot = const Color(0xFF2B2C31),
   });
+
+  final LinearGradient? lit, later; // the shows: on now, and later
+  final LinearGradient? panel, strip; // the side panels, and the channel you're on: a shade lighter than the page
+  final Color foot; // behind the button hints
 
   /// Cocoa with a warm glow and burnt orange.
   static const cocoa = TameLook(
@@ -114,6 +123,40 @@ class TameLook {
   /// Colors that are gone go to the one that looks the most like them.
   static const _was = {'bronze': 'cocoa', 'sapgold': 'sapphire', 'sapviolet': 'sapphire', 'royalnight': 'slate', 'storm': 'dusk'};
   static String idOf(String saved) => byId.containsKey(saved) ? saved : _was[saved] ?? 'cocoa';
+
+  /// Every theme sits on the same quiet, near-black with a hint of its own color (cocoa becomes espresso).
+  /// What lies on top is a shade lighter, and the shows that are on right now are the lightest.
+  TameLook deep(double tv) {
+    var c = HSLColor.fromColor(base);
+    for (final x in (background as LinearGradient).colors.take(2)) {
+      final h = HSLColor.fromColor(x);
+      if (h.lightness > c.lightness) c = h;
+    }
+    final k = 1 - .1 * tv; // a TV shows dark colors a little brighter
+    Color at(double s, double l) => HSLColor.fromAHSL(1, c.hue, s < c.saturation ? s : c.saturation, l * k).toColor();
+    LinearGradient down(List<Color> l) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l, stops: const [0, .5, 1]);
+    return TameLook(
+      name,
+      at(.33, .12),
+      down([at(.34, .115), at(.38, .072), at(.4, .043)]),
+      accent,
+      glow: at(.48, .32),
+      edge: edge,
+      dot: dot,
+      tag: tag,
+      watching: watching,
+      bar: bar,
+      time: time,
+      about: about,
+      selected: selected,
+      selectedSub: selectedSub,
+      lit: down([at(.36, .36), at(.36, .272), at(.38, .216)]),
+      later: down([at(.29, .172), at(.3, .132), at(.32, .102)]),
+      panel: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [at(.24, .3), at(.25, .22), at(.26, .172)], stops: const [0, .45, 1]),
+      strip: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [at(.21, .35), at(.27, .225)]),
+      foot: at(.25, .165),
+    );
+  }
 
   /// Pre-darken and calm the colors for TVs that boost brightness and saturation (Samsung "vivid"),
   /// so what shows on the TV matches the demo. strength 0 = no change.
@@ -593,6 +636,7 @@ class GuideCell extends StatelessWidget {
   final double? lineX; // where the time line passes, from the left of this show
   final Gradient? fill; // the show's own color, lit from the top
   final Color edge; // the left end of the white one you're on
+  final Color line; // the time line: one solid color, so the rows never show in it
   const GuideCell({
     super.key,
     required this.title,
@@ -608,6 +652,7 @@ class GuideCell extends StatelessWidget {
     this.lineX,
     this.fill,
     this.edge = const Color(0xFFC8551B),
+    this.line = kNowLine,
   });
 
   @override
@@ -653,7 +698,7 @@ class GuideCell extends StatelessWidget {
                 : null,
           ),
         ),
-      if (x != null) Positioned(left: x - 1, top: focused ? 3 : 0, bottom: focused ? 3 : 0, width: 2, child: const ColoredBox(color: kNowLine)),
+      if (x != null) Positioned(left: x - 1, top: -1, bottom: -1, width: 2, child: ColoredBox(color: line)),
       Padding(
         padding: EdgeInsets.fromLTRB((compact ? 7 : pad) + (focused ? 5 : 0), 0, shut ? 8 : 24, 0),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [

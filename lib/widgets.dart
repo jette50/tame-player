@@ -130,6 +130,85 @@ BoxDecoration glassBox({double radius = 13, double solid = .8}) => BoxDecoration
       boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 24, offset: Offset(0, 9))],
     );
 
+/// Pop-ups and little messages: deep charcoal, lit from the top, with a fine bright edge that fades on its way down.
+class LitBox extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  final EdgeInsets padding;
+  const LitBox({super.key, required this.child, this.radius = 18, this.padding = EdgeInsets.zero});
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .3, .75, 1], colors: [Color(0xFFD5D8DE), Color(0xFF62666F), Color(0xFF3C3F46), Color(0xFF6A6E77)]),
+          boxShadow: const [
+            BoxShadow(color: Color(0xCC000000), blurRadius: 46, offset: Offset(0, 24)),
+            BoxShadow(color: Color(0x80000000), blurRadius: 12, offset: Offset(0, 5)),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(1.3),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(radius - 1.3),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, 1], colors: [Color(0xFF41454E), Color(0xFF26282D), Color(0xFF17181B)]),
+            ),
+            child: Padding(padding: padding, child: child),
+          ),
+        ),
+      );
+}
+
+/// The Tame shield on its own little silver tile.
+class SilverTile extends StatelessWidget {
+  final double size;
+  final Widget child;
+  const SilverTile({super.key, required this.size, required this.child});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size * .29),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFCDD0D6)]),
+          border: Border.all(color: Colors.white, width: size > 50 ? 1.2 : .8),
+          boxShadow: [BoxShadow(color: const Color(0x99000000), blurRadius: size * .3, offset: Offset(0, size * .13))],
+        ),
+        child: child,
+      );
+}
+
+/// An answer in a question box.
+class _AnswerButton extends StatelessWidget {
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+  const _AnswerButton(this.label, {required this.on, required this.onTap});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 52,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: on ? const [Colors.white, Color(0xFFE3E5E9)] : const [Color(0xFF50545D), Color(0xFF34373D)],
+            ),
+            border: Border.all(color: on ? Colors.white : const Color(0x4DFFFFFF)),
+            boxShadow: on
+                ? const [BoxShadow(color: Color(0x99000000), blurRadius: 18, offset: Offset(0, 9)), BoxShadow(color: Color(0x40FFFFFF), blurRadius: 22)]
+                : const [BoxShadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 5))],
+          ),
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: ts(20, w: FontWeight.w600, c: on ? TameText.inkOnWhite : Colors.white))),
+        ),
+      );
+}
+
 /// The one button size used everywhere.
 class SlimButton extends StatelessWidget {
   final String label;
@@ -257,6 +336,7 @@ class LiftItem extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (focused) const Positioned(left: 0, top: 0, bottom: 0, width: 7, child: ColoredBox(color: Color(0xFFC8551B))),
               Padding(
                 padding: padding,
                 child: DefaultTextStyle(
@@ -710,12 +790,15 @@ class NoteBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         constraints: const BoxConstraints(maxWidth: 760),
-        height: 42,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        decoration: glassBox(solid: .88),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
+        height: 48,
+        child: LitBox(
+          radius: 15,
+          padding: const EdgeInsets.fromLTRB(9, 0, 20, 0),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+          SilverTile(size: 31, child: Image.asset('assets/logo.png', width: 20, filterQuality: FilterQuality.medium)),
+          const SizedBox(width: 12),
           Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(18, w: FontWeight.w600, c: Colors.white))),
-        ]),
+        ])),
       );
 }
 
@@ -732,7 +815,7 @@ class NoteSpot extends StatelessWidget {
         child: IgnorePointer(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
-            child: text == null ? const SizedBox(height: 42) : Center(key: ValueKey(text), child: NoteBar(text!)),
+            child: text == null ? const SizedBox(height: 48) : Center(key: ValueKey(text), child: NoteBar(text!)),
           ),
         ),
       );
@@ -751,30 +834,35 @@ class AskBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final many = options.length > 2;
-    Widget btn(int i) => SlimButton(options[i], on: at == i, wide: true, height: 40, onTap: () => onTap(i));
+    Widget btn(int i) => _AnswerButton(options[i], on: at == i, onTap: () => onTap(i));
     return ColoredBox(
-      color: const Color(0x99050608), // the screen behind goes darker, so the box owns it
+      color: const Color(0xB3050608), // the screen behind goes darker, so the box owns it
       child: Center(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: .95, end: 1),
           duration: const Duration(milliseconds: 170),
           curve: Curves.easeOutCubic,
           builder: (context, v, child) => Transform.scale(scale: v, child: child),
-          child: Container(
-            width: many ? 340 : 380,
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-            decoration: glassBox(radius: 20, solid: .92),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(21, w: FontWeight.w700, c: Colors.white)),
+          child: SizedBox(
+            width: many ? 390 : 450,
+            child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+              LitBox(
+                radius: 26,
+                padding: const EdgeInsets.fromLTRB(28, 54, 28, 28),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(27, w: FontWeight.w700, c: Colors.white)),
               if (sub.isNotEmpty) ...[
-                const SizedBox(height: 5),
-                Text(sub, textAlign: TextAlign.center, style: ts(15.5, c: const Color(0xD9FFFFFF), h: 1.35)),
+                const SizedBox(height: 7),
+                Text(sub, textAlign: TextAlign.center, style: ts(17, c: const Color(0xD9FFFFFF), h: 1.35)),
               ],
-              const SizedBox(height: 18),
+              const SizedBox(height: 24),
               if (many)
                 for (var i = 0; i < options.length; i++) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 9), child: btn(i))
               else
-                Row(children: [Expanded(child: btn(0)), const SizedBox(width: 11), Expanded(child: btn(1))]),
+                Row(children: [Expanded(child: btn(0)), const SizedBox(width: 14), Expanded(child: btn(1))]),
+            ]),
+              ),
+              Positioned(top: -38, child: SilverTile(size: 76, child: Image.asset('assets/logo.png', width: 49, filterQuality: FilterQuality.medium))),
             ]),
           ),
         ),
