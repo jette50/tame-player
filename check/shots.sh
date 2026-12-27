@@ -81,6 +81,10 @@ siz(){ hold Right; k Return; sleep .4; k Return; sleep .4; k $1; k Return; k Esc
 siz Up 99a-medium; siz Up 99b-small; siz "Down Down Down" 99c-xl
 # matching the voices, in full screen
 k Return Return; sleep 2; hold Return; sleep .5; k Down; k Return Return; shot 9f-voices 1; k Escape Escape; sleep 1
+# the provider's own offline clip: after the second one Tame's screen has to stay
+k Escape; n 40 Page_Up; n 5 Down; k Return Return; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do sleep 3; import -window root -resize 480x /tmp/intro/o$(printf %02d $i).png; done; montage /tmp/intro/o*.png -tile 5x -geometry +3+3 /tmp/shots/85-offline-clip.png; k Up; shot 85b-osd .6; k Escape
+# up and down in the side menu: every press has to count
+menu; m0=$(grep -c 'tame: menu' /tmp/shots/app-$S.log); for x in $(seq 12); do xdotool key Down; sleep .09; done; for x in $(seq 5); do xdotool key Up; sleep .12; done; for x in $(seq 6); do xdotool key Down; sleep .4; xdotool key Up; sleep .4; done; sleep 1; m1=$(grep -c 'tame: menu' /tmp/shots/app-$S.log); echo "PRESSES sent=29 counted=$((m1-m0))" >> /tmp/shots/alive.log; k Escape
 # the provider is down, then comes back by itself
 pkill tame_player; sleep 1; pkill -f check/server.py; sleep 1
 LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &

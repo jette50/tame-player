@@ -74,6 +74,11 @@ class H(BaseHTTPRequestHandler):
             i=int(re.search(r'/(\d+)\.',p)[1])
             if i==102 or p.endswith('m3u8'): return self.out(b'no','text/plain',404)
             self.send_response(200); self.send_header('Content-Type','video/mp2t'); self.send_header('Connection','close'); self.end_headers()
+            if i==105: # the provider's own "offline" clip: a few seconds, then it ends
+                if not os.path.exists(D+'/off.ts'): ff('-f','lavfi','-i','color=c=0x4060ff:s=1280x720:r=25','-f','lavfi','-i','anullsrc','-t','6','-c:v','libx264','-preset','ultrafast','-g','25','-pix_fmt','yuv420p','-c:a','aac',D+'/off.ts')
+                try: self.wfile.write(open(D+'/off.ts','rb').read())
+                except Exception: pass
+                self.close_connection=True; return
             src=D+('/square.ts' if i==103 else '/wide.ts')
             try:
                 t0=time.time(); sent=0; size=os.path.getsize(src); rate=size/120
@@ -89,6 +94,7 @@ class H(BaseHTTPRequestHandler):
         if p.startswith(('/movie/','/series/')):
             b=open(D+'/movie.mp4','rb').read(); r=re.match(r'bytes=(\d+)-(\d*)',self.headers.get('Range',''))
             s=int(r[1]) if r else 0; t=int(r[2]) if r and r[2] else len(b)-1
+            if s==0: time.sleep(4)
             self.send_response(206 if r else 200); self.send_header('Content-Type','video/mp4'); self.send_header('Accept-Ranges','bytes'); self.send_header('Content-Length',str(t-s+1))
             if r: self.send_header('Content-Range',f'bytes {s}-{t}/{len(b)}')
             self.end_headers()
