@@ -79,6 +79,8 @@ menu; k Down Return; sleep .6; hold Return; k Right; shot 9a-fav-on 1; n 5 Right
 # text sizes
 siz(){ hold Right; k Return; sleep .4; k Return; sleep .4; k $1; k Return; k Escape Escape Escape; sleep 3; shot $2 1; }
 siz Up 99a-medium; siz Up 99b-small; siz "Down Down Down" 99c-xl
+# matching the voices, in full screen
+k Return Return; sleep 2; hold Return; sleep .5; k Down; k Return Return; shot 9f-voices 1; k Escape Escape; sleep 1
 # the provider is down, then comes back by itself
 pkill tame_player; sleep 1; pkill -f check/server.py; sleep 1
 LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &

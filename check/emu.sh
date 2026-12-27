@@ -48,7 +48,7 @@ again; for i in 1 2 3; do k 23; sleep 1; k 23; sleep 1; k 20 20 20 23; s 19-mult
 # changing channels in multiview, over and over, small and big
 again; k 23; sleep 1; k 23; sleep 1; k 20 20 20 23; sleep 3; k 20 20 23; sleep .5; k 20 23; sleep 8; s 30-change-0 1
 for c in $(seq 24); do k 23 22 23; sleep .5; k 20 20 23; sleep .5; for y in $(seq $((c%9))); do adb shell input keyevent 20; done; k 23; sleep $((2+c%4)); [ $((c%5)) = 0 ] && k 22; [ $((c%6)) = 0 ] && { s 30-change-$c 1; k 23 22 22 23; }; echo "change $c pid=$(adb shell pidof $P) bad=$(bad)" >> $O/starts.txt; done
-adb shell dumpsys media.audio_flinger | grep -E "Tracks|active|tame" | head -20 > $O/audio.txt; s 31-changed 3; k 4 22 23; s 32-left 6
+adb logcat -d | grep -iE 'audiotrack|opensles|AudioTrack' | tail -40 > $O/ao.txt; adb shell dumpsys media.audio_flinger | grep -E "Tracks|active|tame" | head -20 > $O/audio.txt; s 31-changed 3; k 4 22 23; s 32-left 6
 adb shell dumpsys activity exit-info $P > $O/exits.txt; adb shell dumpsys dropbox --print data_app_crash | head -200 > $O/javacrash.txt
 adb shell dumpsys dropbox --print data_app_anr | head -400 > $O/anr.txt; adb shell dumpsys dropbox --print data_app_native_crash | head -300 > $O/crash.txt
 kill $G; exec 7>&-
