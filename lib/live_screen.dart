@@ -2932,7 +2932,19 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           child: Row(children: [
                             Container(width: 9, color: r.$1 == lit ? const Color(0xFFC8551B) : null),
                             const SizedBox(width: 9),
-                            SizedBox(width: 148, child: Align(alignment: Alignment.centerLeft, child: KeyCap(r.$2))),
+                            SizedBox(
+                              width: 148,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: r.$1 == lit
+                                    ? Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                        decoration: BoxDecoration(color: const Color(0xFF23262C), borderRadius: BorderRadius.circular(20)),
+                                        child: KeyCap(r.$2),
+                                      )
+                                    : KeyCap(r.$2),
+                              ),
+                            ),
                             cell(r.$3, 11, on: r.$1 == lit),
                             cell(r.$4, 8, on: r.$1 == lit),
                             cell(r.$5, 9, on: r.$1 == lit),
