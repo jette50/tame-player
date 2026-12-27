@@ -39,12 +39,14 @@ menu; shot 27-menu; k Down; k Return; sleep 1; hold Return; shot 28-fav-bar; k E
 hold Return; shot 29-options; k BackSpace; sleep .5
 # multiview
 n 40 Page_Up; k Return; sleep 2; hold Return; k Left Left; shot 60-bar 1; n 7 Left; for x in 1 2 3 4 5 6 7 8; do :; done; k BackSpace; sleep .5
+stuck(){ import -window root /tmp/z1.png; sleep 2; import -window root /tmp/z2.png; if cmp -s /tmp/z1.png /tmp/z2.png; then echo "FROZEN $1" >> /tmp/shots/alive.log; sudo gdb -p $(pgrep -x tame_player | head -1) -batch -ex "set pagination off" -ex "thread apply all bt 25" > /tmp/shots/frozen-$1.log 2>&1; else echo "MOVING $1" >> /tmp/shots/alive.log; fi; }
 snd(){ (echo "== $1"; pactl list sink-inputs | grep -E "Sink Input|Mute|media.name") >> /tmp/shots/sound.log; }
 k Return; sleep .5; hold Return; k Down Down Down; shot 60b-options 1; k Return; shot 61-multi 3; snd one
 k Down Down Return; sleep .5; k Down Return; shot 62-two 5; snd two-new-on; k Right; k Left; sleep .5; snd moved-left; shot 63-left 1; k Return; shot 64-menu 1; k Return; sleep 1; shot 64b-groups 1; k Down Down; k Return; shot 64c-group 1; k Down Down; k Return; shot 65-three 6; snd three
-k Return Return; sleep 1; k Up; k Return; shot 65b-ask 1; k Down Return; sleep 1; xdotool type --delay 60 'music 1'; shot 65c-typed 1; k Return; shot 65d-list 1; k Down; k Return; shot 66-four 7; snd four
+k Return Return; sleep 1; k Up; k Return; shot 65b-ask 1; k Down Return; sleep 1; xdotool type --delay 60 'music 1'; shot 65c-typed 1; k Return; shot 65d-list 1; k Down; k Return; shot 66-four 7; snd four; stuck four
 k Return Right Right Return; shot 67-bigger 2; k Return Right Right Right Return; shot 68-full 2; k Escape; shot 69-back 1
-for c in $(seq 12); do k Return Right Return; sleep .6; n $(( 2 + c % 4 )) Down; k Return; sleep .5; n $c Down; k Return; sleep 3; done; shot 69b-changed 3
+for c in $(seq 16); do k Return Right Return; sleep .6; n $(( 2 + c % 4 )) Down; k Return; sleep .5; n $c Down; k Return; sleep 3; done; shot 69b-changed 3
+stuck changed
 pgrep tame_player >> /tmp/shots/alive.log || echo DEAD-after-change >> /tmp/shots/alive.log
 k Escape; shot 6a-leave 1; k Right Return; for i in 1 2 3 4 5 6; do import -window root -resize 640x /tmp/intro/l$i.png; done; montage /tmp/intro/l*.png -tile 3x -geometry +3+3 /tmp/shots/6ab-leaving.png; shot 6b-left 5; snd left; k Escape; k Escape; sleep 1
 (date; pactl info | head -3; grep -E 'VmRSS|Threads' /proc/$(pgrep -x tame_player | head -1)/status) >> /tmp/shots/alive.log 2>&1
@@ -60,14 +62,14 @@ grep 'tame: hear' /tmp/shots/app-$S.log > /tmp/shots/hear.log; grep -n -i -A8 "e
 pkill tame_player; sleep 1
 
 $APP >> /tmp/shots/app-$S.log 2>&1 &
-sleep 14; place 1; shot 80-line 1; hold Right; k Return; sleep .6; k Up Up; k Return; shot 24j-crash 1; k Escape Escape Escape; sleep .5
+sleep 14; place 1; shot 80-line 1; hold Left; shot 81-hold-left 1; k Escape; k Down Down Return; shot 82-getting-back 3; k Return; shot 83-back-full 8; shot 84-off 75; k Escape; k Up Up Return; sleep 3; hold Right; k Return; sleep .6; k Up Up; k Return; shot 24j-crash 1; k Escape Escape Escape; sleep .5
 for i in $(seq -w 1 10); do hold Right; k Return; sleep .3; k Down Return; sleep .3; k Down Return; sleep .3; [ $i = 04 ] && shot 7$i-panel .5; k Escape Escape Escape; sleep .5; shot 7$i 1; done
 pkill tame_player
 
 # reminders: the question, the message, the card on the guide, over a movie, and in multiview
 $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; hold Return; k Right Right Return; shot 90-already 1; k Escape; k Right; hold Return; shot 91-later-bar 1; k Right Right Return; shot 92-ask 1; k Down Return; shot 93-set 1; shot 94-card 14; shot 95-switched 22
-k Escape; k Right Right; hold Return; k Right Right Return; sleep .5; k Return; sleep .5; k Escape; menu; n 3 Up; k Return; sleep 2.5; k Return; sleep 1.5; k Return; for i in 1 2 3 4 5 6; do sleep 3; import -window root -resize 640x /tmp/intro/r$i.png; done; montage /tmp/intro/r*.png -tile 3x -geometry +3+3 /tmp/shots/96-over-movie.png; sleep 8; shot 97-from-movie 6
+k Escape; sleep 1; k Escape; k Right Right; hold Return; k Right Right Return; sleep .5; k Return; sleep .5; k Escape; menu; n 3 Up; k Return; sleep 2.5; k Return; sleep 1.5; k Return; for i in 1 2 3 4 5 6; do sleep 3; import -window root -resize 640x /tmp/intro/r$i.png; done; montage /tmp/intro/r*.png -tile 3x -geometry +3+3 /tmp/shots/96-over-movie.png; sleep 8; shot 97-from-movie 6
 pkill tame_player; sleep 1; $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; shot 98-back-in-full 1; k Escape
 # moving a favorite, hiding a playlist
