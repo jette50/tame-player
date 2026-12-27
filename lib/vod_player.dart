@@ -519,7 +519,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
                 ),
               ),
             if (_next != null && !osd) _nextCard(),
-            NoteSpot(_note.isEmpty ? null : _note, bottom: osd || !playing ? 216 : 120),
+            NoteSpot(_note.isEmpty ? null : _note, bottom: osd || !playing ? 352 : 190),
             AnimatedOpacity(
               opacity: osd || !playing ? 1 : 0,
               duration: const Duration(milliseconds: 250),

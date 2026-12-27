@@ -470,31 +470,23 @@ void _holdSurface(Player p, VideoController vc) {
 
 /// Lets go of a player for good, but only once its video has really stopped. Throwing one away while the video chip
 /// is still busy with it closes the whole app; one that never stops is left alone instead.
-Future<void> letGoOf(Player p) async {
-  final stop = p.stop();
-  var stopped = false;
-  final wait = stop.then((_) => stopped = true).catchError((_) => false);
-  await Future.any([wait, Future.delayed(const Duration(seconds: 3))]);
+/// [turn] waits for its place in line, where players are opened and closed one at a time.
+Future<void> letGoOf(Player p, {void Function(Future<void> Function())? turn}) async {
+  var quiet = false;
+  // the engine answers the second stop only after it has finished taking the channel down for the first
+  final done = p.stop().then((_) => p.stop()).then((_) => quiet = true).catchError((_) => false);
+  await Future.any([done, Future.delayed(const Duration(seconds: 3))]);
   unawaited(() async {
-    if (!stopped) await wait;
-    if (!stopped) return;
-    await Future.delayed(const Duration(milliseconds: 1500));
-    if (Platform.isAndroid) {
-      var idle = false;
-      for (var i = 0; i < 20 && !idle; i++) {
-        try {
-          idle = await (p.platform as dynamic).getProperty('idle-active').timeout(const Duration(seconds: 1)) == 'yes';
-        } catch (_) {}
-        if (!idle) await Future.delayed(const Duration(milliseconds: 500));
-      }
-      if (!idle) {
-        debugPrint('tame: a player never stopped, left alone');
-        return;
-      }
+    await done;
+    if (!quiet) return debugPrint('tame: a player never stopped, left alone');
+    await Future.delayed(const Duration(milliseconds: 1500)); // after the picture has left the screen
+    Future<void> away() async {
+      try {
+        await p.dispose().timeout(const Duration(seconds: 3));
+      } catch (_) {}
     }
-    try {
-      await p.dispose();
-    } catch (_) {}
+
+    turn == null ? await away() : turn(away);
   }());
 }
 

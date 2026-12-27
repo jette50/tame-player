@@ -1523,12 +1523,10 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
         ),
         const Positioned(
           left: 60,
-          bottom: 16,
-          child: Row(children: [
-            Kbd('OK', 'Choose'),
-            SizedBox(width: 26),
-            Kbd('BACK', 'Back to the list'),
-          ]),
+          right: 60,
+          bottom: 14,
+          height: 34,
+          child: HintRow([Kbd('OK', 'Choose'), Kbd('BACK', 'Back to the list')]),
         ),
       ]),
     );
