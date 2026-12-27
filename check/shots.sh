@@ -81,5 +81,8 @@ siz Up 99a-medium; siz Up 99b-small; siz "Down Down Down" 99c-xl
 pkill tame_player; sleep 1; pkill -f check/server.py; sleep 1
 $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 22; place 1; shot 87-down 1; (python3 check/server.py > /tmp/srv2.log 2>&1 &) ; sleep 32; shot 88-back 1
+stuck down
+# does starting up ever get stuck?
+for i in $(seq 14); do pkill tame_player; sleep 1; $APP > /tmp/shots/app-start.log 2>&1 & sleep 13; import -window root -resize 480x /tmp/intro/z$(printf %02d $i).png; c=$(identify -format '%k' /tmp/intro/z$(printf %02d $i).png); echo "start $i colors=$c" >> /tmp/shots/alive.log; if [ "$c" -lt 600 ]; then stuck start-$i; cp /tmp/shots/app-start.log /tmp/shots/stuck-$i.log; fi; done; montage /tmp/intro/z*.png -tile 5x -geometry +3+3 /tmp/shots/89-starts.png
 grep -n -i -A8 "exception\|RenderFlex\|overflowed" /tmp/shots/app-$S.log | head -120 > /tmp/shots/errors.log
 pkill tame_player
