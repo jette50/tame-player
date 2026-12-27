@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -11,7 +13,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   const size = String.fromEnvironment('SIZE', defaultValue: 'large');
-  SharedPreferences.setMockInitialValues({'opt_guidesize': size, 'opt_introsound': 'off', 'opt_guideLook': const String.fromEnvironment('LOOK', defaultValue: 'cocoa'), 'opt_tvcolor': const String.fromEnvironment('TVC', defaultValue: 'on')});
+  SharedPreferences.setMockInitialValues({'opt_open': Platform.environment['TAME_OPEN'] ?? 'guide', 'opt_guidesize': size, 'opt_introsound': 'off', 'opt_guideLook': const String.fromEnvironment('LOOK', defaultValue: 'cocoa'), 'opt_tvcolor': const String.fromEnvironment('TVC', defaultValue: 'on')});
   FlutterSecureStorage.setMockInitialValues({});
   final app = AppState();
   await app.load();
