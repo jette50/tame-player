@@ -35,7 +35,8 @@ class ShelfCard extends StatelessWidget {
       grow: app.fx == 'off' ? 1 : 1.05,
       child: ColoredBox(
         color: f ? Colors.white : const Color(0xB82A2D33),
-        child: Padding(
+        child: Container(
+          foregroundDecoration: f ? const BoxDecoration(border: Border(left: BorderSide(color: Color(0xFFC8551B), width: 7))) : null,
           padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
           child: Row(children: [
             ChannelBadge(ch: ch, w: 66, h: 46, fontSize: 15),
@@ -46,7 +47,7 @@ class ShelfCard extends StatelessWidget {
                   Text('$number', style: ts(13.5, w: FontWeight.w700, c: f ? soft : TameText.gold)),
                   const SizedBox(width: 7),
                   Expanded(child: Text(stationName(app.nameOf(ch)).$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, c: soft))),
-                  if (playing) PlayMark(size: 19, color: f ? const Color(0xFFC8551B) : Colors.white),
+                  if (playing) PlayMark(size: 21, color: f ? TameText.playingOnWhite : TameText.playing),
                   if (app.favs.contains(ch.id)) const Padding(padding: EdgeInsets.only(left: 5), child: FavMark(size: 15)),
                 ]),
                 const SizedBox(height: 2),

@@ -627,7 +627,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
                         return row(on, [
                           SizedBox(width: 56, child: t('${c.num}', on, size: 17, w: FontWeight.w600, c: TameText.gold)),
                           Expanded(child: t(app.nameOf(c), on)),
-                          if (up) PlayMark(size: 22, color: on ? const Color(0xFFC8551B) : TameText.gold),
+                          if (up) PlayMark(size: 24, color: on ? TameText.playingOnWhite : TameText.playing),
                         ], () => _pick(c));
                       }
                       final on = i == gIdx;
