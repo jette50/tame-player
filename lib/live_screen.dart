@@ -3733,7 +3733,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     }
     if (fcell != null) cells.add(fcell);
     final moving = _moving == ch.id;
-    final row = Stack(clipBehavior: Clip.none, children: [
+    final strip = Stack(clipBehavior: Clip.none, children: [
       if (i > top) Positioned(left: 0, right: 0, top: 0, height: 1, child: const ColoredBox(color: Color(0x26FFFFFF))),
       Positioned(left: 0, top: 0, width: kChW, height: rowH, child: _chCell(ch, i, isCur)),
       Positioned(left: kChW, top: 0, width: _guideWidth - kChW, height: rowH, child: Stack(clipBehavior: Clip.none, children: cells)),
@@ -3753,8 +3753,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           ),
         ),
     ]);
-    if (_moving == null || moving) return row;
-    return Opacity(opacity: .42, child: row);
+    if (_moving == null || moving) return strip;
+    return Opacity(opacity: .42, child: strip);
   }
 
   /// In Favorites your channels count 1, 2, 3; everywhere else they keep their own number.
