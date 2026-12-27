@@ -418,6 +418,16 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     });
   }
 
+  int _voiceStep(int id) => int.tryParse(app.opt('voice_$id', '')) ?? 0;
+  String _voiceText(int id) => switch (_voiceStep(id)) { 0 => 'Normal', > 0 && final n => 'Later $n', final n => 'Sooner ${-n}' };
+
+  /// Each step is a twentieth of a second.
+  void _matchVoice() {
+    final id = playingId;
+    if (id == null) return;
+    (player.platform as dynamic)?.setProperty('audio-delay', '${_voiceStep(id) * .05}').catchError((_) {});
+  }
+
   /// Sends the playback settings to the video engine (mpv).
   Future<void> _applyPlayerProps() async {
     final pl = player.platform;
@@ -439,6 +449,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       'alang': app.opt('alang', 'eng,en'),
       'slang': app.opt('alang', 'eng,en'),
       'sid': app.opt('subs', 'no') == 'auto' ? 'auto' : 'no',
+      'audio-delay': '${(playingId == null ? 0 : _voiceStep(playingId!)) * .05}',
       // some providers only let in names they know: after two failed tries it goes by the other name
       'user-agent': (app.opt('ua', 'tame') == 'vlc') != _otherName ? 'VLC/3.0.20 LibVLC/3.0.20' : 'TamePlayer/0.1',
     };
@@ -694,6 +705,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       paused = false;
       _triedAlt = false;
     });
+    _matchVoice();
     app.setLast(ch.id);
     if (list.any((c) => c.id == ch.id)) {
       _playingFrom();
@@ -1280,6 +1292,15 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               player.setAudioTrack(audio[n]);
               setState(() {});
             }),
+            if (ch != null)
+              _SetItem('Match the voices', _voiceText(ch.id), (d) {
+                var n = _voiceStep(ch.id) + (d < 0 ? -1 : 1);
+                if (n > 10) n = -10;
+                if (n < -10) n = 10;
+                app.setOpt('voice_${ch.id}', n == 0 ? '' : '$n');
+                _matchVoice();
+                setState(() {});
+              }, ok: 'Change', help: 'When the voices don\'t match the lips on this channel. Try Later first, then Sooner. Tamé remembers it for this channel.'),
             _SetItem('Captions', si < 0 ? 'Off' : _trackName(subs[si], si + 1), (d) {
               if (subs.isEmpty) return _toast('No captions on this channel');
               final n = si + (d < 0 ? -1 : 1); // -1 = off
@@ -3415,7 +3436,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [for (final (a, c) in [(0.0, .5), (.3, .5), (.94, .5), (1.0, .56)]) Color.lerp(_tones.$2.colors[1], const Color(0xFF3F4148), c)!.withValues(alpha: a)],
+                    colors: [for (final (a, c) in [(0.0, .8), (.3, .8), (.92, .8), (.96, .85)]) Color.lerp(_tones.$2.colors[1], const Color(0xFF313237), c)!.withValues(alpha: a)],
                     stops: const [0, .16, .4, 1],
                   ),
                 ),
@@ -4906,10 +4927,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 child: SizedBox(
                   height: 34,
                   child: HintRow(gap: 24, _inputMode == 'search'
-                      ? [
-                          if (!_asking) const Kbd('▲▼', 'Pick'),
-                          Kbd('OK', _asking ? 'Choose' : 'Watch'),
-                          const Kbd('BACK', 'Close'),
+                      ? const [
+                          Kbd('OK', 'Select'),
+                          Kbd('BACK', 'Close'),
                         ]
                       : const [Kbd('OK', 'Save'), Kbd('BACK', 'Cancel')]),
                 ),
