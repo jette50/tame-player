@@ -9,6 +9,7 @@ import android.view.accessibility.AccessibilityEvent
 
 /**
  * Hold BACK in another app to come back to Tame. Off until you turn it on in the box's own settings.
+ * It also puts the box to sleep when the sleep timer is up.
  * It only looks at the BACK button: it can't read the screen, and it keeps nothing.
  */
 class BackService : AccessibilityService() {
@@ -20,6 +21,19 @@ class BackService : AccessibilityService() {
             startActivity(Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
         } catch (e: Exception) { }
+    }
+
+    companion object {
+        @Volatile private var live: BackService? = null
+
+        /** The sleep timer: the box goes to sleep, and the TV goes off with it. */
+        fun sleep(): Boolean =
+            android.os.Build.VERSION.SDK_INT >= 28 && live?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) == true
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        live = this
     }
 
     override fun onKeyEvent(e: KeyEvent): Boolean {
@@ -40,6 +54,7 @@ class BackService : AccessibilityService() {
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
     override fun onInterrupt() {}
     override fun onDestroy() {
+        live = null
         timer.removeCallbacks(home)
         super.onDestroy()
     }
