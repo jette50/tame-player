@@ -460,12 +460,17 @@ class _RemoteFieldState extends State<_RemoteField> {
   KeyEventResult _onKey(FocusNode n, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
     final k = e.logicalKey;
+    // side by side boxes: left and right go across (while you type they move the cursor)
+    if (!_typing && (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight)) {
+      n.focusInDirection(k == LogicalKeyboardKey.arrowLeft ? TraversalDirection.left : TraversalDirection.right);
+      return KeyEventResult.handled;
+    }
     if (k == LogicalKeyboardKey.arrowDown) {
-      n.nextFocus();
+      if (!n.focusInDirection(TraversalDirection.down)) n.nextFocus();
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.arrowUp) {
-      n.previousFocus();
+      if (!n.focusInDirection(TraversalDirection.up)) n.previousFocus();
       return KeyEventResult.handled;
     }
     if (_tv && (k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.gameButtonA)) {

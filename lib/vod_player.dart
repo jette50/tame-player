@@ -48,15 +48,24 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
   Timer? _osdTimer, _saveTimer;
   DateTime _lastBack = DateTime(2000);
 
+  GlobalKey<VideoState> _pic = GlobalKey();
+  final Stopwatch _asked = Stopwatch()..start(); // since you pressed OK
+  final List<String> _marks = [];
+  bool _moving = false, _slow = false;
+  Timer? _slowTimer;
+
   /// Tunes the engine for quick starts, then opens the title (resuming right at the saved spot).
   Future<void> _start() async {
     try {
       final d = player.platform as dynamic;
       final props = <String, String>{
         'cache': 'yes',
-        'cache-pause-initial': 'no',
-        'cache-pause-wait': '1',
-        'demuxer-readahead-secs': '20',
+        // saves up a moment first, so it starts once and keeps going instead of stopping again right away
+        'cache-pause-initial': 'yes',
+        'cache-pause-wait': '1.5',
+        'demuxer-max-bytes': '${64 * 1024 * 1024}',
+        'demuxer-readahead-secs': '60',
+        'cache-secs': '60',
         'network-timeout': '20',
         // look at less of the file before the picture starts, and jump to the nearest full picture
         'demuxer-lavf-probesize': '1000000',
@@ -74,16 +83,13 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
       }
       if (it.startAt > 5) _seeked = true;
     } catch (_) {}
-    _clock
-      ..reset()
-      ..start();
-    _openedAt = 0;
+    _mark('ready');
     it.started?.call();
     if (!mounted) return;
     final p = player;
     try {
       await _picReady;
-      if (mounted && identical(p, player)) await p.open(Media(it.url)).timeout(const Duration(seconds: 8));
+      if (mounted && identical(p, player)) await p.open(Media(it.url)).timeout(const Duration(seconds: 14));
     } on TimeoutException {
       // the video engine got stuck: start over once with a new one
       if (!mounted || !identical(p, player) || _stuck) return;
@@ -104,13 +110,35 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
     _subs.clear();
     _seeked = false;
     setState(_make);
-    old.stop();
-    Future.delayed(const Duration(milliseconds: 1500), old.dispose);
+    letGoOf(old);
     _start();
   }
 
-  final Stopwatch _clock = Stopwatch();
-  int _openedAt = 0; // when the provider had sent enough to know what it is
+  /// From the moment you press OK until the picture really moves, and what took how long.
+  void _mark(String what) {
+    if (_moving) return;
+    _marks.add('$what ${(_asked.elapsedMilliseconds / 1000).toStringAsFixed(1)}');
+    if (what != 'moving') return;
+    _moving = true;
+    _slowTimer?.cancel();
+    final s = '${(_asked.elapsedMilliseconds / 1000).toStringAsFixed(1)} seconds';
+    final line = '$s|${it.title}: $s (${_marks.join(', ')})';
+    widget.app.keepQuiet('vodtimes', [line, ...widget.app.opt('vodtimes', '').split('\n').where((x) => x.isNotEmpty).take(4)].join('\n'));
+    if (_slow && mounted) setState(() => _slow = false);
+  }
+
+  /// A new title: the clock starts again.
+  void _askAgain() {
+    _asked
+      ..reset()
+      ..start();
+    _marks.clear();
+    _moving = _slow = false;
+    _slowTimer?.cancel();
+    _slowTimer = Timer(const Duration(seconds: 6), () {
+      if (mounted && !_moving) setState(() => _slow = true);
+    });
+  }
 
   // ---- captions: remembered for this movie, or for the whole show
   String _note = '';
@@ -118,6 +146,9 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
   late bool caps = _capsFor(it);
   bool _capsFor(VodPlay p) => widget.app.opt('cap_${p.capKey}', widget.app.opt('subs', 'no') == 'auto' ? 'on' : 'off') == 'on';
   List<SubtitleTrack> get _capTracks => [for (final t in player.state.tracks.subtitle) if (t.id != 'auto' && t.id != 'no') t];
+
+  bool _picCaps = false;
+  static bool _isPic(SubtitleTrack t) => RegExp('pgs|dvd|dvb|xsub', caseSensitive: false).hasMatch(t.codec ?? '');
 
   void _applyCaps() {
     final l = _capTracks;
@@ -127,7 +158,11 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
       return;
     }
     final want = widget.app.opt('alang', 'eng,en').split(',');
-    player.setSubtitleTrack(l.firstWhere((t) => want.contains((t.language ?? '').toLowerCase()), orElse: () => l.first));
+    // words first; captions that come as pictures inside the movie can't be shown
+    final words = [for (final t in l) if (!_isPic(t)) t];
+    _picCaps = words.isEmpty;
+    final from = words.isEmpty ? l : words;
+    player.setSubtitleTrack(from.firstWhere((t) => want.contains((t.language ?? '').toLowerCase()), orElse: () => from.first));
   }
 
   void _toggleCaps() {
@@ -136,6 +171,11 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
     setState(() => caps = !caps);
     widget.app.setOpt('cap_${it.capKey}', caps ? 'on' : 'off');
     _applyCaps();
+    _say(!caps
+        ? 'Captions off'
+        : _picCaps
+            ? 'These captions are pictures. Tamé can\'t show that kind yet'
+            : 'Captions on');
   }
 
   void _say(String t) {
@@ -191,6 +231,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
       _seeked = false;
       caps = _capsFor(n);
     });
+    _askAgain();
     _start();
     _showOsd();
   }
@@ -198,6 +239,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
   void _make() {
     player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024));
     vc = VideoController(player, configuration: videoConfig(compat: _compat));
+    _pic = GlobalKey();
     final (w0, h0) = sizeFrom(widget.app.opt('vodsize', '1920x1080'));
     _picReady = readyPicture(player, vc, w: w0, h: h0);
     _subs.add(player.stream.position.listen((p) {
@@ -208,12 +250,13 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
         if (_seekTimer != null || ((p - to).inSeconds.abs() > 12 && DateTime.now().difference(_sentAt).inSeconds < 6)) return;
         _target = null;
       }
+      if (!_moving && p > Duration.zero && (p - pos).inMilliseconds.abs() > 0 && (player.state.width ?? 0) > 0 && !player.state.buffering) _mark('moving');
       setState(() => pos = p);
       _nextSoon();
     }));
     _subs.add(player.stream.duration.listen((d) {
       if (!mounted) return;
-      if (_openedAt == 0 && d > Duration.zero) _openedAt = _clock.elapsedMilliseconds;
+      if (d > Duration.zero && !_marks.any((x) => x.startsWith('provider'))) _mark('provider');
       setState(() => total = d);
       if (!_seeked && d > Duration.zero && it.startAt > 5 && pos < const Duration(seconds: 3)) {
         _seeked = true;
@@ -222,17 +265,17 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
     }));
     _subs.add(player.stream.tracks.listen((_) => _applyCaps()));
     _subs.add(player.stream.width.listen((w) {
-      if ((w ?? 0) <= 0 || !_clock.isRunning) return;
-      _clock.stop();
+      if ((w ?? 0) <= 0 || _marks.any((x) => x.startsWith('picture'))) return;
+      _mark('picture');
       Future.delayed(const Duration(seconds: 2), () {
         final s = '${player.state.width}x${player.state.height}';
         if (mounted && (player.state.height ?? 0) > 0) widget.app.setOpt('vodsize', s);
       });
-      String s(int ms) => (ms / 1000).toStringAsFixed(1);
-      widget.app.setOpt('vodtime', '${s(_clock.elapsedMilliseconds)} s, ${s(_openedAt)} s of it waiting on your provider');
     }));
     _subs.add(player.stream.playing.listen((p) {
-      if (mounted) setState(() => playing = p);
+      if (!mounted) return;
+      setState(() => playing = p);
+      _captionSpot();
     }));
     _subs.add(player.stream.buffering.listen((b) {
       if (mounted) setState(() => buffering = b);
@@ -274,6 +317,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _askAgain();
     _make();
     _start();
     _saveTimer = Timer.periodic(const Duration(seconds: 10), (_) => _save());
@@ -300,18 +344,32 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
     _fillTimer?.cancel();
     _seekTimer?.cancel();
     _saveTimer?.cancel();
+    _slowTimer?.cancel();
     _focus.dispose();
-    player.dispose();
+    letGoOf(player);
     super.dispose();
   }
 
   void _showOsd() {
     setState(() => osd = true);
+    _captionSpot();
     _osdTimer?.cancel();
     _osdTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted && playing) setState(() => osd = false);
+      if (!mounted || !playing) return;
+      setState(() => osd = false);
+      _captionSpot();
     });
   }
+
+  /// Captions sit near the bottom, and only move up while the time bar is there.
+  EdgeInsets _captionPad() {
+    final h = MediaQuery.maybeSizeOf(context)?.height ?? 540;
+    return EdgeInsets.fromLTRB(h * .06, 0, h * .06, h * (osd || !playing ? .285 : .055));
+  }
+
+  void _captionSpot() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pic.currentState?.setSubtitleViewPadding(_captionPad());
+      });
 
   // ---- jumping: presses add up, and it loads once when you stop. Holding the button goes faster and faster.
   Duration? _target;
@@ -419,14 +477,35 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
           },
           child: Stack(fit: StackFit.expand, children: [
             Video(
-              key: ObjectKey(vc),
+              key: _pic, // a new one for every player
               controller: vc,
               controls: NoVideoControls,
               fill: Colors.black,
-              subtitleViewConfiguration: captionLook(widget.app.opt('capsize', 'l'), lift: osd || !playing ? 175 : 0), // up out of the way of the time bar
+              subtitleViewConfiguration: _capLook,
             ),
+            // everything over the picture is drawn on the same scale as the guide
+            FittedBox(fit: BoxFit.fill, child: SizedBox(width: 1280, height: 720, child: _over(frac))),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  late final SubtitleViewConfiguration _capLook = captionLook(widget.app.opt('capsize', 'l'));
+
+  Widget _over(double frac) => Stack(fit: StackFit.expand, children: [
             if (buffering && error == null)
-              const Center(child: SizedBox(width: 48, height: 48, child: CircularProgressIndicator(color: TP.orange, strokeWidth: 3))),
+              Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const SizedBox(width: 48, height: 48, child: CircularProgressIndicator(color: TP.orange, strokeWidth: 3)),
+                  if (!_moving) ...[
+                    const SizedBox(height: 18),
+                    Text(it.title, style: ts(24, w: FontWeight.w700, c: Colors.white)),
+                    const SizedBox(height: 5),
+                    Text(_slow ? 'Your provider is slow with this one. Hang on.' : 'Getting it ready', style: ts(17, c: TameText.secondary)),
+                  ],
+                ]),
+              ),
             if (error != null)
               Center(child: Text(error!, textAlign: TextAlign.center, style: ts(22, w: FontWeight.w700))),
             if (!playing && error == null)
@@ -440,25 +519,21 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
                 ),
               ),
             if (_next != null && !osd) _nextCard(),
-            if (_note.isNotEmpty) Positioned(right: 30, top: 30, child: CornerNote(_note)),
+            NoteSpot(_note.isEmpty ? null : _note, bottom: osd || !playing ? 216 : 120),
             AnimatedOpacity(
               opacity: osd || !playing ? 1 : 0,
               duration: const Duration(milliseconds: 250),
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(48, 80, 48, 36),
+                  padding: const EdgeInsets.fromLTRB(48, 70, 48, 12),
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [Color(0xF50C0C0E), Color(0x000C0C0E)],
-                    ),
+                    gradient: kSeeThrough,
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    if (it.subtitle.isNotEmpty) Text(it.subtitle, style: ts(18, c: TP.dim2)),
-                    Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(32, w: FontWeight.w800)),
-                    const SizedBox(height: 14),
+                    if (it.subtitle.isNotEmpty) Text(it.subtitle, style: ts(16, c: TameText.secondary)),
+                    Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(27, w: FontWeight.w700, c: Colors.white)),
+                    const SizedBox(height: 7),
                     LayoutBuilder(
                       builder: (context, c) => GestureDetector(
                         onTapDown: (d) {
@@ -471,22 +546,17 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 4),
                     Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      Text(hms(pos), style: ts(19, w: FontWeight.w600, c: Colors.white)),
-                      Text(total > Duration.zero ? '-${hms(total - pos)}' : '', style: ts(19, w: FontWeight.w600, c: Colors.white)),
+                      Text(hms(pos), style: ts(16.5, w: FontWeight.w600, c: Colors.white)),
+                      Text(total > Duration.zero ? '-${hms(total - pos)}' : '', style: ts(16.5, w: FontWeight.w600, c: Colors.white)),
                     ]),
-                    const SizedBox(height: 14),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 36,
+                      child: HintRow([
                         const Kbd('◀', 'Back 10 seconds'),
-                        const SizedBox(width: 30),
                         const Kbd('▶', 'Ahead 10 seconds'),
-                        const SizedBox(width: 30),
                         Kbd('OK', playing ? 'Pause' : 'Play'),
-                        const SizedBox(width: 30),
-                        Kbd('▼', _capTracks.isEmpty ? 'No captions' : (caps ? 'Captions off' : 'Captions on')),
-                        const SizedBox(width: 30),
+                        Kbd('▼', _capTracks.isEmpty ? 'No captions' : 'Captions: ${caps ? 'On' : 'Off'}'),
                         const Kbd('BACK', 'Stop and save your spot'),
                       ]),
                     ),
@@ -494,11 +564,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
                 ),
               ),
             ),
-          ]),
-        ),
-      ),
-    );
-  }
+          ]);
 
   /// "Next Episode" fills up from the left, then plays by itself. The other button lets this one finish.
   Widget _nextCard() {
@@ -511,12 +577,12 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
           _endNext();
         },
         child: Container(
-          height: 54,
+          height: 40,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: on ? Colors.white : const Color(0xFF3A3E45),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: on ? Colors.white : const Color(0x6BFFFFFF), width: 1.6),
+            color: on ? Colors.white : const Color(0xC41B1E23),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: on ? Colors.white : const Color(0x4DFFFFFF)),
           ),
           child: Stack(children: [
             if (fill > 0)
@@ -528,10 +594,10 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 26),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Center(
                 widthFactor: 1,
-                child: Text(label, style: ts(21, w: FontWeight.w700, c: on ? TameText.inkOnWhite : Colors.white)),
+                child: Text(label, style: ts(16.5, w: FontWeight.w700, c: on ? TameText.inkOnWhite : Colors.white)),
               ),
             ),
           ]),
@@ -544,9 +610,9 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
       bottom: 48,
       child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
         Text(_next!.title,
-            style: ts(21, w: FontWeight.w600, c: Colors.white).copyWith(shadows: const [Shadow(color: Color(0xE6000000), blurRadius: 8)])),
+            style: ts(17, w: FontWeight.w600, c: Colors.white).copyWith(shadows: const [Shadow(color: Color(0xE6000000), blurRadius: 8)])),
         const SizedBox(height: 12),
-        Row(children: [btn(0, 'Next Episode', fill: _fill), const SizedBox(width: 14), btn(1, 'Keep watching')]),
+        Row(children: [btn(0, 'Next Episode', fill: _fill), const SizedBox(width: 10), btn(1, 'Watch credits')]),
       ]),
     );
   }

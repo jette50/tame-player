@@ -13,6 +13,17 @@ class TvApp {
 class TvBridge {
   static const _ch = MethodChannel('tame/tv');
 
+  /// While it listens: 'ready' when you can talk, then the words so far.
+  static void Function(String)? onVoice;
+  static bool _wired = false;
+  static void _wire() {
+    if (_wired) return;
+    _wired = true;
+    _ch.setMethodCallHandler((c) async {
+      if (c.method == 'voice') onVoice?.call('${c.arguments}');
+    });
+  }
+
   static Future<T?> _call<T>(String m, [Object? args]) async {
     try {
       return await _ch.invokeMethod<T>(m, args);
@@ -35,7 +46,10 @@ class TvBridge {
   static Future<bool> store(String pkg) async => await _call<bool>('store', pkg) ?? false;
 
   /// Opens the listening screen and gives back what was said. null = nothing heard or not available.
-  static Future<String?> listen(String prompt) => _call<String>('listen', prompt);
+  static Future<String?> listen(String prompt) {
+    _wire();
+    return _call<String>('listen', prompt);
+  }
   /// Holding BACK in another app brings you back here, once you've turned it on in the box's settings.
   static Future<bool> backOn() async => await _call<bool>('backOn') ?? false;
   static Future<bool> backSettings() async => await _call<bool>('backSettings') ?? false;
