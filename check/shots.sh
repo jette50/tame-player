@@ -1,6 +1,8 @@
 set -x
 S=$1
 cd "$GITHUB_WORKSPACE"; mkdir -p /tmp/intro
+# the test machine has no PipeWire running, and its library can lock up looking for it: leave it out
+echo 'void* pw_thread_loop_new(const char* n, const void* p){return 0;}' > /tmp/nopw.c; gcc -shared -fPIC -o /tmp/nopw.so /tmp/nopw.c
 APP=./build/linux/x64/profile/bundle/tame_player
 place(){ W=$(xdotool search --onlyvisible --class tame | tail -1); xdotool windowmove $W 0 0; xdotool windowsize $W 1920 1080; sleep $1; xdotool windowmove $W 0 0; xdotool windowfocus $W; sleep 1; }
 shot(){ sleep ${2:-1.5}; import -window root -crop 1920x1080+1+20 +repage /tmp/shots/$1.png; }
@@ -9,11 +11,11 @@ n(){ local x; for x in $(seq $1); do xdotool key $2; sleep .22; done; }
 hold(){ xdotool keydown $1; sleep 1; xdotool keyup $1; sleep .5; }
 menu(){ xdotool key m; sleep .8; }
 # the intro, frame by frame
-$APP > /tmp/shots/app-intro.log 2>&1 & 
+LD_PRELOAD=/tmp/nopw.so $APP > /tmp/shots/app-intro.log 2>&1 & 
 sleep 1.2; for i in $(seq -w 1 34); do import -window root -resize 640x /tmp/intro/$i.png; sleep .12; done
 montage /tmp/intro/*.png -tile 5x -geometry +3+3 /tmp/shots/00-intro.png; pkill tame_player; sleep 1
 
-$APP > /tmp/shots/app-$S.log 2>&1 &
+LD_PRELOAD=/tmp/nopw.so $APP > /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 3
 wheel(){ xdotool key --repeat $2 --delay 70 $1; sleep .8; }
 shot 01-guide
@@ -50,27 +52,27 @@ stuck changed
 pgrep tame_player >> /tmp/shots/alive.log || echo DEAD-after-change >> /tmp/shots/alive.log
 k Escape; shot 6a-leave 1; k Right Return; for i in 1 2 3 4 5 6; do import -window root -resize 640x /tmp/intro/l$i.png; done; montage /tmp/intro/l*.png -tile 3x -geometry +3+3 /tmp/shots/6ab-leaving.png; shot 6b-left 5; snd left; k Escape; k Escape; sleep 1
 (date; pactl info | head -3; grep -E 'VmRSS|Threads' /proc/$(pgrep -x tame_player | head -1)/status) >> /tmp/shots/alive.log 2>&1
-pkill tame_player; pulseaudio -k; sleep 1; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=n; pactl set-default-sink n; $APP >> /tmp/shots/app-$S.log 2>&1 &
+pkill tame_player; pulseaudio -k; sleep 1; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=n; pactl set-default-sink n; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 16; place 1
 # movies, shows, apps
 menu; n 3 Up; k Return; shot 30-movies 6; k Right Right; shot 31-movies-right 2; k Up; k Left; k Return; shot 33-drop 1; k Escape; k Right; k Return; sleep .5; xdotool type --delay 90 harbor; shot 34-search 2; k Down; shot 35-results 1; k Return; shot 36-detail 3; k Return; sleep 5; k Down; shot 37-movie 1.5; n 5 Right; shot 38-skip .3; sleep 3; k Escape
-pkill tame_player; sleep 1; $APP >> /tmp/shots/app-$S.log 2>&1 & 
+pkill tame_player; sleep 1; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 & 
 sleep 14; place 1; menu; n 2 Up; k Return; shot 40-shows 6; k Return; shot 41-show 3; k Down; k Down; shot 42-episodes 1; k Return; sleep 5; n 17 Right; shot 43-episode 5; shot 44-next 7; shot 45-after 9; k Escape; sleep 1; k Escape; k Escape; k Escape; k Escape; sleep 1
-pkill tame_player; sleep 1; $APP >> /tmp/shots/app-$S.log 2>&1 &
+pkill tame_player; sleep 1; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; menu; k Up; k Return; shot 50-apps 2; k Right; shot 51-apps2 1
 grep 'tame: hear' /tmp/shots/app-$S.log > /tmp/shots/hear.log; grep -n -i -A8 "exception\|RenderFlex\|overflowed" /tmp/shots/app-$S.log | head -80 > /tmp/shots/errors.log
 pkill tame_player; sleep 1
 
-$APP >> /tmp/shots/app-$S.log 2>&1 &
+LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; shot 80-line 1; hold Left; shot 81-hold-left 1; k Escape; sleep .5; k Left Left Left; shot 81b-left-menu 1; k Escape; sleep .5; k Down Down Return; shot 82-getting-back 3; k Return; shot 83-back-full 8; shot 84-off 75; k Escape; k Up Up Return; sleep 3; hold Right; k Return; sleep .6; k Up Up; k Return; shot 24j-crash 1; k Escape Escape Escape; sleep .5
 for i in $(seq -w 1 10); do hold Right; k Return; sleep .3; k Down Return; sleep .3; k Down Return; sleep .3; [ $i = 04 ] && shot 7$i-panel .5; k Escape Escape Escape; sleep .5; shot 7$i 1; done
 pkill tame_player
 
 # reminders: the question, the message, the card on the guide, over a movie, and in multiview
-$APP >> /tmp/shots/app-$S.log 2>&1 &
+LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; hold Return; k Right Right Return; shot 90-already 1; k Escape; k Right; hold Return; shot 91-later-bar 1; k Right Right Return; shot 92-ask 1; k Down Return; shot 93-set 1; shot 94-card 14; shot 95-switched 22
 k Escape; sleep 1; k Escape; k Right Right; hold Return; k Right Right Return; sleep .5; k Return; sleep .5; k Escape; menu; n 3 Up; k Return; sleep 2; for i in 1 2 3 4 5 6; do sleep 3; import -window root -resize 640x /tmp/intro/r$i.png; done; montage /tmp/intro/r*.png -tile 3x -geometry +3+3 /tmp/shots/96-over-movie.png; sleep 8; shot 97-from-movie 6
-pkill tame_player; sleep 1; $APP >> /tmp/shots/app-$S.log 2>&1 &
+pkill tame_player; sleep 1; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; shot 98-back-in-full 1; k Escape
 # moving a favorite, hiding a playlist
 menu; k Down Return; sleep .6; hold Return; k Right; shot 9a-fav-on 1; n 5 Right; shot 9a2 .5; k Return; sleep .6; shot 9b-moving 1; k Down; shot 9c-moved 1; k Return; shot 9d-done .8; menu; k Down Down Down; hold Return; shot 9e-hide 1; k Escape; k Escape
@@ -79,10 +81,10 @@ siz(){ hold Right; k Return; sleep .4; k Return; sleep .4; k $1; k Return; k Esc
 siz Up 99a-medium; siz Up 99b-small; siz "Down Down Down" 99c-xl
 # the provider is down, then comes back by itself
 pkill tame_player; sleep 1; pkill -f check/server.py; sleep 1
-$APP >> /tmp/shots/app-$S.log 2>&1 &
+LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 22; place 1; shot 87-down 1; (python3 check/server.py > /tmp/srv2.log 2>&1 &) ; sleep 32; shot 88-back 1
 stuck down
 # does starting up ever get stuck?
-for i in $(seq 14); do pkill tame_player; sleep 1; $APP > /tmp/shots/app-start.log 2>&1 & sleep 13; import -window root -resize 480x /tmp/intro/z$(printf %02d $i).png; c=$(identify -format '%k' /tmp/intro/z$(printf %02d $i).png); echo "start $i colors=$c" >> /tmp/shots/alive.log; if [ "$c" -lt 600 ]; then stuck start-$i; cp /tmp/shots/app-start.log /tmp/shots/stuck-$i.log; fi; done; montage /tmp/intro/z*.png -tile 5x -geometry +3+3 /tmp/shots/89-starts.png
+for i in $(seq 14); do pkill tame_player; sleep 1; LD_PRELOAD=/tmp/nopw.so $APP > /tmp/shots/app-start.log 2>&1 & sleep 13; import -window root -resize 480x /tmp/intro/z$(printf %02d $i).png; c=$(identify -format '%k' /tmp/intro/z$(printf %02d $i).png); echo "start $i colors=$c" >> /tmp/shots/alive.log; if [ "$c" -lt 600 ]; then stuck start-$i; cp /tmp/shots/app-start.log /tmp/shots/stuck-$i.log; fi; done; montage /tmp/intro/z*.png -tile 5x -geometry +3+3 /tmp/shots/89-starts.png
 grep -n -i -A8 "exception\|RenderFlex\|overflowed" /tmp/shots/app-$S.log | head -120 > /tmp/shots/errors.log
 pkill tame_player
