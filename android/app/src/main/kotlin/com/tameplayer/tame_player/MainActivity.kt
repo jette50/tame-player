@@ -63,6 +63,12 @@ class MainActivity : FlutterActivity() {
         done(if (heardAny) null else "!")
     }
     private var recognizer: SpeechRecognizer? = null
+    private var soFar = ""
+    private val enough = Runnable {
+        val r = recognizer ?: return@Runnable
+        try { r.stopListening() } catch (e: Exception) { }
+        main.postDelayed({ if (recognizer === r && soFar.isNotBlank()) done(soFar) }, 700) // the words are in already
+    }
     private val work = Executors.newSingleThreadExecutor()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -260,6 +266,7 @@ class MainActivity : FlutterActivity() {
     private fun direct() {
         val r = try { SpeechRecognizer.createSpeechRecognizer(this) } catch (e: Exception) { return boxScreen() }
         recognizer = r
+        soFar = ""
         main.removeCallbacks(tooLong)
         main.postDelayed(tooLong, 12000)
         r.setRecognitionListener(object : RecognitionListener {
@@ -282,7 +289,12 @@ class MainActivity : FlutterActivity() {
             override fun onBufferReceived(b: ByteArray?) {}
             override fun onEndOfSpeech() {}
             override fun onPartialResults(b: Bundle?) {
-                words(b)?.takeIf { it.isNotBlank() }?.let { channel?.invokeMethod("voice", it) }
+                val t = words(b)?.takeIf { it.isNotBlank() } ?: return
+                channel?.invokeMethod("voice", t)
+                if (t == soFar) return
+                soFar = t
+                main.removeCallbacks(enough)
+                main.postDelayed(enough, 900) // nothing new for a moment: that was all of it
             }
             override fun onEvent(t: Int, b: Bundle?) {}
         })
@@ -296,6 +308,7 @@ class MainActivity : FlutterActivity() {
 
     private fun done(text: String?) {
         main.removeCallbacks(tooLong)
+        main.removeCallbacks(enough)
         val r = heard
         heard = null
         r?.success(text)

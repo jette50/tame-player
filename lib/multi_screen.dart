@@ -211,6 +211,8 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
       'demuxer-lavf-probesize': '200000',
       'demuxer-lavf-analyzeduration': '0.4',
       'cache-pause-wait': '2',
+      'framedrop': 'decoder+vo', // on a busy box a late picture is skipped, so the voices stay with the lips
+      'audio-delay': '${(int.tryParse(app.opt('voice_${p.ch.id}', '')) ?? 0) * .05}',
       'network-timeout': '20',
       'alang': app.opt('alang', 'eng,en'),
       'sid': 'no',

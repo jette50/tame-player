@@ -194,7 +194,7 @@ class TameText {
   ); // 60% white: channel numbers, hints
   static const gold = Color(0xFFF2C14E); // channel number: header and the row you're on
   static const playing = Color(0xFFFFFFFF); // the channel that's playing: pure white with a glow, on every theme
-  static const playingOnWhite = Color(0xFFC8551B);
+  static const playingOnWhite = Color(0xFF1B1E23); // under the white selector, dark like the words
   static const time = Color(0xFFA9BDD6); // start and end times, quieter than the title
   static const soft = Color(0xE0FFFFFF); // a touch dimmer than white: NEXT
   static const hint = Color(0xB3FFFFFF); // button hints at the bottom
@@ -682,7 +682,7 @@ class GuideCell extends StatelessWidget {
 }
 
 /// The time line: one even, see-through strip from the dot all the way down.
-const kNowLine = Color(0x8CF4752A);
+const kNowLine = Color(0x5CFF9A5C);
 
 /// Behind words over a show: dark at the bottom, clear at the top, and light enough to see the picture through it.
 const kSeeThrough = LinearGradient(
