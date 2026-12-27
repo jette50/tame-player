@@ -2020,7 +2020,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       k == LogicalKeyboardKey.numpadEnter ||
       k == LogicalKeyboardKey.gameButtonA;
 
-  final HoldSense _rightHold = HoldSense(), _backHold = HoldSense(least: 1000), _anyHold = HoldSense(), _okHold = HoldSense();
+  final HoldSense _holdR = HoldSense(), _holdL = HoldSense();
+  bool _sideLeft = false; // which of the two this press is: everything below serves Left and Right alike
+  HoldSense get _rightHold => _sideLeft ? _holdL : _holdR;
+  final HoldSense _backHold = HoldSense(least: 1000), _anyHold = HoldSense(), _okHold = HoldSense();
   bool _rightIn = false, _backIn = false; // the press started in the guide
   int _rightTaps = 0;
   (DateTime, DateTime, bool, int, int) _rightFrom = (DateTime(2000), DateTime(2000), false, 0, 0);
@@ -2042,12 +2045,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       row = r;
       top = t;
     }
-    _openQuick();
+    _sideLeft ? _openInput('search') : _openQuick();
   }
 
   /// Up, Down, Left or OK arriving in the middle of a long press on Right. True = it was only a slip.
   bool _slipped(LogicalKeyboardKey k, KeyEvent e) {
-    final wheel = k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.arrowLeft || _isOkKey(k);
+    final wheel = k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown || k == (_sideLeft ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.arrowLeft) || _isOkKey(k);
     if (!wheel) return false;
     if (_rightHold.fired && _rightIn && (_rightDown || DateTime.now().isBefore(_quietTo))) {
       _quietTo = DateTime.now().add(const Duration(milliseconds: 250));
@@ -2073,7 +2076,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   void _rightGo() {
     _rightWait?.cancel();
     for (; _rightTaps > 0; _rightTaps--) {
-      if (mounted && area == Area.guide) _act('right');
+      if (mounted && area == Area.guide) _act(_sideLeft ? 'left' : 'right');
     }
   }
 
@@ -2146,15 +2149,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       k == LogicalKeyboardKey.backspace ||
       k == LogicalKeyboardKey.gameButtonB;
 
-  final HoldSense _leftHold = HoldSense(least: 600);
-  bool _leftMenu = false; // this press of Left opened the side menu
-  void _leftSearch() {
-    _leftMenu = false;
-    _goHomeCat();
-    _closeMenu();
-    _openInput('search');
-  }
-
   void _openQuick() => setState(() {
         _setFrom = '';
         _panelFrom = Area.guide;
@@ -2211,28 +2205,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _okDown = null;
       return KeyEventResult.handled;
     }
-    // Left opens the side menu right away; keep holding it and Search opens instead
-    if (k == LogicalKeyboardKey.arrowLeft) {
-      if (e is KeyUpEvent) {
-        final late = _leftHold.up(e);
-        if (late && _leftMenu && area == Area.menu) _leftSearch();
-        _leftMenu = false;
-      } else {
-        final held = _leftHold.down(e);
-        if (_leftHold.isNew) {
-          final was = area;
-          if (was == Area.guide) {
-            _act('left');
-            _leftMenu = area == Area.menu;
-            return KeyEventResult.handled;
-          }
-          _leftMenu = false;
-        } else if (_leftMenu) {
-          if (held && area == Area.menu) _leftSearch();
-          return KeyEventResult.handled; // still the same press
-        }
-      }
-    }
+    // a quick Left or Right that's still waiting goes first
+    if (e is KeyDownEvent && k != LogicalKeyboardKey.arrowLeft && k != LogicalKeyboardKey.arrowRight) _rightGo();
     // OK: a short press acts on release; holding it opens the options (like TiviMate)
     if (_isOkKey(k)) {
       if (e is KeyDownEvent) {
@@ -2256,8 +2230,17 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       return KeyEventResult.handled;
     }
     // Right in the guide: one press is the next show, holding it opens the panel on the right.
+    // Left: one press is the show before or the side menu, holding it opens Search.
     // Nothing moves until the button is let go, so a long press never slides the guide first.
-    if (k == LogicalKeyboardKey.arrowRight) {
+    if (k == LogicalKeyboardKey.arrowRight || k == LogicalKeyboardKey.arrowLeft) {
+      final left = k == LogicalKeyboardKey.arrowLeft;
+      if (left != _sideLeft) {
+        if (e is KeyUpEvent) return KeyEventResult.handled; // the other one is already in charge
+        _rightGo();
+        _rightIn = false;
+        _slipKey = null;
+        _sideLeft = left;
+      }
       if (e is KeyUpEvent) {
         _rightDown = false;
         final late = _rightHold.up(e);
@@ -2281,14 +2264,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       if (_rightHold.isNew) {
         _slipKey = null;
         _rightGo();
-        _rightIn = area == Area.guide && _moving == null;
+        _rightIn = area == Area.guide && _moving == null && (!left || list.isNotEmpty);
         _rightFrom = (cursor, win, _past, row, top);
       } else if (_rightIn) {
         _rightWait?.cancel();
         if (held) _rightHeld();
       }
       if (_rightIn) return KeyEventResult.handled;
-      if (!_rightHold.isNew && area == Area.full) return KeyEventResult.handled; // holding it doesn't keep flipping channels
+      if (!left && !_rightHold.isNew && area == Area.full) return KeyEventResult.handled; // holding it doesn't keep flipping channels
     }
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
     String? a;
@@ -3219,6 +3202,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _remindCancel();
     if (ch == null) return;
     _remTo = ch;
+    final wasAway = _away;
     if (_away) {
       Navigator.of(context).popUntil((r) => r.isFirst);
       await Future.delayed(const Duration(milliseconds: 900)); // the movie lets go of the video first
@@ -3237,7 +3221,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     });
     _focus.requestFocus();
     _remTo = null;
-    if (ch.id != playingId) _tune(ch);
+    if (wasAway || ch.id != playingId) _tune(ch);
     _guideTo(ch);
     _fixTop();
     _goFull();
@@ -4162,6 +4146,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// While a channel is coming back, or isn't there: quiet and dark, with its logo, its name and one line about it.
   Widget _tuneCard(Channel ch, bool full) {
     final (name, place) = app.renames.containsKey(ch.id) ? (app.nameOf(ch), '') : stationName(app.nameOf(ch));
+    final gap = full ? 20.0 : 11.0;
     final gone = _retries >= 5 && _compat || !(playError ?? '').startsWith('Reconnecting');
     return Positioned.fill(
       child: DecoratedBox(
@@ -4177,14 +4162,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           ),
           child: FittedBox(
             child: SizedBox(
-              width: full ? 1280 : 560,
-              height: full ? 720 : 315,
+              width: full ? 1280 : 440,
+              height: full ? 720 : 247.5,
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                ChannelBadge(ch: ch, w: 96, h: 64, fontSize: 25),
-                const SizedBox(height: 20),
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(27, w: FontWeight.w600, c: Colors.white)),
+                ChannelBadge(ch: ch, w: full ? 102 : 72, h: full ? 68 : 48, fontSize: full ? 27 : 20),
+                SizedBox(height: gap),
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(full ? 30 : 24, w: FontWeight.w600, c: Colors.white)),
                 if (place.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(place, style: ts(15.5, c: TameText.secondary))),
-                const SizedBox(height: 20),
+                SizedBox(height: gap),
                 SizedBox(
                   width: 150,
                   height: 3,
@@ -4204,12 +4189,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           },
                         ),
                 ),
-                SizedBox(height: gone ? 0 : 15),
-                Text(gone ? 'This channel is off right now' : _retries < 3 ? 'Getting it back' : 'Still trying', style: ts(17, w: FontWeight.w500, c: Colors.white)),
+                SizedBox(height: gone ? 0 : gap * .75),
+                Text(gone ? 'This channel is off right now' : _retries < 3 ? 'Getting it back' : 'Still trying', style: ts(19, w: FontWeight.w500, c: Colors.white)),
                 if (gone || _retries >= 3)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(gone ? 'Your provider isn\'t sending it. Try it again later.' : 'Your provider is slow to answer', style: ts(15, c: TameText.secondary)),
+                    child: Text(gone ? 'Your provider isn\'t sending it. Try it again later.' : 'Your provider is slow to answer', style: ts(16.5, c: TameText.secondary)),
                   ),
               ]),
             ),
