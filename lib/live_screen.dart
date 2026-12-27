@@ -365,21 +365,20 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (c.id == app.lastChannelId) last = c;
         }
         last ??= app.channels.first;
-        if (app.opt('start', 'last') == 'last') {
-          final ch = last;
-          _first = ch;
-          final full = app.opt('view', 'guide') == 'full';
-          if (full) _startFull(ch);
-          if (introDone.value) {
-            _tune(ch);
-          } else {
-            // wait until the intro has finished before the channel (and its sound) starts
-            void go() {
-              introDone.removeListener(go);
-              if (mounted && playingId == null) _tune(ch);
-            }
-            introDone.addListener(go);
+        // the last channel always plays by itself; when Tamé opens, straight in full screen
+        final ch = last;
+        _first = ch;
+        if (!_opened && app.opt('open', 'full') == 'full') _startFull(ch);
+        _opened = true;
+        if (introDone.value) {
+          _tune(ch);
+        } else {
+          // wait until the intro has finished before the channel (and its sound) starts
+          void go() {
+            introDone.removeListener(go);
+            if (mounted && playingId == null) _tune(ch);
           }
+          introDone.addListener(go);
         }
         final i = list.indexOf(last);
         if (i >= 0) {
@@ -392,7 +391,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     setState(() {});
   }
 
-  /// Last time you left from full screen: start there too. If the channel doesn't come up, the guide does.
+  bool _opened = false;
+
+  /// Opens in full screen. If the channel doesn't come up, the guide does.
   void _startFull(Channel ch) {
     void go() {
       introDone.removeListener(go);
@@ -1504,8 +1505,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _SetItem.header('Help'),
       _SetItem('Remote guide', '›', (d) => _openPage('remote', idx: 0), button: true, help: 'See what every button on your remote does.'),
       _SetItem.header('Starting up'),
-      _choice('When Tamé opens', 'start', 'last', const {'last': 'Last channel', 'guide': 'Just the guide'},
-          help: 'Start on the channel you watched last, or quietly on the guide.'),
+      _choice('When Tamé opens', 'open', 'full', const {'full': 'Full screen', 'guide': 'The guide'},
+          help: 'Your last channel plays by itself either way: in full screen, or in the small picture on the guide.'),
       if (Platform.isAndroid)
         _SetItem('Hold BACK to return here', _backOn ? 'On' : 'Off', (d) async {
           if (!await TvBridge.backSettings()) _toast('This device doesn\'t have that setting');
