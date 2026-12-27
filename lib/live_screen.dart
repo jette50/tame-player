@@ -4541,7 +4541,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     for (final m in items) {
       most = math.max(most, w(m.label, 20) + (m.kind == 'cat' ? 8 + w('${m.count}', 15.5) + (allCats[m.cat].id == '__fav' ? 27 : 0) : 0));
     }
-    return _wide = (most + 48 + 36 + 8).clamp(284.0, 372.0).toDouble();
+    return _wide = (most + 48 + 36 + 8).clamp(284.0, 340.0).toDouble();
   }
 
   Widget _menu() {

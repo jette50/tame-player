@@ -2471,9 +2471,9 @@ class NativePlayer extends PlatformPlayer {
         'sigmoid-upscaling': 'no',
         'hdr-compute-peak': 'no',
         if (AndroidHelper.isPhysicalDevice || AndroidHelper.APILevel > 25)
-          // Tame Player: AudioTrack knows how late the sound really comes out of the TV or the speakers, so the voices
-          // stay with the lips. OpenSL ES is only the backup.
-          'ao': 'audiotrack,opensles'
+          // Tame Player: never AudioTrack. It shares one set of handles between all players, so when one of several
+          // stops, the others take the whole app down with them (seen in multiview, Dec 27).
+          'ao': 'opensles'
         // Disable audio output on older Android emulators with API Level < 25.
         // OpenSL ES audio output seems to be broken on some of these.
         else if (AndroidHelper.isEmulator && AndroidHelper.APILevel <= 25)
