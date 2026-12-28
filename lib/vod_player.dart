@@ -475,7 +475,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
   /// Captions sit near the bottom, and only move up while the time bar is there.
   EdgeInsets _captionPad() {
     final h = MediaQuery.maybeSizeOf(context)?.height ?? 540;
-    return EdgeInsets.fromLTRB(h * .06, 0, h * .06, h * (osd || !playing ? .285 : .055));
+    return EdgeInsets.fromLTRB(h * .06, 0, h * .06, h * (_scrub ? .56 : osd || !playing ? .285 : .055));
   }
 
   void _captionSpot() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -498,7 +498,9 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
     });
     _scrubTimer?.cancel();
     _scrubTimer = Timer(const Duration(milliseconds: 2400), () {
-      if (mounted) setState(() => _scrub = false);
+      if (!mounted) return;
+      setState(() => _scrub = false);
+      _captionSpot();
     });
     _seekTimer?.cancel();
     _seekTimer = Timer(const Duration(milliseconds: 550), () {
