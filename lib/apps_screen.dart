@@ -105,7 +105,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
 
   Future<void> _open(int i) async {
     final p = _pkg[i];
-    if (p != null && _ask) {
+    if ((p != null || const bool.fromEnvironment('APPS')) && _ask) {
       _ask = false;
       widget.onAsked?.call();
       setState(() {
