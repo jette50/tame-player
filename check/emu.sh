@@ -28,6 +28,16 @@ ev KEY_RIGHT 1; ev KEY_RIGHT 0; sleep .4; ev KEY_DOWN 1; ev KEY_DOWN 0; s 6e-rig
 ev KEY_BACK 1; sleep .7; ev KEY_BACK 0; s 6f-slow-back 1; sleep 3; ev KEY_BACK 1; sleep 1.7; ev KEY_BACK 0; s 7-hold-back 1; k 4; s 8-guide
 hold KEY_ENTER; s 9-hold-ok; k 4
 hold KEY_RIGHT; k 20 20; k 23; s 10-remote; hold KEY_RIGHT; s 11-remote-right 1; wheel KEY_RIGHT; s 12-remote-wheel 1; k 4; k 4; s 13-guide
+# the side menu and Settings on a box that is kept very busy: every press has to count, and quickly
+adb logcat -d | grep 'tame: frames' | tail -3 > $O/frames.txt
+for w in calm busy; do
+  [ $w = busy ] && { for z in 1 2 3 4; do (timeout 60 sh -c 'while :; do :; done' &); done; sleep 1; }
+  k 82; sleep 1.5; m0=$(adb logcat -d | grep -c 'tame: menu'); echo "== $w menu" >> $O/frames.txt; t0=$(date +%s%N)
+  for x in $(seq 30); do ev KEY_DOWN 1; ev KEY_DOWN 0; sleep .15; done; for x in $(seq 10); do ev KEY_UP 1; ev KEY_UP 0; sleep .3; done
+  adb shell input keyevent 0; m1=$(adb logcat -d | grep -c 'tame: menu'); echo "sent 40 counted at once $((m1-m0)) after $(( ($(date +%s%N)-t0)/1000000 )) ms" >> $O/frames.txt; sleep 2; m1=$(adb logcat -d | grep -c 'tame: menu'); echo "counted $((m1-m0))" >> $O/frames.txt
+  adb logcat -d | grep 'tame: frames' | tail -6 >> $O/frames.txt; s 13b-menu-$w 1; k 4
+  hold KEY_RIGHT; k 23; sleep 1; echo "== $w settings" >> $O/frames.txt; for x in $(seq 30); do ev KEY_DOWN 1; ev KEY_DOWN 0; sleep .15; done; sleep 2; adb logcat -d | grep 'tame: frames' | tail -4 >> $O/frames.txt; s 13c-settings-$w 1; k 4 4
+done; sleep 25
 # hold BACK in another app
 adb shell settings put secure enabled_accessibility_services $P/$P.BackService; adb shell settings put secure accessibility_enabled 1; sleep 2
 k 3; sleep 3; adb shell am start -a android.settings.SOUND_SETTINGS; s 14-other-app 5

@@ -36,7 +36,7 @@ k s; shot 1a-ask 1; k Down Return; sleep 1; xdotool type --delay 60 'w r a l'; s
 k s; k Down Return; sleep 1; xdotool type --delay 60 'a and e'; shot 1e-ae 1; k Escape; k s; k Down Return; sleep 1; xdotool type --delay 60 'hbo two'; shot 1f-hbo 1; k Escape; k s; k Down Return; sleep 1; xdotool type --delay 60 'music'; k Return; shot 1g-list 1; k Down Down Return; shot 1h-picked 4; k Escape
 # settings
 hold Right; k Return; sleep .4; shot 20-settings; k Down; k Return; shot 20b-pick; k Escape; k Down; k Return; shot 21-fav-groups; n 1 Down; k Return; shot 22-many; k Down Down Return; shot 23-many-on .5; k Escape Escape; k Down; k Return; shot 24-order; k Down; k Return; k Down Down; k Return; shot 24b-order .5; k Escape
-n 4 Up; shot 24c-end; k Return; shot 24d-advanced; n 5 Down; shot 24e-adv2; k Escape; n 5 Up; shot 24f; k Return; shot 24g-backup 1; k Down; k Return; shot 24h-restore 1; k Escape; sleep .5; shot 24i-menu; k Return; sleep .4; k Up Up; k Return; shot 24j-crash 1; k Escape; k Escape; k Down Down; k Return; hold Right; shot 25-remote; k Left; shot 26-left 1; k Escape; shot 26a-back 1; sleep 1.2; xdotool key Escape; sleep .25; xdotool key Escape; sleep .5; k Up; k Return; shot 26b-search 1; k Escape; shot 26c-back 1; k Escape
+n 4 Up; shot 24c-end; k Return; shot 24d-advanced; n 5 Down; shot 24e-adv2; n 3 Down; shot 24e2; n 4 Down; shot 24e3; k Escape; n 5 Up; shot 24f; k Return; shot 24g-backup 1; k Down; k Return; shot 24h-restore 1; k Escape; sleep .5; shot 24i-menu; k Return; sleep .4; k Up Up; k Return; shot 24j-crash 1; k Escape; k Escape; k Down Down; k Return; hold Right; shot 25-remote; k Left; shot 26-left 1; k Escape; shot 26a-back 1; sleep 1.2; xdotool key Escape; sleep .25; xdotool key Escape; sleep .5; k Up; k Return; shot 26b-search 1; k Escape; shot 26c-back 1; k Escape
 menu; shot 27-menu; k Down; k Return; sleep 1; hold Return; shot 28-fav-bar; k Escape; shot 28b-favs
 hold Return; shot 29-options; k BackSpace; sleep .5
 # multiview
@@ -60,6 +60,9 @@ pkill tame_player; sleep 1; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.lo
 sleep 14; place 1; menu; n 2 Up; k Return; shot 40-shows 6; k Return; shot 41-show 3; k Down; k Down; shot 42-episodes 1; k Return; sleep 5; n 17 Right; shot 43-episode 5; shot 44-next 7; shot 45-after 9; k Escape; sleep 1; k Escape; k Escape; k Escape; k Escape; sleep 1
 pkill tame_player; sleep 1; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; menu; k Up; k Return; shot 50-apps 2; k Right; shot 51-apps2 1
+k Escape Escape; hold Right; shot 52-quick; k Down Down Down; shot 52b-surprise; k Return; shot 52c-surprised 4
+th(){ k Escape Escape Escape; hold Right; k Return; sleep .4; k Down; k Return; sleep .4; k Down; k Return; sleep .4; k Escape Escape Escape; sleep 1; shot 53-$1-guide 1; menu; shot 53-$1-menu; k Escape; hold Right; k Return; sleep .5; shot 53-$1-settings; k Escape Escape; }
+for t in charcoal sapphire slate dusk twilight; do th $t; done
 grep 'tame: hear' /tmp/shots/app-$S.log > /tmp/shots/hear.log; grep -n -i -A8 "exception\|RenderFlex\|overflowed" /tmp/shots/app-$S.log | head -80 > /tmp/shots/errors.log
 pkill tame_player; sleep 1
 
@@ -73,7 +76,7 @@ LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; hold Return; k Right Right Return; shot 90-already 1; k Escape; k Right; hold Return; shot 91-later-bar 1; k Right Right Return; shot 92-ask 1; k Down Return; shot 93-set 1; shot 94-card 14; shot 95-switched 22
 k Escape; sleep 1; k Right Right; hold Return; k Right Right Return; sleep .5; k Return; sleep .5; k Escape; menu; n 3 Up; k Return; sleep 2; for i in 1 2 3 4 5 6; do sleep 3; import -window root -resize 640x /tmp/intro/r$i.png; done; montage /tmp/intro/r*.png -tile 3x -geometry +3+3 /tmp/shots/96-over-movie.png; sleep 8; shot 97-from-movie 6
 pkill tame_player; sleep 1; TAME_OPEN=full LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
-sleep 14; place 1; shot 98-back-in-full 1; k Escape; sleep 1
+sleep 5; for i in $(seq -w 1 40); do import -window root -resize 480x /tmp/intro/b$i.png; done; montage /tmp/intro/b*.png -tile 8x -geometry +3+3 /tmp/shots/98a-start-frames.png; sleep 6; place 1; shot 98-back-in-full 1; k Escape; sleep 1
 # moving a favorite, hiding a playlist
 menu; k Down Return; sleep .6; hold Return; k Right; shot 9a-fav-on 1; n 5 Right; shot 9a2 .5; k Return; sleep .6; shot 9b-moving 1; k Down; shot 9c-moved 1; k Return; shot 9d-done .8; menu; k Down Down Down; hold Return; shot 9e-hide 1; k Escape; k Escape
 # text sizes

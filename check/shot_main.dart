@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
@@ -23,5 +24,21 @@ Future<void> main() async {
     app.reminders = [{'ch': 105, 'start': DateTime.now().add(const Duration(seconds: int.fromEnvironment('REMIND', defaultValue: 100000))).millisecondsSinceEpoch, 'title': 'Champs 2022'}];
   });
   timeDilation = 1;
+  // how long each picture takes to draw: worst and average, every two seconds something moved
+  final b = <int>[], r = <int>[];
+  SchedulerBinding.instance.addTimingsCallback((l) {
+    for (final x in l) {
+      b.add(x.buildDuration.inMilliseconds);
+      r.add(x.rasterDuration.inMilliseconds);
+    }
+  });
+  Timer.periodic(const Duration(seconds: 2), (_) {
+    if (b.isEmpty) return;
+    int top(List<int> v) => v.reduce((a, c) => a > c ? a : c);
+    int avg(List<int> v) => v.reduce((a, c) => a + c) ~/ v.length;
+    debugPrint('tame: frames ${b.length} build avg ${avg(b)} max ${top(b)} raster avg ${avg(r)} max ${top(r)}');
+    b.clear();
+    r.clear();
+  });
   runApp(TameApp(app: app));
 }
