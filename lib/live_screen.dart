@@ -4474,7 +4474,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                       : BoxFit.cover,
                 ),
               ),
-              if (ch == null)
+              if (ch == null && !_boot)
                 Center(
                   child: Text('Press OK on a show to start watching',
                       textAlign: TextAlign.center, style: ts(18, c: const Color(0xFF8DA0B5))),
@@ -4805,7 +4805,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                             focused: i == idx,
                             fx: app.fx,
                             // the words stay in line with the headings when the white line comes
-                            padding: EdgeInsets.symmetric(horizontal: i == idx ? 22 : 30, vertical: tall ? 7 : 11),
+                            padding: EdgeInsets.symmetric(horizontal: i == idx ? (setPage == 'quick' ? 26 : 28) : 30, vertical: tall ? 7 : 11),
                             onTap: () {
                               setState(() => setIdx = i);
                               _act('ok');

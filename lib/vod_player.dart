@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:collection';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -299,6 +303,8 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
       _nextSeen = false;
       _nextOff = false;
       _target = null;
+      _scrub = false;
+      _frames.clear();
       pos = total = Duration.zero;
       buffering = true;
       error = null;
@@ -338,6 +344,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
         if (p - _from! >= const Duration(milliseconds: 500)) _mark('moving');
       }
       setState(() => pos = p);
+      _keepFrame();
       _nextSoon();
     }));
     _subs.add(player.stream.duration.listen((d) {
@@ -440,6 +447,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
     _noteTimer?.cancel();
     _fillTimer?.cancel();
     _seekTimer?.cancel();
+    _scrubTimer?.cancel();
     _saveTimer?.cancel();
     _slowTimer?.cancel();
     _focus.dispose();
@@ -484,7 +492,14 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
     if (t < Duration.zero) t = Duration.zero;
     if (total > Duration.zero && t > total) t = total - const Duration(seconds: 1);
     _target = t;
-    setState(() => pos = t);
+    setState(() {
+      pos = t;
+      _scrub = true;
+    });
+    _scrubTimer?.cancel();
+    _scrubTimer = Timer(const Duration(milliseconds: 2400), () {
+      if (mounted) setState(() => _scrub = false);
+    });
     _seekTimer?.cancel();
     _seekTimer = Timer(const Duration(milliseconds: 550), () {
       _seekTimer = null;
@@ -492,6 +507,112 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
       if (mounted && _target != null) player.seek(_target!);
     });
     _showOsd();
+  }
+
+  // ---- the pictures while you go back: small ones of what you've already seen, kept as it plays.
+  // Nothing extra is asked from the provider, so it never uses up another one of your screens.
+  bool _scrub = false;
+  Timer? _scrubTimer;
+  final GlobalKey _shot = GlobalKey();
+  final SplayTreeMap<int, Uint8List> _frames = SplayTreeMap(); // second -> picture
+  bool _shooting = false;
+  static const _every = 10; // seconds between two pictures
+
+  Uint8List? _frameAt(int s, {int near = 6}) {
+    if (s < -near) return null;
+    final a = _frames.lastKeyBefore(s + 1), b = _frames.firstKeyAfter(s);
+    int? k;
+    if (a != null && s - a <= near) k = a;
+    if (b != null && b - s <= near && (k == null || b - s < s - k)) k = b;
+    return k == null ? null : _frames[k];
+  }
+
+  Future<void> _keepFrame() async {
+    final s = pos.inSeconds;
+    if (_shooting || !_moving || !playing || buffering || _target != null || _scrub || _frameAt(s, near: _every - 1) != null) return;
+    _shooting = true;
+    final of = it.url;
+    try {
+      final box = _shot.currentContext?.findRenderObject();
+      if (box is! RenderRepaintBoundary || box.size.width <= 0) return;
+      final img = await box.toImage(pixelRatio: 288 / box.size.width);
+      final raw = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      var seen = false; // a picture that's all dark says nothing
+      for (var i = 0; raw != null && i + 2 < raw.lengthInBytes && !seen; i += 4 * 53) {
+        seen = raw.getUint8(i) > 34 || raw.getUint8(i + 1) > 34 || raw.getUint8(i + 2) > 34;
+      }
+      final png = seen ? await img.toByteData(format: ui.ImageByteFormat.png) : null;
+      if (const bool.fromEnvironment('APPS') || const bool.hasEnvironment('HOST')) debugPrint('tame: frame $s ${img.width}x${img.height} seen=$seen ${png?.lengthInBytes}');
+      img.dispose();
+      if (!mounted || it.url != of) return;
+      _frames[s] = png?.buffer.asUint8List() ?? _nothing;
+      if (_frames.length > 420) {
+        // a long movie: every other one of the older half goes
+        final old = _frames.keys.take(210).toList();
+        for (var i = 1; i < old.length; i += 2) {
+          _frames.remove(old[i]);
+        }
+      }
+    } catch (_) {
+      _frames[s] = _nothing;
+    } finally {
+      _shooting = false;
+    }
+  }
+
+  static final Uint8List _nothing = Uint8List(0);
+
+  /// Five pictures in a row; the one in the white frame is where you'll be.
+  Widget _strip() {
+    final at = pos.inSeconds;
+    final l = [for (var i = -2; i <= 2; i++) at + i * _every < 0 ? null : _frameAt(at + i * _every)];
+    if (!l.any((x) => x != null && x.isNotEmpty)) return const SizedBox.shrink();
+    Widget one(int i) {
+      final mid = i == 2;
+      final b = l[i];
+      final r = BorderRadius.circular(mid ? 11 : 8);
+      return Container(
+        width: mid ? 264 : 212,
+        height: mid ? 149 : 119,
+        margin: const EdgeInsets.symmetric(horizontal: 5),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: const Color(0xB3101114), borderRadius: r),
+        foregroundDecoration: BoxDecoration(borderRadius: r, border: Border.all(color: mid ? Colors.white : const Color(0x33FFFFFF), width: mid ? 3.5 : 1)),
+        child: b == null || b.isEmpty ? null : Image.memory(b, fit: BoxFit.cover, gaplessPlayback: true, filterQuality: FilterQuality.medium),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (var i = 0; i < 5; i++) one(i)])),
+    );
+  }
+
+  /// The line, with a white dot where you are. While you go back or ahead, the time rides along above the dot.
+  Widget _line(double wide, double frac) {
+    final x = wide * frac.clamp(0.0, 1.0);
+    final d = _scrub ? 22.0 : 15.0;
+    return SizedBox(
+      width: wide,
+      height: _scrub ? 54 : 24,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(left: 0, bottom: 9, child: progressBar(wide, frac)),
+        if (total > Duration.zero) ...[
+          Positioned(
+            left: x - d / 2,
+            bottom: 12 - d / 2,
+            child: Container(width: d, height: d, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0xB3000000), blurRadius: 7, offset: Offset(0, 2))])),
+          ),
+          if (_scrub)
+            Positioned(
+              left: (x - 60).clamp(0.0, wide - 120),
+              width: 120,
+              bottom: 27,
+              child: Text(hms(pos), textAlign: TextAlign.center, style: ts(21, w: FontWeight.w700, c: Colors.white)),
+            ),
+        ],
+      ]),
+    );
   }
 
   int _step(KeyEvent e) {
@@ -580,12 +701,15 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
             _showOsd();
           },
           child: Stack(fit: StackFit.expand, children: [
-            Video(
-              key: _pic, // a new one for every player
-              controller: vc,
-              controls: NoVideoControls,
-              fill: Colors.black,
-              subtitleViewConfiguration: _capLook,
+            RepaintBoundary(
+              key: _shot,
+              child: Video(
+                key: _pic, // a new one for every player
+                controller: vc,
+                controls: NoVideoControls,
+                fill: Colors.black,
+                subtitleViewConfiguration: _capLook,
+              ),
             ),
             // everything over the picture is drawn on the same scale as the guide
             FittedBox(fit: BoxFit.fill, child: SizedBox(width: 1280, height: 720, child: _over(frac))),
@@ -636,11 +760,11 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
                     gradient: kSeeThrough,
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (_scrub && _osdAll) Center(child: _strip()),
                     if (it.subtitle.isNotEmpty) Text(it.subtitle, style: ts(16, c: TameText.secondary)),
                     Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(27, w: FontWeight.w700, c: Colors.white)),
                     if (!_osdAll) const SizedBox(height: 16),
                     if (_osdAll) ...[
-                    const SizedBox(height: 7),
                     LayoutBuilder(
                       builder: (context, c) => GestureDetector(
                         onTapDown: (d) {
@@ -648,10 +772,9 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
                             player.seek(total * (d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0).toDouble());
                           }
                         },
-                        child: Container(color: Colors.transparent, padding: const EdgeInsets.symmetric(vertical: 6), child: progressBar(c.maxWidth, frac)),
+                        child: Container(color: Colors.transparent, child: _line(c.maxWidth, frac)),
                       ),
                     ),
-                    const SizedBox(height: 4),
                     Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                       Text(hms(pos), style: ts(16.5, w: FontWeight.w600, c: Colors.white)),
                       Text(total > Duration.zero ? '-${hms(total - pos)}' : '', style: ts(16.5, w: FontWeight.w600, c: Colors.white)),
