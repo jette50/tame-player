@@ -109,7 +109,7 @@ class AppState extends ChangeNotifier {
   List<int> recent = [];
   int? lastChannelId;
   bool use24 = false;
-  String fx = 'subtle';
+  final String fx = 'full'; // what you're on always pops out
 
   DateTime rangeStart = DateTime.now(), rangeEnd = DateTime.now();
 
@@ -118,7 +118,6 @@ class AppState extends ChangeNotifier {
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     use24 = _prefs.getBool('use24') ?? false;
-    fx = _prefs.getString('fx') ?? 'subtle';
     try {
       final raw = await _secure.read(key: 'accounts');
       if (raw != null) {
@@ -308,7 +307,6 @@ class AppState extends ChangeNotifier {
         for (final s in ['m', 's']) '${w}_$s': _prefs.getString('${w}_${s}_$k') ?? '[]',
       'pos': {for (final x in _prefs.getKeys()) if (x.startsWith('pos_${k}_')) x.substring('pos_${k}_'.length): _prefs.getInt(x)},
       'opts': {for (final x in _prefs.getKeys()) if (x.startsWith('opt_') && !x.startsWith('opt_lastcat') && !_boxOnly.contains(x)) x: _prefs.getString(x)},
-      'fx': fx,
       'use24': use24,
     });
   }
@@ -383,7 +381,6 @@ class AppState extends ChangeNotifier {
     (j['opts'] as Map? ?? const {}).forEach((x, v) {
       if ('$x'.startsWith('opt_') && v is String && !_boxOnly.contains('$x')) _prefs.setString('$x', v);
     });
-    if (j['fx'] is String) setFx(j['fx'] as String);
     if (j['use24'] is bool) setUse24(j['use24'] as bool);
     notifyListeners();
     return lost.length;
@@ -682,12 +679,6 @@ class AppState extends ChangeNotifier {
   void setUse24(bool v) {
     use24 = v;
     _prefs.setBool('use24', v);
-    notifyListeners();
-  }
-
-  void setFx(String v) {
-    fx = v;
-    _prefs.setString('fx', v);
     notifyListeners();
   }
 

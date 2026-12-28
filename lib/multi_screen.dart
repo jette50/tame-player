@@ -565,7 +565,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     Widget askRow(int i, IconData icon, String s) => SizedBox(
           height: 52,
           child: row(askHow == i, [
-            Icon(icon, size: 24, color: askHow == i ? const Color(0xFFC8551B) : Colors.white),
+            Icon(icon, size: 24, color: askHow == i ? TameLook.end : Colors.white),
             const SizedBox(width: 14),
             t(s, askHow == i, size: 18.5, w: FontWeight.w700),
           ], () {

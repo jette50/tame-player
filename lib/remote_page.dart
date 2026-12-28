@@ -16,7 +16,7 @@ class RemotePage extends StatelessWidget {
   const RemotePage({super.key, required this.button, required this.held, required this.shield, required this.onLeave});
 
   static const _rows = [
-    ('ok', 'Center', false, 'Watch, again for full screen', 'Show what\'s on', 'Pause or play'),
+    ('ok', 'Center', false, 'Press once to watch, twice for full screen', 'Show the buttons', 'Pause or play'),
     ('ok', 'Center', true, 'Channel options', 'Player options', 'Add a poster to My List'),
     ('left', 'Left', false, 'Playlists', 'Channels', 'Back 10 seconds'),
     ('left', 'Left', true, 'Search', '', ''),
@@ -24,7 +24,7 @@ class RemotePage extends StatelessWidget {
     ('right', 'Right', true, 'Settings and Search', '', ''),
     ('updown', 'Up and Down', false, 'Move through the channels', 'Next channel', 'Down: captions on or off'),
     ('back', 'Back', false, 'To your channel, then Stay or Exit', 'Back to the guide', 'Stop and save your spot'),
-    ('back', 'Back', true, 'Full screen', '', ''),
+    ('back', 'Back', true, 'Full screen', '', 'Come back to Tamé'),
   ];
 
   static const _soft = Color(0xB3FFFFFF);
@@ -38,7 +38,7 @@ class RemotePage extends StatelessWidget {
               gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5A5E67), Color(0xFF2C2E34)]),
               border: Border.all(color: const Color(0xB3FFFFFF), width: size * .042),
             ),
-            child: Icon(Icons.arrow_back_rounded, size: size * .58, color: const Color(0xFFFF8A45)),
+            child: Icon(Icons.arrow_back_rounded, size: size * .58, color: Colors.white),
           ),
         )
       : Stack(children: [
@@ -74,7 +74,7 @@ class RemotePage extends StatelessWidget {
               )
             : const BoxDecoration(),
         child: Row(children: [
-          Container(width: 7, color: on ? const Color(0xFFC8551B) : null),
+          Container(width: 7, color: on ? TameLook.end : null),
           SizedBox(width: 69, child: Center(child: _icon(r.$1, 34))),
           Expanded(child: Text(r.$2, maxLines: 1, style: ts(18.5, w: FontWeight.w600, c: on ? TameText.inkOnWhite : Colors.white))),
           if (r.$3)
@@ -88,21 +88,16 @@ class RemotePage extends StatelessWidget {
       );
     }
 
-    Widget does(IconData i, String where, String what) => Container(
+    Widget does(String where, String what) => Container(
           height: 138,
+          alignment: Alignment.centerLeft,
           decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x24FFFFFF)))),
           child: Opacity(
             opacity: what.isEmpty ? .45 : 1,
-            child: Row(children: [
-              Icon(i, size: 44, color: Colors.white),
-              const SizedBox(width: 24),
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(where, style: ts(17, w: FontWeight.w600, c: _soft)),
-                  const SizedBox(height: 5),
-                  Text(what.isEmpty ? 'Nothing extra here' : what, maxLines: 2, style: ts(25, w: FontWeight.w600, c: Colors.white, h: 1.15)),
-                ]),
-              ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(where, style: ts(17, w: FontWeight.w600, c: _soft)),
+              const SizedBox(height: 5),
+              Text(what.isEmpty ? 'Nothing extra here' : what, maxLines: 2, style: ts(26, w: FontWeight.w600, c: Colors.white, h: 1.22)),
             ]),
           ),
         );
@@ -122,7 +117,7 @@ class RemotePage extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
             border: Border.all(color: const Color(0x38FFFFFF)),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF444851), Color(0xFF25272C)]),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF26282D), Color(0xFF141518)]),
             boxShadow: const [BoxShadow(color: Color(0xB3000000), blurRadius: 60, offset: Offset(0, 28))],
           ),
           child: now == null
@@ -146,21 +141,21 @@ class RemotePage extends StatelessWidget {
                     ),
                   ]),
                   const SizedBox(height: 26),
-                  does(Icons.calendar_view_week_rounded, 'On the guide', now.$4),
-                  does(Icons.fullscreen_rounded, 'In full screen', now.$5),
-                  does(Icons.smart_display_outlined, 'Movies and shows', now.$6),
+                  does('On the guide', now.$4),
+                  does('In full screen', now.$5),
+                  does(now.$1 == 'back' && now.$3 ? 'In other apps' : 'Movies and shows', now.$6),
                 ]),
         ),
       ),
-      Positioned(left: 400, bottom: 27, child: GestureDetector(onTap: onLeave, child: const Kbd('BACK', 'twice to leave'))),
+      Positioned(left: 400, bottom: 27, child: GestureDetector(onTap: onLeave, child: const Kbd('BACK', 'twice to exit remote guide'))),
     ]);
     return DecoratedBox(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF26282D), Color(0xFF121316)]),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF141518), Color(0xFF08090A)]),
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(
-          gradient: RadialGradient(center: Alignment(-.7, -.05), radius: .85, colors: [Color(0xFF484C55), Color(0x00484C55)]),
+          gradient: RadialGradient(center: Alignment(-.7, -.28), radius: .72, colors: [Color(0xA03A3C42), Color(0x003A3C42)]),
         ),
         child: FittedBox(child: SizedBox(width: 1280, height: 720, child: page)),
       ),
@@ -174,7 +169,6 @@ class _RemotePaint extends CustomPainter {
   final bool shield;
   _RemotePaint(this.lit, this.shield);
 
-  static const _orange = Color(0xFFFF8A45);
   static const _ink = Color(0xFFE9EBEF);
   static const _dark = [Color(0xFF6A6E77), Color(0xFF33363C)];
   static const _light = [Color(0xFFFFFFFF), Color(0xFFC3C5C9)];
@@ -204,12 +198,12 @@ class _RemotePaint extends CustomPainter {
   void _dot(Canvas c, double x, double y, double r, IconData i, {bool light = false, bool on = false}) {
     final m = Offset(x, y);
     if (on) c.drawCircle(m, r, _glowPaint);
-    _pill(c, Rect.fromCircle(center: m, radius: r), on ? const [Color(0xFFFFA268), Color(0xFFF07A35)] : light ? _light : _dark);
-    _icon(c, m, i, r * 1.12, light && !on ? const Color(0xFF33353A) : on ? Colors.white : _ink);
+    _pill(c, Rect.fromCircle(center: m, radius: r), on ? const [Colors.white, Color(0xFFE6E7EA)] : light ? _light : _dark);
+    _icon(c, m, i, r * 1.12, light || on ? const Color(0xFF1B1E23) : _ink);
   }
 
   static final _glowPaint = Paint()
-    ..color = const Color(0xD9FF8A45)
+    ..color = const Color(0xD9FFFFFF)
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13);
 
   void _wheel(Canvas c, Offset m, double r) {
@@ -222,14 +216,14 @@ class _RemotePaint extends CustomPainter {
         r,
         shield
             ? _down(all, const [Color(0xFF5E626B), Color(0xFF2A2C31)])
-            : (Paint()..shader = const RadialGradient(center: Alignment(-.2, -.45), radius: 1, colors: [Color(0xFFF7F7F8), Color(0xFFD3D4D7), Color(0xFFA5A7AC)], stops: [0, .6, 1]).createShader(all)));
+            : (Paint()..shader = const RadialGradient(center: Alignment(-.2, -.45), radius: 1, colors: [Color(0xFF8F9299), Color(0xFF72757C), Color(0xFF53565D)], stops: [0, .6, 1]).createShader(all)));
     const from = {'right': -.24, 'down': .26, 'left': .76, 'up': 1.26};
     final inner = r * .4;
     if (from[lit] case final f?) {
       Paint side(bool glow) => Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = r - inner - 2
-        ..color = _orange
+        ..color = Colors.white
         ..maskFilter = glow ? const MaskFilter.blur(BlurStyle.normal, 12) : null;
       final arc = Rect.fromCircle(center: m, radius: (r + inner) / 2);
       for (final g in const [true, false]) {
@@ -242,7 +236,7 @@ class _RemotePaint extends CustomPainter {
       ..color = const Color(0x80FFFFFF));
     if (lit == 'ok') c.drawCircle(m, inner, _glowPaint);
     final mid = Rect.fromCircle(center: m, radius: inner);
-    c.drawCircle(m, inner, _down(mid, lit == 'ok' ? const [Color(0xFFFFA268), Color(0xFFF07A35)] : _dark));
+    c.drawCircle(m, inner, _down(mid, lit == 'ok' ? const [Colors.white, Color(0xFFECECEE)] : _dark));
     c.drawCircle(m, inner, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5

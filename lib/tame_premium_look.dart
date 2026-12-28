@@ -46,12 +46,13 @@ class TameLook {
     this.later,
     this.panel,
     this.strip,
-    this.foot = const Color(0xFF2B2C31),
   });
 
   final LinearGradient? lit, later; // the shows: on now, and later
   final LinearGradient? panel, strip; // the side panels, and the channel you're on: a shade lighter than the page
-  final Color foot; // behind the button hints
+
+  /// The left end of the white line you're on: it goes with the theme, on every page.
+  static Color end = cocoa.edge;
 
   /// Cocoa with a warm glow and burnt orange.
   static const cocoa = TameLook(
@@ -78,6 +79,7 @@ class TameLook {
     Color(0xFF0A1D3A),
     LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1A447A), Color(0xFF12315A), Color(0xFF0A1D3A), Color(0xFF07152B)], stops: [0, 0.3, 0.68, 1]),
     Color(0xFFF2C14E),
+    edge: Color(0xFF2F7BE0),
   );
 
   static const slateNavy = TameLook(
@@ -85,6 +87,7 @@ class TameLook {
     Color(0xFF111D30),
     LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1A2A42), Color(0xFF111D30), Color(0xFF0B1422)], stops: [0, 0.55, 1]),
     Color(0xFFE08A2C),
+    edge: Color(0xFF4A82C4),
   );
 
   static const duskBlue = TameLook(
@@ -92,6 +95,7 @@ class TameLook {
     Color(0xFF26385A),
     LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF33476A), Color(0xFF26385A), Color(0xFF1A2944)], stops: [0, 0.55, 1]),
     Color(0xFFE08A2C),
+    edge: Color(0xFF5B8AD4),
   );
 
   static const twilight = TameLook(
@@ -99,6 +103,7 @@ class TameLook {
     Color(0xFF1E1F55),
     LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0B1A4F), Color(0xFF1E1F55), Color(0xFF4A2A55), Color(0xFF6A3550)], stops: [0, 0.45, 0.8, 1]),
     Color(0xFFFFB07A),
+    edge: Color(0xFFB4548F),
   );
 
   /// For people who don't want a color: a soft dark gray, never flat black.
@@ -109,6 +114,7 @@ class TameLook {
     Color(0xFFF2C14E),
     time: Color(0xFFC4C8CF),
     about: Color(0xFFB9BEC6),
+    edge: Color(0xFF9AA0AA),
   );
 
   static const byId = {
@@ -126,21 +132,30 @@ class TameLook {
 
   /// Every theme sits on the same quiet, near-black with a hint of its own color (cocoa becomes espresso).
   /// What lies on top is a shade lighter, and the shows that are on right now are the lightest.
-  TameLook deep(double tv) {
+  /// [k] brightens or darkens it a little. [tv]: a TV shows these colors much lighter and grayer than a laptop
+  /// (measured on hers), so there they're darker and richer. The page itself is the same near-black everywhere.
+  TameLook deep(double k, {bool tv = false}) {
     var c = HSLColor.fromColor(base);
     for (final x in (background as LinearGradient).colors.take(2)) {
       final h = HSLColor.fromColor(x);
       if (h.lightness > c.lightness) c = h;
     }
-    final k = 1 - .1 * tv; // a TV shows dark colors a little brighter
+    final warm = glow != null;
     Color at(double s, double l) => HSLColor.fromAHSL(1, c.hue, s < c.saturation ? s : c.saturation, l * k).toColor();
+    Color on(double s, double l) {
+      if (!tv) return at(s, l);
+      final more = warm ? 1.4 : 1.12;
+      return HSLColor.fromAHSL(1, c.hue, (s < c.saturation ? s : c.saturation) * more, l * (warm ? .6 : .68)).toColor();
+    }
+
     LinearGradient down(List<Color> l) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l, stops: const [0, .5, 1]);
+    final page = HSLColor.fromAHSL(1, c.hue, c.saturation < .26 ? c.saturation : .26, .038).toColor();
     return TameLook(
       name,
       at(.33, .12),
-      down([at(.34, .115), at(.38, .072), at(.4, .043)]),
+      down([page, page, page]),
       accent,
-      glow: at(.48, .32),
+      glow: at(.48, tv ? .22 : .32),
       edge: edge,
       dot: dot,
       tag: tag,
@@ -150,11 +165,10 @@ class TameLook {
       about: about,
       selected: selected,
       selectedSub: selectedSub,
-      lit: down([at(.36, .36), at(.36, .272), at(.38, .216)]),
-      later: down([at(.29, .172), at(.3, .132), at(.32, .102)]),
-      panel: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [at(.24, .3), at(.25, .22), at(.26, .172)], stops: const [0, .45, 1]),
-      strip: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [at(.21, .35), at(.27, .225)]),
-      foot: at(.25, .165),
+      lit: down([on(.36, .36), on(.36, .272), on(.38, .216)]),
+      later: down([on(.29, .172), on(.3, .132), on(.32, .102)]),
+      panel: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [on(.24, .3), on(.25, .22), on(.26, .172)], stops: const [0, .45, 1]),
+      strip: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [on(.21, .35), on(.27, .225)]),
     );
   }
 
@@ -204,11 +218,11 @@ class LookGlow extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       gradient: RadialGradient(
-        center: const Alignment(0.32, -0.88),
-        radius: 1.157,
-        colors: [color.withValues(alpha: 0.69), color.withValues(alpha: 0.22), color.withValues(alpha: 0)],
-        stops: const [0, 0.48, 0.75],
-        transform: const _Flatten(0.51, -0.88),
+        center: const Alignment(0.48, -1.16),
+        radius: 1.055,
+        colors: [color.withValues(alpha: 0.63), color.withValues(alpha: 0.26), color.withValues(alpha: 0)],
+        stops: const [0, 0.55, 1],
+        transform: const _Flatten(0.33, -1.16),
       ),
     ),
   );
@@ -637,6 +651,7 @@ class GuideCell extends StatelessWidget {
   final Gradient? fill; // the show's own color, lit from the top
   final Color edge; // the left end of the white one you're on
   final Color line; // the time line: one solid color, so the rows never show in it
+  final double melt; // the last row: how far its color runs on below it, fading into the page
   const GuideCell({
     super.key,
     required this.title,
@@ -653,6 +668,7 @@ class GuideCell extends StatelessWidget {
     this.fill,
     this.edge = const Color(0xFFC8551B),
     this.line = kNowLine,
+    this.melt = 0,
   });
 
   @override
@@ -663,7 +679,24 @@ class GuideCell extends StatelessWidget {
       if (fill != null) ...[
         DecoratedBox(decoration: BoxDecoration(gradient: fill)),
         const Positioned(left: 0, right: 0, top: 0, height: 1, child: ColoredBox(color: Color(0x2EFFFFFF))),
-        const Positioned(left: 0, right: 0, bottom: 0, height: 1.5, child: ColoredBox(color: Color(0x61000000))),
+        if (melt > 0)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: -melt,
+            height: melt,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [fill!.colors.last, fill!.colors.last.withValues(alpha: 0)],
+                ),
+              ),
+            ),
+          )
+        else
+          const Positioned(left: 0, right: 0, bottom: 0, height: 1.5, child: ColoredBox(color: Color(0x61000000))),
       ],
       // a thin line cut in between two shows: dark, then light
       if (!first) ...[
