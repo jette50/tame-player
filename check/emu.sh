@@ -48,7 +48,7 @@ bad(){ adb logcat -d | grep -cE "ANR in $P|Fatal signal.*tame|FATAL EXCEPTION"; 
 # starting up over and over: does it ever freeze or close?
 for i in $(seq 14); do again 13; k 20 19; sleep 3; [ $((i%2)) = 0 ] && { adb shell am force-stop $P; sleep 1; adb shell am start -n $P/.MainActivity; sleep $((6+i/2)); hold KEY_RIGHT; sleep 1; adb exec-out screencap -p | convert - -resize 480x $O/hr-$(printf %02d $i).png; k 4; sleep 4; }; adb exec-out screencap -p | convert - -resize 480x $O/st-$(printf %02d $i).png; echo "start $i pid=$(adb shell pidof $P) bad=$(bad)" >> $O/starts.txt; done; s 17a-start 1
 # movies, opened and closed over and over
-again; k 82; sleep 1; k 19 19 19 23; sleep 9; k 23; sleep 4; k 23; sleep 10; k 20; s 24-movie 1; s 25-captions 5; k 22 22 22 22 22; s 26-skip 5; k 4; sleep 2
+again; k 82; sleep 1; k 19 19 19 23; sleep 9; k 23; sleep 4; k 23; sleep 10; k 20; s 24-movie 1; s 25-captions 5; k 22 22 22 22 22; s 26-skip 5; sleep 27; for x in 1 2; do echo '{"id":1,"command":"inject","events":[1,105,1,0,0,0,1,105,0,0,0,0]}' >&7; sleep .3; done; s 26b-rewind .2; adb logcat -d | grep 'tame: frame ' > $O/framepics.txt; sleep 3; k 4; sleep 2
 for i in 1 2 3 4 5; do k 23; sleep 7; [ $i = 5 ] && s 27-again 1; k 4; sleep 2; done; echo "movies pid=$(adb shell pidof $P) bad=$(bad)" >> $O/starts.txt
 # flipping fast on Android: 80 quick presses, then slower ones at the pace of a person
 again; k 23; sleep 8; for x in $(seq 80); do echo '{"id":1,"command":"inject","events":[1,108,1,0,0,0,1,108,0,0,0,0]}' >&7; echo '{"id":1,"command":"delay","duration":90}' >&7; done; sleep 14; s 17-flip 3

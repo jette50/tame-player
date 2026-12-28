@@ -55,15 +55,16 @@ k Escape; shot 6a-leave 1; k Right Return; for i in 1 2 3 4 5 6; do import -wind
 pkill tame_player; pulseaudio -k; sleep 1; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=n; pactl set-default-sink n; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 16; place 1
 # movies, shows, apps
-menu; n 3 Up; k Return; shot 30-movies 6; k Right Right; shot 31-movies-right 2; k Up; k Left; k Return; shot 33-drop 1; k Escape; k Right; k Return; sleep .5; xdotool type --delay 90 harbor; shot 34-search 2; k Down; shot 35-results 1; k Return; shot 36-detail 3; k Return; sleep 5; k Down; shot 37-movie 1.5; n 5 Right; shot 38-skip .3; k Escape; shot 38b-title .5; sleep 5; k Up; k Escape Escape; shot 39-left 1
+menu; n 3 Up; k Return; shot 30-movies 6; k Right Right; shot 31-movies-right 2; k Up; k Left; k Return; shot 33-drop 1; k Escape; k Right; k Return; sleep .5; xdotool type --delay 90 harbor; shot 34-search 2; k Down; shot 35-results 1; k Return; shot 36-detail 3; k Return; sleep 5; k Down; shot 37-movie 1.5; n 5 Right; shot 38-skip .3; sleep 27; n 2 Left; shot 38c-rewind .3; sleep 1; k Escape; shot 38b-title .5; sleep 5; k Up; k Escape Escape; shot 39-left 1
 pkill tame_player; sleep 1; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 & 
 sleep 14; place 1; menu; n 2 Up; k Return; shot 40-shows 6; k Return; shot 41-show 3; k Down; k Down; shot 42-episodes 1; k Return; sleep 5; n 17 Right; shot 43-episode 5; shot 44-next 7; shot 45-after 9; k Escape; sleep 1; k Escape; k Escape; k Escape; k Escape; sleep 1
 pkill tame_player; sleep 1; LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 1; menu; k Up; k Return; shot 50-apps 2; k Right; shot 51-apps2 1
 k Escape Escape; hold Right; shot 52-quick; k Down Down Down; shot 52b-surprise; k Return; shot 52c-surprised 4
-th(){ k Escape Escape Escape; hold Right; k Return; sleep .4; k Down; k Return; sleep .4; k Down; k Return; sleep .4; k Escape Escape Escape; sleep 1; shot 53-$1-guide 1; menu; shot 53-$1-menu; k Escape; hold Right; k Return; sleep .5; shot 53-$1-settings; k Escape Escape; }
+k Escape; sleep .5
+th(){ hold Right; k Return; sleep .4; k Down; k Return; sleep .4; k Down; k Return; sleep .4; k Escape Escape Escape; sleep 1; shot 53-$1-guide 1; menu; shot 53-$1-menu; k Escape; hold Right; k Return; sleep .5; shot 53-$1-settings; k Escape Escape; }
 for t in charcoal sapphire slate dusk twilight; do th $t; done
-grep 'tame: hear' /tmp/shots/app-$S.log > /tmp/shots/hear.log; grep -n -i -A8 "exception\|RenderFlex\|overflowed" /tmp/shots/app-$S.log | head -80 > /tmp/shots/errors.log
+grep 'tame: hear' /tmp/shots/app-$S.log > /tmp/shots/hear.log; grep 'tame: frame ' /tmp/shots/app-$S.log > /tmp/shots/framepics.log; grep -n -i -A8 "exception\|RenderFlex\|overflowed" /tmp/shots/app-$S.log | head -80 > /tmp/shots/errors.log
 pkill tame_player; sleep 1
 
 LD_PRELOAD=/tmp/nopw.so $APP >> /tmp/shots/app-$S.log 2>&1 &
