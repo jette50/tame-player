@@ -36,7 +36,7 @@ jobs:
           git checkout --orphan guide-emu && git rm -rfq --cached . && cp -r /tmp/shots ./emu_out && git add -f emu_out && git commit -qm emu && git push -f origin guide-emu
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 36
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
