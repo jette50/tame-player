@@ -1230,7 +1230,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
 
   Widget _card(VodItem v, bool f) => Lift3D(
         focused: f,
-        grow: app.fx == 'off' ? 1 : (app.fx == 'full' ? 1.12 : 1.07),
+        grow: 1.12, // the one you're on always pops out
         child: _poster(v),
       );
 

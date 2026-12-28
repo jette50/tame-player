@@ -61,12 +61,16 @@ class ChannelBadge extends StatelessWidget {
 class Kbd extends StatelessWidget {
   final String k, label;
   final Color labelColor;
-  const Kbd(this.k, this.label, {super.key, this.labelColor = Colors.white});
+  final bool strong; // on the guide the words sit right over it: bold, with a soft dark edge
+  const Kbd(this.k, this.label, {super.key, this.labelColor = Colors.white, this.strong = false});
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         KeyCap(k),
         const SizedBox(width: 9),
-        Text(label, style: ts(18, w: FontWeight.w500, c: labelColor.withValues(alpha: .86))),
+        Text(label,
+            style: strong
+                ? ts(18, w: FontWeight.w700, c: Colors.white).copyWith(shadows: const [Shadow(color: Color(0xFF000000), offset: Offset(0, 1), blurRadius: 2), Shadow(color: Color(0xB3000000), blurRadius: 6)])
+                : ts(18, w: FontWeight.w600, c: labelColor)),
       ]);
 }
 
@@ -101,21 +105,22 @@ class _WheelPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final m = s.center(Offset.zero), r = s.width / 2 - 1;
-    c.drawCircle(m, r, Paint()..color = const Color(0x1FFFFFFF));
+    // white, with a dark inside: easy to see on any color
+    c.drawCircle(m, r, Paint()..color = const Color(0xE60E0E10));
     const from = {'right': -.25, 'down': .25, 'left': .75, 'up': 1.25};
     for (final e in from.entries) {
       if (!lit.contains(e.key)) continue;
-      c.drawArc(Rect.fromCircle(center: m, radius: r * .73), e.value * math.pi, math.pi / 2, false,
+      c.drawArc(Rect.fromCircle(center: m, radius: r * .7), e.value * math.pi, math.pi / 2, false,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = r * .42
-            ..color = const Color(0xFFFF8A45));
+            ..strokeWidth = r * .4
+            ..color = Colors.white);
     }
-    c.drawCircle(m, r * .38, Paint()..color = lit.contains('ok') ? const Color(0xFFFF8A45) : const Color(0x40FFFFFF));
+    c.drawCircle(m, r * .35, Paint()..color = lit.contains('ok') ? Colors.white : const Color(0x59FFFFFF));
     c.drawCircle(m, r, Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.7
-      ..color = const Color(0xCCFFFFFF));
+      ..strokeWidth = (s.width * .066).clamp(1.6, 4.0)
+      ..color = Colors.white);
   }
 
   @override
@@ -336,7 +341,7 @@ class LiftItem extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (focused) const Positioned(left: 0, top: 0, bottom: 0, width: 7, child: ColoredBox(color: Color(0xFFC8551B))),
+              if (focused) Positioned(left: 0, top: 0, bottom: 0, width: 7, child: ColoredBox(color: TameLook.end)),
               Padding(
                 padding: padding,
                 child: DefaultTextStyle(
@@ -573,7 +578,7 @@ class KeyCap extends StatelessWidget {
           height: 26,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           alignment: Alignment.center,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: const Color(0xCCFFFFFF), width: 1.5)),
+          decoration: BoxDecoration(color: const Color(0xE60E0E10), borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.white, width: 2)),
           child: Text(name, style: ts(14.5, w: FontWeight.w700, c: Colors.white)),
         ),
     ]);
@@ -708,8 +713,8 @@ class Lift3D extends StatelessWidget {
           borderRadius: r,
           boxShadow: focused
               ? const [
-                  BoxShadow(color: Color(0x99000000), blurRadius: 34, offset: Offset(0, 20)),
-                  BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 4)),
+                  BoxShadow(color: Color(0xCC000000), blurRadius: 40, offset: Offset(0, 24)),
+                  BoxShadow(color: Color(0x80000000), blurRadius: 9, offset: Offset(0, 5)),
                 ]
               : const [BoxShadow(color: Color(0x4D000000), blurRadius: 9, offset: Offset(0, 4))],
         ),
@@ -834,6 +839,7 @@ class AskBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final many = options.length > 2;
+    final steps = sub.contains('\n1.'); // something to follow, line by line
     Widget btn(int i) => _AnswerButton(options[i], on: at == i, onTap: () => onTap(i));
     return ColoredBox(
       color: const Color(0xB3050608), // the screen behind goes darker, so the box owns it
@@ -844,7 +850,7 @@ class AskBox extends StatelessWidget {
           curve: Curves.easeOutCubic,
           builder: (context, v, child) => Transform.scale(scale: v, child: child),
           child: SizedBox(
-            width: many ? 390 : 450,
+            width: many ? 390 : steps ? 560 : 450,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
               LitBox(
                 radius: 26,
@@ -853,7 +859,7 @@ class AskBox extends StatelessWidget {
               Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(27, w: FontWeight.w700, c: Colors.white)),
               if (sub.isNotEmpty) ...[
                 const SizedBox(height: 7),
-                Text(sub, textAlign: TextAlign.center, style: ts(17, c: const Color(0xD9FFFFFF), h: 1.35)),
+                Text(sub, textAlign: steps ? TextAlign.left : TextAlign.center, style: ts(steps ? 18 : 17, c: const Color(0xD9FFFFFF), h: steps ? 1.45 : 1.35)),
               ],
               const SizedBox(height: 24),
               if (many)

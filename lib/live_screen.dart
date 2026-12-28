@@ -154,7 +154,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   DateTime cursor = DateTime.now();
   DateTime win = floor30(DateTime.now());
   bool _past = false; // looking back at earlier shows in the guide (catch-up channels only)
-  Timer? _browseTimer; // side panel: waits a moment before switching the guide to the highlighted group
   int? playingId;
   bool osd = false, buffering = false, hasVideo = false, paused = false, _triedAlt = false;
   String? playError, toast;
@@ -283,6 +282,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     TvBridge.lastCrash().then((v) => _crash = v);
     TvBridge.backOn().then((v) => _backOn = v);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onApp());
+    introDone.addListener(_bootOver);
     Future.delayed(const Duration(seconds: 5), () => _checkUpdate(manual: false));
   }
 
@@ -292,6 +292,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _remCard?.remove();
     _sleepCard?.remove();
     _darkCard?.remove();
+    introDone.removeListener(_bootOver);
     app.removeListener(_onApp);
     WidgetsBinding.instance.removeObserver(this);
     for (final s in _subs) {
@@ -306,12 +307,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _rightWait?.cancel();
     _savedTimer?.cancel();
     _remTimer?.cancel();
-    _browseTimer?.cancel();
     _againTimer?.cancel();
     _inputCtl.dispose();
     _inputFocus.dispose();
     stripes.dispose();
     _menuScroll.dispose();
+    _panelTick.dispose();
+    _photo.dispose();
     _manyScroll.dispose();
     _focus.dispose();
     player.dispose();
@@ -335,6 +337,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   String? _errSeen;
   void _onApp() {
+    _bootOver();
     if (app.error != _errSeen) {
       _errSeen = app.error;
       _whyNot();
@@ -374,18 +377,17 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         // the last channel always plays by itself; when Tamé opens, straight in full screen
         final ch = last;
         _first = ch;
-        if (!_opened && app.opt('open', 'full') == 'full') _startFull(ch);
+        final first = !_opened && _wantFull;
         _opened = true;
-        if (introDone.value) {
-          _tune(ch);
-        } else {
-          // wait until the intro has finished before the channel (and its sound) starts
-          void go() {
-            introDone.removeListener(go);
-            if (mounted && playingId == null) _tune(ch);
-          }
-          introDone.addListener(go);
+        // waits until the intro has finished before the channel (and its sound) starts
+        void go() {
+          introDone.removeListener(go);
+          if (!mounted) return;
+          if (playingId == null || introDone.value && !first) _tune(ch);
+          if (first) _startFull(ch);
         }
+
+        introDone.value ? go() : introDone.addListener(go);
         final i = list.indexOf(last);
         if (i >= 0) {
           row = i;
@@ -399,20 +401,28 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   bool _opened = false;
 
+  // the picture tests need to start on the guide sometimes
+  static const _test = bool.fromEnvironment('APPS') || bool.hasEnvironment('HOST');
+
+  /// Until the first channel is up, the screen is already the full one, so the guide never flashes by.
+  late final bool _wantFull = !(_test && app.opt('open', 'full') == 'guide');
+  late bool _boot = _wantFull;
+
   /// Opens in full screen. If the channel doesn't come up, the guide does.
   void _startFull(Channel ch) {
-    void go() {
-      introDone.removeListener(go);
-      Future.delayed(const Duration(milliseconds: 60), () {
-        if (!mounted || area != Area.guide || playingId != ch.id) return;
-        _goFull();
-        Future.delayed(const Duration(seconds: 25), () {
-          if (mounted && area == Area.full && playingId == ch.id && !hasVideo) _exitFull();
-        });
+    if (area == Area.guide && playingId == ch.id) {
+      _goFull();
+      Future.delayed(const Duration(seconds: 25), () {
+        if (mounted && area == Area.full && playingId == ch.id && !hasVideo) _exitFull();
       });
     }
+    setState(() => _boot = false);
+  }
 
-    introDone.value ? go() : introDone.addListener(go);
+  /// Nothing to play after all (no internet, or no channels): the guide and its message come up.
+  void _bootOver() {
+    if (!mounted || !_boot || !introDone.value || _opened) return;
+    if (app.error != null || (app.ready && !app.loading && app.channels.isEmpty)) setState(() => _boot = false);
   }
 
   void _onPlayError(String e) {
@@ -515,6 +525,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       ];
 
   bool get _isFull =>
+      _boot ||
       area == Area.full ||
       area == Area.side ||
       ((area == Area.settings || area == Area.input) && _panelFrom == Area.full) ||
@@ -965,7 +976,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final wasPlaying = playingId != null && !paused;
     if (wasPlaying) _stopPlay();
     _away = true;
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppsScreen(look: _guideLook))).then((_) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppsScreen(look: _guideLook, ask: !_backOn && app.opt('asked_back', '').isEmpty, onAsked: () => app.keepQuiet('asked_back', '1')))).then((_) {
       if (!mounted || _remTo != null) return;
       _away = false;
       if (wasPlaying) _open();
@@ -1049,6 +1060,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final n = opts[((i < 0 ? 0 : i) + (d < 0 ? opts.length - 1 : 1)) % opts.length];
     app.setOpt(key, n);
   }
+
+  static String _shiftName(int h) => h == 0 ? 'Normal' : '${h.abs()} hour${h.abs() == 1 ? '' : 's'} ${h > 0 ? 'later' : 'earlier'}';
 
   _SetItem _choice(String label, String key, String def, Map<String, String> opts, {String help = '', bool engine = false, bool reopen = false}) {
     void apply() {
@@ -1245,6 +1258,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             _openInput('search', from: 'quick');
           }, button: true),
           _SetItem('Remote guide', '›', (d) => _openPage('remote', idx: 0), button: true),
+          _SetItem('Surprise me', '', (d) => _surprise(), button: true, ok: 'Go', help: 'Can\'t decide? Tamé picks something that\'s on right now, from your favorites.'),
           _SetItem('Add a subscription', '›', (d) {
             _closeSettings();
             _addAccount(from: 'quick');
@@ -1363,11 +1377,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               }, ok: 'Change', help: 'When the voices don\'t match the lips on this channel. Try Later first, then Sooner. Tamé remembers it for this channel.'),
             _SetItem('Sleep timer', _sleepText, (d) => _sleepPick(d),
                 ok: 'Change',
-                help: !Platform.isAndroid
-                    ? 'Tamé stops playing and goes dark when the time is up.'
-                    : _backOn
-                        ? 'Tamé stops playing and turns your TV off when the time is up.'
-                        : 'Tamé stops playing and goes dark when the time is up. To turn the TV off too, first turn on "Hold BACK to return here" in Settings.'),
+                help: Platform.isAndroid && _backOn ? 'Tamé stops playing and turns your TV off when the time is up.' : 'Tamé stops playing and goes dark when the time is up.'),
             _SetItem('Captions', si < 0 ? 'Off' : _trackName(subs[si], si + 1), (d) {
               if (subs.isEmpty) return _toast('No captions on this channel');
               final n = si + (d < 0 ? -1 : 1); // -1 = off
@@ -1447,17 +1457,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       ];
     }
     if (setPage == 'advanced') {
-      const fxs = ['subtle', 'full', 'off'];
-      const fxNames = {'subtle': 'A little', 'full': 'A lot', 'off': 'No'};
       final sh = app.shiftHours;
       return [
         _SetItem.header('Picture'),
-        _choice('Small picture', 'pvfit', 'fill', const {'fill': 'Fill', 'zoom': 'Zoom', 'fit': 'Fit'},
-            help: 'How the small picture on the guide fills its box.'),
         _choice('Full-screen picture', 'fsfit', 'fit', const {'fit': 'Fit', 'fill': 'Fill', 'movie': 'Zoom', 'stretch': 'Stretch'},
             help: 'Fit shows everything. Fill and Zoom take away black bars. Stretch pulls the picture to the edges.'),
-        _choice('Darker, richer colors', 'tvcolor', _tvColorDef, const {'on': 'On', 'off': 'Off'},
-            help: 'Makes Tamé\'s colors look right on a TV. Leave it on unless they look too dark. It doesn\'t change your shows.'),
         _SetItem.header('Sound and captions'),
         _choice('Sound language', 'alang', 'eng,en',
             const {'eng,en': 'English', 'spa,es': 'Spanish', 'fre,fra,fr': 'French', 'por,pt': 'Portuguese', 'kor,ko': 'Korean', 'chi,zho,zh': 'Chinese', '': 'Any'},
@@ -1471,20 +1475,23 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             help: 'How channels are lined up. Your own order in Favorites stays.'),
         _choice('Days in the guide', 'days', '2', const {'1': '1 day', '2': '2 days', '3': '3 days', '5': '5 days', '7': '7 days'},
             help: 'How far ahead the guide goes. More days take longer to load.'),
-        _SetItem('Guide times', sh == 0 ? 'Normal' : '${sh > 0 ? '+' : '−'}${sh.abs()} hr', (d) {
-          final n = clampI(sh + (d < 0 ? -1 : 1), -12, 12);
-          app.setOpt('shift', '$n');
-        }, ok: '1 hour later', help: 'Only if shows are listed at the wrong time. Left is an hour earlier, Right is an hour later.'),
+        _SetItem('Guide times', _shiftName(sh), (d) => app.setOpt('shift', '${clampI(sh + (d < 0 ? -1 : 1), -12, 12)}'),
+            ok: 'Change',
+            help: 'Only if shows are listed at the wrong time. Normal is right for most people.',
+            open: () => _openPick('Guide times', {
+                  '0': 'Normal',
+                  for (var i = 1; i <= 6; i++) '$i': _shiftName(i),
+                  for (var i = 1; i <= 6; i++) '-$i': _shiftName(-i),
+                  if (sh.abs() > 6) '$sh': _shiftName(sh),
+                }, () => '${app.shiftHours}', (k) => app.setOpt('shift', k))),
         _SetItem.header('If a channel won\'t play'),
-        _choice('Way to play', 'fmt', 'auto', const {'auto': 'Automatic', 'ts': 'Way 1', 'hls': 'Way 2'},
-            reopen: true, help: 'Try Way 1 or Way 2 if channels won\'t start. Automatic is best for most people.'),
+        _choice('Stream type', 'fmt', 'auto', const {'auto': 'Auto', 'ts': 'MPEG-TS', 'hls': 'HLS'},
+            reopen: true, help: 'Try MPEG-TS or HLS if channels won\'t start. Auto is best for most people.'),
         _SetItem.header('Small choices'),
         _choice('Channel numbers', 'nums', 'on', const {'on': 'Shown', 'off': 'Hidden'}, help: 'The numbers beside the channel names.'),
         _choice('Channel logos', 'logos', 'on', const {'on': 'Shown', 'off': 'Hidden'}, help: 'The pictures beside the channel names.'),
         _choice('Times in the boxes', 'celltimes', 'on', const {'on': 'Shown', 'off': 'Hidden'}, help: 'The start and end time under each show.'),
         _SetItem('Clock', app.use24 ? '24-hour' : '12-hour', (d) => app.setUse24(!app.use24), ok: 'Change', help: '12-hour says 8:00 PM. 24-hour says 20:00.'),
-        _SetItem('Movie posters grow', fxNames[app.fx] ?? 'A little', (d) => app.setFx(fxs[(fxs.indexOf(app.fx) + (d < 0 ? 2 : 1)) % 3]),
-            ok: 'Change', help: 'How much a poster rises when you land on it.', open: () => _openPick('Movie posters grow', fxNames, () => app.fx, app.setFx)),
         _SetItem('Opening sound', const {'streaming': 'Streaming', 'off': 'Off'}[app.opt('introsound', 'cinematic')] ?? 'Cinematic', (d) {
           _cycle('introsound', 'cinematic', const ['cinematic', 'streaming', 'off'], d);
           _introSample(app.opt('introsound', 'cinematic'));
@@ -1527,15 +1534,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _SetItem('Remote guide', '›', (d) => _openPage('remote', idx: 0), button: true, help: 'See what every button on your remote does.'),
       _choice('Remote picture', 'remotePic', 'auto', const {'auto': 'Automatic', 'onn': 'Onn', 'shield': 'Shield'},
           help: 'Tamé picks the remote that came with your box. Change it here if the picture is the wrong one.'),
-      _SetItem.header('Starting up'),
-      _choice('When Tamé opens', 'open', 'full', const {'full': 'Full screen', 'guide': 'The guide'},
-          help: 'Your last channel plays by itself either way: in full screen, or in the small picture on the guide.'),
-      if (Platform.isAndroid)
-        _SetItem('Hold BACK to return here', _backOn ? 'On' : 'Off', (d) async {
-          if (!await TvBridge.backSettings()) _toast('This device doesn\'t have that setting');
-        },
-            ok: 'Open the TV\'s settings',
-            help: 'In Netflix or any other app, hold BACK to come right back to Tamé. Your TV asks you to allow it. Pick "Hold BACK to return to Tamé" on its list.'),
       _SetItem.header('Reminders'),
       _SetItem('My reminders', '${app.reminders.length}  ›', (d) => _openPage('reminders'), button: true, help: 'See your reminders or cancel one.'),
       _SetItem.header('Parental lock'),
@@ -1652,6 +1650,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   List<Map<String, dynamic>> _crash = const []; // the newest first
   String _didBefore = '';
+  /// A step up or down in the side menu or in Settings redraws only that panel, never the guide behind it.
+  final ValueNotifier<int> _panelTick = ValueNotifier(0);
   bool _backOn = false;
   bool _checked = false;
 
@@ -1721,31 +1721,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         _scrollMenu();
       });
 
-  void _closeMenu() {
-    _browseTimer?.cancel();
-    setState(() => area = Area.guide);
-  }
-
-  /// Shows a group in the guide while you're still in the side panel. The short wait keeps
-  /// fast scrolling smooth: only the group you stop on is loaded.
-  void _browseTo(_MenuItem m) {
-    _browseTimer?.cancel();
-    // Search, Settings and the rest aren't groups: the guide goes back to the group you came from
-    final id = m.kind == 'cat' ? allCats[m.cat].id : _homeCat;
-    _browseTimer = Timer(const Duration(milliseconds: 340), () {
-      if (!mounted || area != Area.menu || id == _catId) return;
-      if (id == _homeCat) {
-        setState(_goHomeCat);
-        return;
-      }
-      final i = allCats.indexWhere((c) => c.id == id);
-      if (i >= 0) setState(() => _setCategory(i));
-    });
-  }
+  void _closeMenu() => setState(() => area = Area.guide);
 
   /// Back to the group you were on before opening the side panel, at the same channel.
   void _goHomeCat() {
-    _browseTimer?.cancel();
     if (_catId == _homeCat) return;
     final i = allCats.indexWhere((c) => c.id == _homeCat);
     if (i < 0) return;
@@ -2604,11 +2583,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       case 'down':
         {
           menuIdx = (menuIdx + (a == 'up' ? -1 : 1) + items.length) % items.length;
-          // the guide behind the panel follows the highlighted group
-          _browseTo(items[menuIdx]);
+          // the guide behind it stays the way it is until you pick something
           _scrollMenu();
-          if (const bool.fromEnvironment('APPS')) debugPrint('tame: menu $a $menuIdx');
-          setState(() {});
+          if (_test) debugPrint('tame: menu $a $menuIdx');
+          _panelTick.value++;
         }
       case 'ok':
         {
@@ -2768,6 +2746,25 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   /// Points the guide at a channel you picked in full screen, in a group that has it.
+  /// Can't decide what to watch: one of your favorites with a real show on right now, straight in full screen.
+  void _surprise() {
+    final now = DateTime.now();
+    bool open(Channel c) => c.id != playingId && !app.isLocked(c);
+    var pool = app.channels.where((c) => app.favs.contains(c.id) && open(c)).toList();
+    if (pool.length < 3) pool = list.where(open).toList();
+    final on = pool.where((c) {
+      final p = app.progAt(c, now);
+      return !p.placeholder && p.isLiveAt(now) && !nothingOn(p.title);
+    }).toList();
+    if (on.isNotEmpty) pool = on;
+    _closeSettings();
+    if (pool.isEmpty) return _toast('Nothing to pick from yet');
+    final to = pool[math.Random().nextInt(pool.length)];
+    _tune(to);
+    _guideTo(to);
+    if (playingId == to.id) _goFull();
+  }
+
   void _guideTo(Channel ch, [String? group]) {
     var i = list.indexWhere((c) => c.id == ch.id);
     if (i < 0) {
@@ -2994,7 +2991,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             i = (i + d + items.length) % items.length;
             if (!items[i].header) break;
           }
-          setState(() => setIdx = i);
+          setIdx = i;
+          _barMode ? setState(() {}) : _panelTick.value++;
           _scrollSettings();
         }
       case 'left':
@@ -3108,6 +3106,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _sleepSet = n;
       _sleepAt = n == 0 ? null : DateTime.now().add(Duration(seconds: const bool.fromEnvironment('APPS') ? 70 : n * 60));
     });
+    // turning the TV off needs your OK on the TV's own page: asked once
+    if (n == 0 || !Platform.isAndroid || _backOn || app.opt('asked_sleep', '').isNotEmpty) return;
+    app.keepQuiet('asked_sleep', '1');
+    _showDialog('Turn the TV off too?', 'When the time is up, Tamé can turn your TV off. Your TV asks you to allow it first.\n\n1. Choose Set it up\n2. On the TV\'s list, choose "Hold BACK to return to Tamé"\n3. Turn it on, then press BACK until you\'re here again',
+        'Not now', 'Set it up', () async {
+      if (!await TvBridge.backSettings()) _toast('This device doesn\'t have that setting');
+    }, start: 1);
   }
 
   void _sleepOff() {
@@ -3460,42 +3465,24 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       child: Container(
         decoration: TP.background,
         child: Stack(clipBehavior: Clip.hardEdge, children: [
-          if (!_isFull) _guideBackdrop(),
-          _info(),
-          _brand(),
-          _guideKept(),
-          // the guide runs on to the bottom of the screen, and a see-through charcoal lies over it: no edge, no dark bar
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: _guideFooterHeight + 26,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [for (final (a, c) in [(0.0, .8), (.3, .8), (.92, .8), (.96, .85)]) Color.lerp(_tones.$2.colors[1], _guideLook.foot, c)!.withValues(alpha: a)],
-                    stops: const [0, .16, .4, 1],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          _hints(),
+          _behind(),
           _video(),
           if (area == Area.menu)
             Positioned.fill(
               // dims with the theme's own darkest color, so cocoa doesn't turn purple behind the menu
               child: IgnorePointer(child: ColoredBox(color: _guideLook.background.colors.last.withValues(alpha: .55))),
             ),
-          _big(_menu()),
-          if (area == Area.settings) setPage == 'remote' ? _remoteGuide() : setPage == 'crash' ? _crashPage() : _big(_settingsPanel()),
+          ValueListenableBuilder(valueListenable: _panelTick, builder: (_, __, ___) => _big(_menu())),
+          if (area == Area.settings)
+            setPage == 'remote'
+                ? _remoteGuide()
+                : setPage == 'crash'
+                    ? _crashPage()
+                    : ValueListenableBuilder(valueListenable: _panelTick, builder: (_, __, ___) => _big(_settingsPanel())),
           if (area == Area.dialog) _big(_dialog()),
           if (area == Area.input) _big(_inputPanel()),
           if (area == Area.side) _shelfPanel(),
-          if (list.isEmpty && (app.loading || app.error != null)) _loadingPanel(),
+          if (list.isEmpty && (app.loading || app.error != null || _boot)) _loadingPanel(),
           _toastWidget(),
         ]),
       ),
@@ -3520,14 +3507,17 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// A solid color from the chosen theme, lightened a little (0 = the theme's own base color).
   Color _shade(double white) => Color.alphaBlend(Colors.white.withValues(alpha: white), _guideLook.base);
 
-  TameLook get _guideLook =>
-      _deepLook(TameLook.idOf(app.opt('guideLook', 'cocoa')), app.opt('tvcolor', _tvColorDef) == 'on');
+  TameLook get _guideLook {
+    final l = _deepLook(TameLook.idOf(app.opt('guideLook', 'cocoa')));
+    TameLook.end = l.edge;
+    return l;
+  }
 
-  static final Map<(String, bool), TameLook> _looks = {}; // worked out once, not on every frame
-  static TameLook _deepLook(String id, bool tv) => _looks[(id, tv)] ??= (TameLook.byId[id] ?? TameLook.cocoa).deep(tv ? 1 : 0);
-
-  // on for TV boxes; on a laptop cocoa shows its true colors (the other colors stay as before)
-  String get _tvColorDef => Platform.isAndroid || app.opt('guideLook', 'cocoa') != 'cocoa' ? 'on' : 'off';
+  static final Map<String, TameLook> _looks = {}; // worked out once, not on every frame
+  // a TV gets its own, darker and richer colors
+  static final bool _onTv = Platform.isAndroid || const String.fromEnvironment('TVC') == 'on';
+  static TameLook _deepLook(String id) =>
+      _looks[id] ??= (TameLook.byId[id] ?? TameLook.cocoa).deep(_onTv || id == 'cocoa' ? 1 : .9, tv: _onTv);
 
   TextStyle _guideText(double size, {
     FontWeight weight = FontWeight.w400,
@@ -3694,6 +3684,37 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     return _kept = _guide();
   }
 
+  Widget? _still;
+  Object? _stillFor;
+
+  /// The guide and all around it. While the side menu is open it's one still picture, so a slow box
+  /// has nothing to draw but the menu itself.
+  Widget _behind() {
+    final menu = area == Area.menu;
+    final key = (_catId, row, top, win, playingId, DateTime.now().minute, _guideLook.name, list.length, (sw, sh, toast == null));
+    if (menu && _still != null && key == _stillFor) return _still!;
+    if (menu && key != _stillFor) _photo.clear();
+    _stillFor = key;
+    _photo.allowSnapshotting = menu && Platform.isAndroid;
+    final w = Positioned.fill(
+      child: SnapshotWidget(
+        controller: _photo,
+        autoresize: true,
+        child: Stack(clipBehavior: Clip.none, children: [
+          if (!_isFull) _guideBackdrop(),
+          _info(),
+          _brand(),
+          _guideKept(),
+          _hints(),
+        ]),
+      ),
+    );
+    _still = menu ? w : null;
+    return w;
+  }
+
+  final SnapshotController _photo = SnapshotController();
+
   Widget _guide() {
     final now = DateTime.now();
     final we = win.add(Duration(minutes: winMin));
@@ -3787,15 +3808,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               width: _guideWidth - kChW,
               height: rowH * math.min(nRows, math.max(0, list.length - top)),
               child: IgnorePointer(child: ColoredBox(color: _tones.$2.colors.last)),
-            ),
-          // the channel side sits a step behind the shows
-          if (list.isNotEmpty)
-            Positioned(
-              left: -_guideInset,
-              top: _timelineHeight,
-              width: _guideInset + kChW,
-              height: rowH * math.min(nRows, math.max(0, list.length - top)),
-              child: const IgnorePointer(child: ColoredBox(color: Color(0x80060302))),
             ),
           Positioned(
             left: 0,
@@ -4022,6 +4034,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           fill: isNow ? _tones.$1 : _tones.$2,
           edge: _guideLook.edge,
           line: _lineColor,
+          melt: r == math.min(top + rows, list.length) - 1 ? 50 : 0, // the last one fades away behind the button hints
           title: label,
           times: showTime ? fmtRange(p.start, p.end) : null,
           compact: compact,
@@ -4279,14 +4292,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         opacity: toast != null || _barMode ? 0 : 1,
         duration: const Duration(milliseconds: 160),
         child: HintRow(_moving != null
-            ? const [Kbd('▲▼', 'Move it'), Kbd('OK', 'Done'), Kbd('BACK', 'Put it back')]
+            ? const [Kbd('▲▼', 'Move it', strong: true), Kbd('OK', 'Done', strong: true), Kbd('BACK', 'Put it back', strong: true)]
             : [
-                const Kbd('◀', 'Playlists'),
-                Kbd('OK', later ? 'Details' : full ? 'Full screen' : 'Watch'),
-                const Kbd('Hold OK', 'Options'),
-                const Kbd('Hold ▶', 'Settings'),
-                const Kbd('Hold ◀', 'Search'),
-                if (later) const Kbd('BACK', 'Back to now') else if (_lost) const Kbd('BACK', 'My channel'),
+                const Kbd('◀', 'Playlists', strong: true),
+                Kbd('OK', later ? 'Details' : full ? 'Full screen' : 'Watch', strong: true),
+                const Kbd('Hold OK', 'Options', strong: true),
+                const Kbd('Hold ▶', 'Settings', strong: true),
+                const Kbd('Hold ◀', 'Search', strong: true),
+                if (later) const Kbd('BACK', 'Back to now', strong: true) else if (_lost) const Kbd('BACK', 'My channel', strong: true),
               ]),
       ),
     );
@@ -4449,7 +4462,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             child: Stack(fit: StackFit.expand, children: [
               Transform.scale(
                 // "Zoom" hides black bars that are built into widescreen movies
-                scale: (full || _pickingFull ? app.opt('fsfit', 'fit') == 'movie' : app.opt('pvfit', 'fill') == 'zoom') ? 1.34 : 1,
+                scale: (full || _pickingFull) && app.opt('fsfit', 'fit') == 'movie' ? 1.34 : 1,
                 child: Video(
                   key: ObjectKey(vc),
                   controller: vc,
@@ -4458,7 +4471,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   subtitleViewConfiguration: captionLook(app.opt('capsize', 'l')),
                   fit: full || _pickingFull
                       ? const {'fill': BoxFit.cover, 'movie': BoxFit.cover, 'stretch': BoxFit.fill}[app.opt('fsfit', 'fit')] ?? BoxFit.contain
-                      : (app.opt('pvfit', 'fill') == 'fit' ? BoxFit.contain : BoxFit.cover),
+                      : BoxFit.cover,
                 ),
               ),
               if (ch == null)
@@ -4611,6 +4624,52 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     return _wide = (most + 48 + 36 + 8).clamp(284.0, 340.0).toDouble();
   }
 
+  /// The list fades into the panel at its top and bottom. Painted over it, which a slow box does much faster
+  /// than making the list itself see-through. [from] and [to]: where the list starts and ends on the panel.
+  Widget _softEnds(double from, double to, {required Widget child}) {
+    final g = _sideGrad.colors;
+    Color at(double y) => y < .45 ? Color.lerp(g[0], g[1], y / .45)! : Color.lerp(g[1], g[2], (y - .45) / .55)!;
+    Widget end(bool top) {
+      final c = at(top ? from : to);
+      return Positioned(
+        left: 0,
+        right: 0,
+        top: top ? 0 : null,
+        bottom: top ? null : 0,
+        height: top ? 16 : 34,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: top ? [c, c.withValues(alpha: 0)] : [c.withValues(alpha: 0), c]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Stack(fit: StackFit.expand, children: [RepaintBoundary(child: child), end(true), end(false)]);
+  }
+
+  /// The shade beside an open panel.
+  Widget _panelShade({required bool left}) => Positioned(
+        left: left ? null : -46,
+        right: left ? -46 : null,
+        top: 0,
+        bottom: 0,
+        width: 46,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: left ? Alignment.centerLeft : Alignment.centerRight,
+                end: left ? Alignment.centerRight : Alignment.centerLeft,
+                colors: const [Color(0x99000000), Color(0x40000000), Color(0x00000000)],
+              ),
+            ),
+          ),
+        ),
+      );
+
   Widget _menu() {
     final items = _menuItems;
     final open = area == Area.menu;
@@ -4624,11 +4683,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       top: 0,
       bottom: 0,
       width: wide,
-      child: Container(
+      child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [if (open) _panelShade(left: true), Container(
         decoration: BoxDecoration(
           gradient: _sideGrad,
           border: const Border(right: BorderSide(color: Color(0x4DFFFFFF))),
-          boxShadow: open ? const [BoxShadow(color: Color(0xB3000000), blurRadius: 50, offset: Offset(14, 0))] : null,
         ),
         padding: const EdgeInsets.only(top: 22, bottom: 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -4648,7 +4706,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             ]),
           ),
           Expanded(
-            child: SoftEdges(child: ListView.builder(
+            child: _softEnds(.17, .98, child: ListView.builder(
               padding: const EdgeInsets.symmetric(vertical: 14),
               controller: _menuScroll.list,
               itemCount: items.length,
@@ -4666,9 +4724,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                     margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     foregroundDecoration: focused
-                        ? const BoxDecoration(
-                            borderRadius: BorderRadius.all(Radius.circular(11)),
-                            gradient: LinearGradient(colors: [Color(0xFFC8551B), Color(0xFFC8551B), Color(0x00C8551B), Color(0x00C8551B)], stops: [0, .02, .02, 1]),
+                        ? BoxDecoration(
+                            borderRadius: const BorderRadius.all(Radius.circular(11)),
+                            gradient: LinearGradient(colors: [TameLook.end, TameLook.end, TameLook.end.withValues(alpha: 0), TameLook.end.withValues(alpha: 0)], stops: const [0, .02, .02, 1]),
                           )
                         : null,
                     decoration: BoxDecoration(
@@ -4713,7 +4771,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             )),
           ),
         ]),
-      ),
+      )]),
     );
   }
 
@@ -4746,12 +4804,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                             key: key,
                             focused: i == idx,
                             fx: app.fx,
-                            padding: EdgeInsets.symmetric(horizontal: 22, vertical: tall ? 7 : 13),
+                            // the words stay in line with the headings when the white line comes
+                            padding: EdgeInsets.symmetric(horizontal: i == idx ? 22 : 30, vertical: tall ? 7 : 11),
                             onTap: () {
                               setState(() => setIdx = i);
                               _act('ok');
                             },
-                            child: Row(children: [
+                            child: _helped(i == idx && !tall && !_sameHelp(items) ? items[i].help : '', Row(children: [
                               if (items[i].ch case final c?) ...[
                                 ChannelBadge(ch: c, w: 48, h: 32, fontSize: 12),
                                 const SizedBox(width: 13),
@@ -4783,14 +4842,15 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                               else if (items[i].value.isNotEmpty && !items[i].button)
                                 // a choice: every box the same size, charcoal on every color theme
                                 Container(
-                                  width: 124,
-                                  height: 29,
+                                  width: 128,
+                                  height: 32,
                                   padding: const EdgeInsets.symmetric(horizontal: 9),
                                   alignment: Alignment.center,
-                                  decoration: charcoalBox(radius: 15, edge: 1, line: const Color(0x40FFFFFF)),
+                                  // lets the panel's own color through
+                                  decoration: BoxDecoration(color: i == idx ? _guideLook.base : const Color(0x1CFFFFFF), borderRadius: BorderRadius.circular(16)),
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
-                                    child: Text(items[i].value, maxLines: 1, style: ts(15, w: FontWeight.w500, c: Colors.white)),
+                                    child: Text(items[i].value, maxLines: 1, style: ts(15.5, w: FontWeight.w600, c: Colors.white)),
                                   ),
                                 )
                               else if (items[i].value.isNotEmpty)
@@ -4804,8 +4864,23 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                                     style: ts(15, w: i == idx ? FontWeight.w600 : FontWeight.w400, c: i == idx ? TP.selSub : TameText.about),
                                   ),
                                 ),
-                            ]),
+                            ])),
                           );
+
+  /// The line you're on says what it does, right under its name.
+  Widget _helped(String help, Widget line) => help.isEmpty
+      ? line
+      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          line,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 7, 8, 3),
+            child: Text(help, style: ts(16.5, w: FontWeight.w500, c: Color.lerp(_guideLook.base, Colors.white, .14)!, h: 1.36)),
+          ),
+        ]);
+
+  /// Long lists where every line would say the same: said once, under the title.
+  bool _sameHelp(List<_SetItem> l) => l.length > 2 && l.first.help.isNotEmpty && l.every((x) => x.help == l.first.help);
+
 
   static const _savesPages = {'mch', 'groups', 'hiddench', 'locks', 'favorder'};
   bool _saved = false;
@@ -4837,16 +4912,17 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                                     : 'Open';
     final to = setPage == 'pick' ? _pickFrom : (_pages.isEmpty ? '' : _pages.last.$1);
     final back = to.isNotEmpty ? 'Back to ${_pageNames[to] ?? 'the list'}' : (_setFrom == 'menu' ? 'Back to menu' : 'Close');
-    final help = it?.help ?? '';
+    // tall lists have no room in the line itself
+    final all = _settings;
+    final help = _sameHelp(all) || const {'mch', 'mgroups', 'favorder'}.contains(setPage) ? it?.help ?? '' : '';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       if (help.isNotEmpty)
         Padding(
-          padding: const EdgeInsets.fromLTRB(26, 10, 24, 12),
-          child: Text(help, maxLines: 4, style: ts(14.5, c: TameText.about, h: 1.3)),
+          padding: const EdgeInsets.fromLTRB(30, 10, 24, 0),
+          child: Text(help, maxLines: 4, style: ts(15, c: TameText.about, h: 1.3)),
         ),
       Container(
-        padding: const EdgeInsets.fromLTRB(26, 11, 20, 13),
-        decoration: const BoxDecoration(color: Color(0x59000000), border: Border(top: BorderSide(color: Color(0x33FFFFFF), width: 1.2))),
+        padding: const EdgeInsets.fromLTRB(30, 12, 20, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (saves)
             Padding(
@@ -4927,7 +5003,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   ),
                 ),
                 Expanded(
-                  child: setPage == 'mch' || setPage == 'mgroups' || setPage == 'favorder'
+                  child: _softEnds(.1, .9, child: setPage == 'mch' || setPage == 'mgroups' || setPage == 'favorder'
                       ? ListView.builder(
                           controller: _manyScroll.list,
                           itemCount: items.length,
@@ -4959,8 +5035,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           )
                         else
                           _setRow(items, i, idx, key: i == idx ? _setFocusKey : null),
+                      const SizedBox(height: 26),
                     ]),
-                  ),
+                  )),
                 ),
                 _setFoot(items.isEmpty ? null : items[idx]),
               ]),
@@ -5125,7 +5202,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               ? BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x73000000), blurRadius: 16, offset: Offset(0, 6))])
               : BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
-            Icon(icon, size: 25, color: on ? const Color(0xFFC8551B) : Colors.white),
+            Icon(icon, size: 25, color: on ? TameLook.end : Colors.white),
             const SizedBox(width: 14),
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
