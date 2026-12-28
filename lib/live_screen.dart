@@ -3684,17 +3684,17 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     return _kept = _guide();
   }
 
-  Widget? _still;
-  Object? _stillFor;
+  Widget? _stillShot;
+  Object? _stillShotFor;
 
   /// The guide and all around it. While the side menu is open it's one still picture, so a slow box
   /// has nothing to draw but the menu itself.
   Widget _behind() {
     final menu = area == Area.menu;
     final key = (_catId, row, top, win, playingId, DateTime.now().minute, _guideLook.name, list.length, (sw, sh, toast == null));
-    if (menu && _still != null && key == _stillFor) return _still!;
-    if (menu && key != _stillFor) _photo.clear();
-    _stillFor = key;
+    if (menu && _stillShot != null && key == _stillShotFor) return _stillShot!;
+    if (menu && key != _stillShotFor) _photo.clear();
+    _stillShotFor = key;
     _photo.allowSnapshotting = menu && Platform.isAndroid;
     final w = Positioned.fill(
       child: SnapshotWidget(
@@ -3709,7 +3709,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         ]),
       ),
     );
-    _still = menu ? w : null;
+    _stillShot = menu ? w : null;
     return w;
   }
 
