@@ -319,7 +319,7 @@ class LiftItem extends StatelessWidget {
         child: Container(
           margin: EdgeInsets.symmetric(horizontal: focused ? 8 : 0),
           decoration: BoxDecoration(
-            gradient: focused ? TP.silver : null,
+            gradient: focused ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFEDECEC)]) : null,
             borderRadius: r,
             boxShadow: lift ? const [BoxShadow(color: Color(0x73000000), blurRadius: 26, offset: Offset(0, 12))] : null,
           ),
