@@ -163,12 +163,13 @@ void main() {
       expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Menu')).focused, isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(find.text('Favorites'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('guide-menu-overlay')), matching: find.text('Favorites')), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(find.text('Favorites'), findsWidgets);
+      expect(find.byKey(const ValueKey('guide-menu-overlay')), findsNothing);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('guide-group-name'))).data, 'Favorites');
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();
     });

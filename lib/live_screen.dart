@@ -3850,7 +3850,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   Widget _guideMenu() {
     final items = _guideMenuItems();
-    return Positioned.fill(child: Stack(children: [
+    return Positioned.fill(key: const ValueKey('guide-menu-overlay'), child: Stack(children: [
       Positioned.fill(child: GestureDetector(onTap: _closeGuideMenu,
         child: const ColoredBox(color: Color(0x66000000)))),
       Positioned(right: _guideInset, top: 110, width: 310,
@@ -3977,7 +3977,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     return Positioned(
       left: _guideInset, right: _guideInset, top: _guideFilterTop, height: 28,
       child: Row(children: [
-        Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+        Expanded(child: Text(name, key: const ValueKey('guide-group-name'), maxLines: 1, overflow: TextOverflow.ellipsis,
           style: _guideText(20, weight: FontWeight.w600))),
         if (_catId == '__fav') const Icon(Icons.bookmark_rounded, size: 20, color: Colors.white),
       ]),
