@@ -223,7 +223,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(MaterialApp(home: RemotePage(
-      button: 'ok', held: false, shield: true, onLeave: () {}, onButton: (_, _) {},
+      button: 'ok', held: false, shield: true, onLeave: () {}, onButton: (button, held) {},
     )));
     expect(tester.takeException(), isNull);
     expect(find.text('Single press'), findsOneWidget);
