@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -58,19 +59,21 @@ class _GuideData extends AppState {
   List<Program> epgFor(Channel ch) => schedule[ch.id]!;
 }
 
-const _preview = DecoratedBox(
-  decoration: BoxDecoration(
-    gradient: LinearGradient(
-      begin: Alignment.topLeft, end: Alignment.bottomRight,
-      colors: [Color(0xFF182A40), Color(0xFF39545F), Color(0xFF111821)],
-    ),
-  ),
-  child: Center(child: Text('TEST PREVIEW', style: TextStyle(color: Colors.white54, fontSize: 14))),
-);
+// The approved demo still is used for visual comparison only, never in the player.
+final _demoPreview = MemoryImage(File('test/demo-preview.jpg').readAsBytesSync());
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
+    final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+    if (flutterRoot != null) {
+      final materialIcons = File('$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+      if (materialIcons.existsSync()) {
+        final loader = FontLoader('MaterialIcons');
+        loader.addFont(Future.value(ByteData.sublistView(materialIcons.readAsBytesSync())));
+        await loader.load();
+      }
+    }
     for (final entry in <String, List<String>>{
       'Inter': ['Inter-400', 'Inter-500', 'Inter-600', 'Inter-700'],
       'Roboto': ['Roboto-400', 'Roboto-500', 'Roboto-600'],
@@ -94,17 +97,42 @@ void main() {
       final shotKey = GlobalKey();
       await tester.pumpWidget(MaterialApp(
         theme: ThemeData.dark(),
-        home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: app, preview: _preview)),
+        home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: app, preview: Image(image: _demoPreview, fit: BoxFit.cover))),
       ));
+      await tester.runAsync(() async {
+        final context = tester.element(find.byType(LiveScreen));
+        await precacheImage(_demoPreview, context);
+        await precacheImage(const AssetImage('assets/logo.png'), context);
+      });
       await tester.pump(const Duration(milliseconds: 500));
       expect(tester.takeException(), isNull);
       for (final label in ['TV Guide', 'Watch', 'My List', 'Search', 'Remote Guide', 'Appearance', 'Settings', 'All channels', 'Favorites']) {
         expect(find.widgetWithText(GuideNavButton, label), findsOneWidget);
       }
       expect(find.text('After the Rain'), findsWidgets);
-      final preview = tester.getRect(find.text('TEST PREVIEW'));
+      final preview = tester.getRect(find.byKey(const ValueKey('guide-preview')));
+      final filters = tester.getRect(find.widgetWithText(GuideNavButton, 'All channels'));
+      final watch = tester.getRect(find.widgetWithText(GuideNavButton, 'Watch live'));
+      final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
+      expect(filters.top - preview.bottom, greaterThanOrEqualTo(24));
+      expect(watch.height, lessThanOrEqualTo(28));
+      expect(watch.bottom, lessThan(preview.bottom));
+      expect(footer.left, closeTo(48, 1));
+      expect(find.text('Watch or details'), findsOneWidget);
+      expect(find.text('Top controls'), findsNothing);
       final firstTile = tester.getRect(find.byType(GuideCell).first);
-      expect(firstTile.top, greaterThan(preview.bottom));
+      expect(firstTile.top - filters.bottom, greaterThanOrEqualTo(32));
+      expect(firstTile.top, greaterThanOrEqualTo(420));
+      final rows = find.byType(GuideCell).evaluate().map((cell) {
+        final render = cell.renderObject! as RenderBox;
+        return render.localToGlobal(Offset.zero).dy.round();
+      }).toSet();
+      expect(rows.length, 5);
+      for (final cell in find.byType(GuideCell).evaluate()) {
+        final render = cell.renderObject! as RenderBox;
+        expect(render.localToGlobal(Offset(0, render.size.height)).dy,
+            lessThanOrEqualTo(footer.top - 10));
+      }
       final selected = tester.widgetList<GuideCell>(find.byType(GuideCell)).where((cell) => cell.focused);
       expect(selected.length, 1);
       await tester.runAsync(() async {

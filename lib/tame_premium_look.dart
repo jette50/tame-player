@@ -664,12 +664,14 @@ class GuideNavButton extends StatelessWidget {
   final String label;
   final IconData? icon;
   final bool focused, active, primary;
-  final double fontSize;
+  final double fontSize, height, horizontalPadding;
+  final bool outlined;
   final VoidCallback onTap;
   const GuideNavButton({
     super.key, required this.label, required this.onTap,
     this.icon, this.focused = false, this.active = false,
     this.primary = false, this.fontSize = 16,
+    this.height = 34, this.horizontalPadding = 12, this.outlined = false,
   });
 
   @override
@@ -681,13 +683,14 @@ class GuideNavButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque, onTap: onTap,
         child: Container(
-          height: 34,
+          height: height,
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
           decoration: BoxDecoration(
             color: white ? Colors.white : active ? const Color(0x25FFFFFF) : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
-            border: focused && primary ? Border.all(color: TameLook.end, width: 2) : null,
+            border: focused && primary ? Border.all(color: TameLook.end, width: 2)
+                : outlined && !white ? Border.all(color: const Color(0x29FFFFFF)) : null,
             boxShadow: focused ? const [BoxShadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 3))] : null,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
