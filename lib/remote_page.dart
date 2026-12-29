@@ -49,7 +49,7 @@ class RemotePage extends StatelessWidget {
     ('right', 'Right', false, 'Later shows', 'Last channel', 'Ahead 10 seconds'),
     ('right', 'Right', true, 'Settings and Search', '', ''),
     ('updown', 'Up and Down', false, 'Move through the channels', 'Next channel', 'Down: captions on or off'),
-    ('back', 'Back', false, 'To your channel, then Stay or Exit', 'Back to the guide', 'Stop and save your spot'),
+    ('back', 'Back', false, 'Top buttons, then Stay or Exit', 'Back to the guide', 'Stop and save your spot'),
     ('back', 'Back', true, 'Full screen', '', 'Come back to Tamé'),
   ];
 

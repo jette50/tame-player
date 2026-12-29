@@ -207,11 +207,13 @@ class XtreamClient {
     final j = await _get({'action': 'get_live_streams'}, seconds: 60);
     if (j is! List) return [];
     final out = <Channel>[];
+    final seen = <String>{};
     var i = 0;
     for (final s in j) {
       if (s is! Map) continue;
       final id = int.tryParse('${s['stream_id']}');
       if (id == null) continue;
+      if (!seen.add('$id ${s['category_id']}')) continue; // the very same channel twice in one playlist
       i++;
       final icon = s['stream_icon'];
       out.add(Channel(

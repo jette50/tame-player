@@ -2,7 +2,7 @@ name: Build Tame Player
 
 on:
   push:
-    branches: [main, preview/build-163-polish, preview/build-171-demo]
+    branches: [main, preview/build-163-polish, preview/build-171-demo, preview/build-179]
   workflow_dispatch:
 
 permissions:

@@ -28,19 +28,19 @@ import 'xtream.dart';
 
 enum Area { guide, menu, full, settings, dialog, input, side }
 
-const double kChW = 202;
+const double kChW = 244;
 const double _guideInset = 48;
-const double _heroTop = 84;
+const double _heroTop = 74;
 // Keep the filters fixed below the preview, then leave a separate clear gap
 // before the guide timeline. Header and footer sit on the same theme canvas.
-const double _guideFilterTop = 319;
-const double _guideHeroHeight = 371;
+const double _guideFilterTop = 312;
+const double _guideHeroHeight = 352;
 const double _timelineHeight = 28;
-const double _guideFooterHeight = 40;
-const double _previewWidth = 376;
+const double _guideFooterHeight = 48; // the button hints, with open space above them
+const double _previewWidth = 400;
 const double _previewHeight = _previewWidth * 9 / 16;
 const double _infoLeft = _guideInset;
-const double _clockWidth = 118;
+const double _clockWidth = 150;
 const double _setPanelW = 410; // settings, on the right
 const double _previewRight = _guideInset + _clockWidth + 22;
 
@@ -129,14 +129,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   // Use the existing single D-pad focus owner. -1 is the schedule; 0/1/2
   // are the main navigation, program actions, and channel filter row.
   int _chromeBand = -1, _chromeIndex = 0;
-  bool _upFromGrid = false;
   bool get _chromeFocused => area == Area.guide && _chromeBand >= 0;
   (String, int, int, int)? _spot; // where you were in the guide when Back took you to full screen
   String setPage = 'main';
   double sw = 1280, sh = 720; // stage size: always fills the window exactly
   bool get roomy => true;
   // roomy: taller rows and wider half hours (about 2 hours across instead of 2½)
-  double get rowH => const {'xl': 55.0, 'large': 46.0, 'medium': 42.0}[app.opt('guidesize', _defSize)] ?? 37.0;
+  // seven channels on Small, then six, five and four; they fill everything under the filters
+  double get rowH => const {'xl': 72.0, 'large': 58.0, 'medium': 48.0}[app.opt('guidesize', _defSize)] ?? 41.0;
   double get _guideWidth => sw - 2 * _guideInset; // equal TV-safe margins on both sides
   double get pxPerMin => roomy ? (_guideWidth - kChW) / 120 : 980 / 150;
   static final String _defSize = Platform.isAndroid ? 'large' : 'small';
@@ -313,6 +313,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     WidgetsBinding.instance.addPostFrameCallback((_) => _onApp());
     introDone.addListener(_bootOver);
     Future.delayed(const Duration(seconds: 5), () => _checkUpdate(manual: false));
+    _updTimer = Timer.periodic(const Duration(hours: 4), (_) {
+      if (_updProg == null) _checkUpdate(manual: false);
+    });
   }
 
   @override
@@ -337,6 +340,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _savedTimer?.cancel();
     _remTimer?.cancel();
     _againTimer?.cancel();
+    _updTimer?.cancel();
+    _updLater?.cancel();
     _inputCtl.dispose();
     _inputFocus.dispose();
     stripes.dispose();
@@ -925,40 +930,74 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _upd = u;
       _checked = manual || _checked;
     });
-    if (u != null) {
-      _toast(area == Area.settings ? '★ A new version is ready. Press OK to update' : '★ A new version of Tamé is ready. Open Settings, then About');
-    } else if (manual) {
-      _toast(kBuild == 0 ? 'This copy can\'t check for updates' : '★ You\'re up to date');
+    // in Settings the button itself says what it found
+    if (manual) {
+      if (kBuild == 0) _toast('This copy can\'t check for updates');
+    } else {
+      _offerUpdate();
     }
+  }
+
+  int _updOffered = 0; // asks once for each new version, until Tamé is opened again
+  Timer? _updTimer, _updLater;
+  bool _updHidden = false; // Back tucks the card away; the download goes on
+  bool _updAllow = false; // Android's own "may Tamé install" page is open
+  bool get _updCard => _updProg != null && !_updHidden;
+
+  /// One box: a new update is ready. Never over a movie, multiview, a panel or another question.
+  void _offerUpdate() {
+    final u = _upd;
+    if (!mounted || u == null || !canInstallUpdates || _updProg != null || _updOffered == u.build) return;
+    if (_away || _inMulti || _boot || list.isEmpty || _moving != null || _chromeFocused || (area != Area.guide && area != Area.full)) {
+      _updLater?.cancel();
+      _updLater = Timer(const Duration(seconds: 20), _offerUpdate);
+      return;
+    }
+    _updOffered = u.build;
+    _showDialog('A new update is ready', '', 'Later', 'Update now', _startUpdate);
   }
 
   // one button: checks first; once an update is found, the same button installs it
   Future<void> _updateButton() async {
     if (_updProg != null) return;
     if (_upd == null || !canInstallUpdates) return _checkUpdate(manual: true);
-    final fresh = await checkForUpdate(); // always install the newest build
-    if (!mounted) return;
-    if (fresh != null) setState(() => _upd = fresh);
     _startUpdate();
   }
 
-  void _startUpdate() {
-    final u = _upd;
-    if (u == null || _updProg != null) return;
-    setState(() => _updProg = 0);
-    installUpdate(u, (p) {
-      if (!mounted) return;
-      setState(() => _updProg = p);
-      if (p >= 1) _toast(Platform.isAndroid ? 'Say yes on the next screen to finish' : 'Installing. Tamé opens again in a few seconds');
-    }).then((r) {
-      if (!mounted || !Platform.isAndroid) return;
-      setState(() => _updProg = null);
-      if (r == 'permission') _toast('Turn on Tamé Player on this screen, come back, and press OK again');
-    }).catchError((Object e) {
-      if (!mounted) return;
-      setState(() => _updProg = null);
-      _toast('The update didn\'t finish. Try again later.');
+  /// The progress card is up from the press of OK until Android asks its own question.
+  Future<void> _startUpdate() async {
+    if (_upd == null || _updProg != null) return;
+    setState(() {
+      _updProg = 0;
+      _updHidden = false;
+      _updAllow = false;
+      toast = null;
     });
+    try {
+      final fresh = await checkForUpdate(); // always install the newest build
+      if (!mounted) return;
+      if (fresh != null) _upd = fresh;
+      final r = await installUpdate(_upd!, (p) {
+        if (mounted) setState(() => _updProg = p);
+      });
+      if (!mounted || !Platform.isAndroid) return;
+      _updAllow = r == 'permission'; // goes on by itself when you come back
+      setState(() => _updProg = null);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _updProg = null);
+      if (_away || _inMulti) return;
+      _showDialog('The update didn\'t finish', 'Check your internet and try again.', 'Later', 'Try again', _startUpdate, stay: area == Area.settings);
+    }
+  }
+
+  Future<void> _afterAllow() async {
+    _updAllow = false;
+    if (await TvBridge.canInstall()) {
+      if (mounted) _startUpdate();
+    } else if (mounted) {
+      _toast('To update, allow Tamé Player to install apps');
+    }
   }
 
   bool _away = false; // Movies, TV Shows or Apps is on top
@@ -1020,6 +1059,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
+      if (_updAllow) _afterAllow();
       TvBridge.backOn().then((v) {
         if (mounted) setState(() => _backOn = v);
       });
@@ -1665,7 +1705,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _SetItem.header('About'),
       _SetItem(
         _updProg != null
-            ? (_updProg! >= 1 ? 'Installing' : 'Downloading')
+            ? (_updProg! >= 1 ? 'Installing' : 'Downloading the update')
             : _upd == null
                 ? 'Check for updates'
                 : 'Update Tamé now',
@@ -2259,17 +2299,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
     final k = e.logicalKey;
-    if (k == LogicalKeyboardKey.arrowUp) {
-      // A tap at the visible edge opens the controls. A held Up keeps
-      // scrolling through earlier channels and never runs through the controls.
-      if (e is KeyRepeatEvent && _upFromGrid && area == Area.guide && _moving == null) {
-        if (row > 0) {
-          _chromeBand = -1;
-          _guideAct('scrollUp');
-        }
-        return KeyEventResult.handled;
+    if (_updCard) {
+      if (_isBackKey(k)) {
+        _backKeyAt = DateTime.now();
+        if (e is KeyUpEvent) setState(() => _updHidden = true);
       }
-      if (e is! KeyRepeatEvent) _upFromGrid = false;
+      return KeyEventResult.handled;
     }
     if (_chromeFocused) {
       if (_isOkKey(k) || k == LogicalKeyboardKey.space || _isBackKey(k)) {
@@ -2435,7 +2470,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
     String? a;
     if (k == LogicalKeyboardKey.arrowUp) {
-      _upFromGrid = e is KeyDownEvent && area == Area.guide && _moving == null;
+      // holding it stops at the first channel; a new press goes on to the buttons
+      if (e is KeyRepeatEvent && area == Area.guide && _moving == null && row == 0) return KeyEventResult.handled;
       a = 'up';
     } else if (k == LogicalKeyboardKey.arrowDown) {
       a = 'down';
@@ -2488,6 +2524,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _lastBack = now;
     }
 
+    if (_updCard) {
+      if (a == 'back') setState(() => _updHidden = true);
+      return;
+    }
     if (_chromeFocused) return _chromeAct(a);
 
     // Not loaded yet / couldn't load
@@ -2561,9 +2601,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       });
       return;
     }
-    if (_lost) return setState(_toPlaying);
-    // nothing left to back out of: asks right away, with Stay highlighted
-    _askExit();
+    // a playlist can have hundreds of channels: Back reaches the buttons above from any of them
+    _focusChrome(0);
   }
 
   /// Every way out asks first.
@@ -2577,7 +2616,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (!_past && cursor.isBefore(now)) cursor = now;
     switch (a) {
       case 'up':
-        if (row <= top || list.isEmpty) return _focusChrome(2);
+        if (row == 0 || list.isEmpty) return _chromeFromGuide();
         continue scrollUp;
       scrollUp:
       case 'scrollUp':
@@ -3615,7 +3654,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         child: Container(
           decoration: TP.background,
           child: LayoutBuilder(builder: (context, c) {
-            guideScale = const {'medium': 1.08, 'large': 1.18, 'xl': 1.3}[app.opt('guidesize', _defSize)] ?? .96;
+            guideScale = const {'medium': 1.2, 'large': 1.34, 'xl': 1.6}[app.opt('guidesize', _defSize)] ?? 1.05;
             final w = c.maxWidth, h = c.maxHeight;
             if (w > 0 && h > 0) {
               final aspect = w / h;
@@ -3663,6 +3702,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (area == Area.side) _shelfPanel(),
           if (list.isEmpty && (app.loading || app.error != null || _boot)) _loadingPanel(),
           _toastWidget(),
+          if (_updCard) Positioned.fill(child: UpdateCard(_updProg!, surface: _sideGrad)),
         ]),
       ),
     );
@@ -3680,8 +3720,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// The colors of the shows: what's on now, and what comes later.
   (LinearGradient, LinearGradient) get _tones => (_guideLook.lit!, _guideLook.later!);
 
-  /// As light as a see-through line, but one solid color from top to bottom.
-  Color get _lineColor => _guideLook.edge.withValues(alpha: .55);
+  /// Burnt orange on every color theme, and solid, so the pieces in each row read as one line.
+  Color get _lineColor => kNowLine;
 
   /// A solid color from the chosen theme, lightened a little (0 = the theme's own base color).
   Color _shade(double white) => Color.alphaBlend(Colors.white.withValues(alpha: white), _guideLook.base);
@@ -3794,15 +3834,45 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     ];
   }
 
-  void _focusChrome(int band) {
+  void _focusChrome(int band, [int index = 0]) {
     _rightWait?.cancel();
     _rightTaps = 0;
     _rightIn = false;
-    if (band == 1 && _chromeItems(1).isEmpty) band = 0;
+    if (band == 1 && _chromeItems(1).isEmpty) band = 2;
     setState(() {
       _chromeBand = band;
-      _chromeIndex = 0;
+      _chromeIndex = clampI(index, 0, _chromeItems(band).length - 1);
     });
+  }
+
+  /// Where each button is on the screen, so Up and Down go to the one straight above or below.
+  final Map<(int, int), GlobalKey> _chromeKeys = {};
+
+  double? _chromeX(int band, int i) {
+    final box = _chromeKeys[(band, i)]?.currentContext?.findRenderObject();
+    return box is RenderBox && box.hasSize ? box.localToGlobal(box.size.center(Offset.zero)).dx : null;
+  }
+
+  /// The button closest to [x], out of these rows.
+  void _chromeNear(double? x, List<int> bands) {
+    var to = (bands.first, 0);
+    var best = double.infinity;
+    for (final b in bands) {
+      for (var i = 0; i < _chromeItems(b).length; i++) {
+        final at = _chromeX(b, i);
+        if (at == null || x == null || (at - x).abs() >= best) continue;
+        best = (at - x).abs();
+        to = (b, i);
+      }
+    }
+    // on the left side the main button comes first
+    _focusChrome(to.$1, to.$1 == 1 ? 0 : to.$2);
+  }
+
+  /// Up from the first channel: Watch live from the left half of the guide, the playlist buttons from the right half.
+  void _chromeFromGuide() {
+    final from = cursor.isAfter(win) ? cursor.difference(win).inMinutes : 0;
+    _focusChrome(from >= winMin / 2 ? 2 : 1);
   }
 
   void _runChrome(VoidCallback action) {
@@ -3811,26 +3881,42 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     action();
   }
 
+  /// Every press goes the way it points. Three levels: the top menu; Watch live and Details on the left with the
+  /// playlist buttons on the right; and the guide.
   void _chromeAct(String a) {
     final items = _chromeItems(_chromeBand);
+    final wasLost = _lost;
+    final x = _chromeX(_chromeBand, _chromeIndex);
     switch (a) {
       case 'up':
-        if (_chromeBand > 0) _focusChrome(_chromeBand - 1);
+        if (_chromeBand > 0) _chromeNear(x, const [0]);
       case 'down':
-        var next = _chromeBand + 1;
-        if (next == 1 && _chromeItems(1).isEmpty) next++;
-        if (next > 2) {
-          setState(() => _chromeBand = -1);
+        if (_chromeBand == 0) {
+          _chromeNear(x, const [1, 2]);
         } else {
-          _focusChrome(next);
+          setState(() => _chromeBand = -1);
         }
       case 'left':
+        if (_chromeIndex > 0) {
+          setState(() => _chromeIndex--);
+        } else if (_chromeBand == 2 && _chromeItems(1).isNotEmpty) {
+          _focusChrome(1, _chromeItems(1).length - 1);
+        }
       case 'right':
-        if (items.isNotEmpty) setState(() => _chromeIndex = clampI(_chromeIndex + (a == 'left' ? -1 : 1), 0, items.length - 1));
+        if (_chromeIndex < items.length - 1) {
+          setState(() => _chromeIndex++);
+        } else if (_chromeBand == 1) {
+          _focusChrome(2);
+        }
       case 'ok':
         if (items.isNotEmpty) _runChrome(items[clampI(_chromeIndex, 0, items.length - 1)].$3);
       case 'back':
-        setState(() => _chromeBand = -1);
+        setState(() {
+          _chromeBand = -1;
+          if (_lost) _toPlaying();
+        });
+        // already on the channel you're watching: nothing left to back out of, so it asks
+        if (!wasLost) _askExit();
     }
   }
 
@@ -3845,8 +3931,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           final active = (band == 0 && i == 0) ||
               (band == 2 && ((i == 0 && _catId == '__all') || (i == 1 && _catId == '__fav')));
           return GuideNavButton(
+            key: _chromeKeys.putIfAbsent((band, i), GlobalKey.new),
             label: label, icon: band == 0 || band == 2 ? null : icon, focused: focused, active: active,
-            primary: band == 1 && i == 0,
+            primary: band == 1 && i == 0 && !_chromeFocused, // while you move through the buttons only one is ever white
             fontSize: band == 0 ? 14 : 13,
             height: band == 0 ? 32 : 27,
             horizontalPadding: band == 0 ? 11 : 9,
@@ -3905,7 +3992,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       right: _previewRight + _previewWidth + 26 + _pvShift,
       height: _previewHeight,
       child: LayoutBuilder(builder: (context, box) {
-        var size = 42.0;
+        var size = 38.0;
         for (; size > 23; size -= 2) {
           final t = TextPainter(
             text: TextSpan(text: title, style: _guideText(size, weight: FontWeight.w700)),
@@ -3923,7 +4010,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             style: _guideText(14, weight: FontWeight.w600, color: _guideLook.time)),
           const SizedBox(height: 3),
           Text(title, key: const ValueKey('guide-program-title'), maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: _guideText(size, weight: FontWeight.w700).copyWith(height: 1.06, letterSpacing: -1.7)),
+            style: _guideText(size, weight: FontWeight.w700).copyWith(height: 1.06, letterSpacing: -1.1)),
           const SizedBox(height: 5),
           if (!noInfo) Row(children: [
             Flexible(child: Text(fmtRange(p.start, p.end), maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -3962,13 +4049,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       top: _heroTop,
       width: _clockWidth,
       child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        FittedBox(fit: BoxFit.scaleDown, child: Text(fmt(n), key: const ValueKey('guide-clock-time'), maxLines: 1, style: _guideText(26, weight: FontWeight.w600, color: Colors.white))),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(fmt(n), key: const ValueKey('guide-clock-time'), maxLines: 1, style: _guideText(28, weight: FontWeight.w600, color: Colors.white))),
         const SizedBox(height: 5),
         Builder(builder: (context) {
           final v = cursor.isAfter(n) ? cursor : n;
           final other = v.year != n.year || v.month != n.month || v.day != n.day;
           final label = '${days[v.weekday - 1]}, ${months[v.month - 1]} ${v.day}';
-          return FittedBox(fit: BoxFit.scaleDown, child: Text(label, key: const ValueKey('guide-clock-date'), maxLines: 1, style: _guideText(16, color: other ? TameText.primary : TameText.secondary)));
+          return FittedBox(fit: BoxFit.scaleDown, child: Text(label, key: const ValueKey('guide-clock-date'), maxLines: 1, style: _guideText(17, color: other ? TameText.primary : TameText.secondary)));
         }),
       ]),
     );
@@ -4034,8 +4121,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final rowW = <Widget>[];
     final nRows = rows;
     Widget? focusedRow;
+    // each row is known by its place in the list: a provider can send the same channel twice, and two rows
+    // with one name left old rows behind on the screen
     for (var i = top; i < list.length && i < top + nRows; i++) {
-      final w = Positioned(key: ValueKey(list[i].id), left: 0, top: (i - top) * rowH, width: _guideWidth, height: rowH, child: _row(i, now, we));
+      final w = Positioned(key: ValueKey(i), left: 0, top: (i - top) * rowH, width: _guideWidth, height: rowH, child: _row(i, now, we));
       if (i == row) {
         focusedRow = w;
       } else {
@@ -4151,10 +4240,15 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           // the dot on top of the time line; the line itself runs under the words of every show
           if (showNow && list.isNotEmpty)
             Positioned(
-              left: nowX,
+              left: nowX - 4,
               top: _timelineHeight - 9,
-              child: IgnorePointer(
-                child: SizedBox(width: 2, height: 9, child: ColoredBox(color: _guideLook.edge)),
+              child: const IgnorePointer(
+                child: SizedBox(
+                  key: ValueKey('guide-now-dot'),
+                  width: 10,
+                  height: 10,
+                  child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: kNowLine)),
+                ),
               ),
             ),
           if (list.isEmpty && !app.loading && app.error == null)
@@ -4608,12 +4702,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final items = _moving != null
         ? [hint('↑ ↓', 'Move channel'), hint('OK', 'Done'), hint('Back', 'Cancel')]
         : _chromeFocused
-            ? [hint('↑ ↓', 'Sections'), hint('← →', 'Buttons'), hint('OK', 'Select'), hint('Back', 'Return to guide')]
-            : [hint('↑ ↓', 'Channels'), hint('← →', 'Shows'),
-               hint('OK', 'Watch or details'),
-               if (row == top) hint('↑', 'Controls'),
-               if (row == top && top > 0) hint('Hold ↑', 'Earlier channels'),
-               hint('Back', later ? 'Back to now' : 'Return')];
+        ? [hint('← →', 'Left and right'), hint('↑ ↓', 'Up and down'), hint('OK', 'Open'), hint('Back', _lost ? 'Your channel' : 'Exit')]
+        : [hint('↑ ↓', 'Channels'), hint('← →', 'Shows'),
+           hint('OK', 'Watch or details'), hint('Back', later ? 'Back to now' : 'Top buttons')];
     return Positioned(
       left: _guideInset, right: _guideInset, bottom: 8, height: 28,
       child: AnimatedOpacity(

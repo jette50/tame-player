@@ -768,8 +768,6 @@ class GuideCell extends StatelessWidget {
                   child: ColoredBox(color: Color(0x20FFFFFF))),
                 const Positioned(left: 0, right: 0, bottom: 0, height: 1,
                   child: ColoredBox(color: Color(0x52000000))),
-                if (x != null && x >= 0 && x < box.maxWidth)
-                  Positioned(left: x, top: 0, bottom: 0, width: 1, child: ColoredBox(color: line)),
               ],
               if (outlined && !focused)
                 DecoratedBox(decoration: BoxDecoration(
@@ -778,6 +776,9 @@ class GuideCell extends StatelessWidget {
                 )),
               if (focused)
                 Positioned(left: 0, top: 0, bottom: 0, width: edgeWidth, child: ColoredBox(color: edge)),
+              // the same 2 px as the line behind the row, moved back by this tile's own margin so they meet
+              if (x != null && x >= 0 && x < box.maxWidth)
+                Positioned(left: x - 1 - (first ? 1 : inset), top: 0, bottom: 0, width: 2, child: ColoredBox(color: line)),
               Padding(
                 padding: EdgeInsets.only(left: textPad + (focused ? edgeWidth : 0), right: rightPad),
                 child: Column(
@@ -807,8 +808,8 @@ class GuideCell extends StatelessWidget {
   }
 }
 
-/// The time line: one even, see-through strip from the dot all the way down.
-const kNowLine = Color(0x5CFF9A5C);
+/// The time line: one even strip from the dot all the way down.
+const kNowLine = Color(0xFFE07A3C); // burnt orange, solid
 
 /// Behind words over a show: dark at the bottom, clear at the top, and light enough to see the picture through it.
 const kSeeThrough = LinearGradient(
