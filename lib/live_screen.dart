@@ -31,9 +31,12 @@ enum Area { guide, menu, full, settings, dialog, input, side }
 const double kChW = 202;
 const double _guideInset = 48;
 const double _heroTop = 84;
-const double _guideHeroHeight = 392;
+// Keep the filters fixed below the preview, then leave a separate clear gap
+// before the guide timeline. Header and footer sit on the same theme canvas.
+const double _guideFilterTop = 357;
+const double _guideHeroHeight = 410;
 const double _timelineHeight = 28;
-const double _guideFooterHeight = 60; // the button hints, with open space above them
+const double _guideFooterHeight = 55; // the button hints, with open space above them
 const double _previewWidth = 440;
 const double _previewHeight = _previewWidth * 9 / 16;
 const double _infoLeft = _guideInset;
@@ -133,7 +136,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   bool get roomy => true;
   // roomy: taller rows and wider half hours (about 2 hours across instead of 2½)
   // seven channels on Small, then six, five and four
-  double get rowH => const {'xl': 59.0, 'large': 46.0, 'medium': 40.0}[app.opt('guidesize', _defSize)] ?? 34.0;
+  double get rowH => const {'xl': 55.0, 'large': 44.0, 'medium': 40.0}[app.opt('guidesize', _defSize)] ?? 35.0;
   double get _guideWidth => sw - 2 * _guideInset; // equal TV-safe margins on both sides
   double get pxPerMin => roomy ? (_guideWidth - kChW) / 120 : 980 / 150;
   static final String _defSize = Platform.isAndroid ? 'large' : 'small';
@@ -3842,12 +3845,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   Widget _navigation() => Positioned(
     left: 0, right: 0, top: 0, height: 62,
-    child: Container(
+    child: Padding(
+      key: const ValueKey('guide-transparent-header'),
       padding: const EdgeInsets.symmetric(horizontal: _guideInset),
-      decoration: const BoxDecoration(
-        color: Color(0x42060814),
-        border: Border(bottom: BorderSide(color: Color(0x15FFFFFF))),
-      ),
       child: Row(children: [
         const Image(image: AssetImage('assets/logo.png'), width: 29, height: 32),
         const SizedBox(width: 9),
@@ -3865,7 +3865,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final cats = allCats;
     final name = tidyGroup(cats[clampI(catIdx, 0, cats.length - 1)].name);
     return Positioned(
-      left: _guideInset, right: _guideInset, top: _guideHeroHeight - 35, height: 28,
+      left: _guideInset, right: _guideInset, top: _guideFilterTop, height: 28,
       child: Row(children: [
         Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
           style: _guideText(17, weight: FontWeight.w600))),
@@ -3886,9 +3886,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final next = !noInfo && !identical(nx, p) && !nx.placeholder;
     final title = noInfo ? app.nameOf(ch) : splitTag(p.title).$1;
     return Positioned(
-      left: _infoLeft, top: _heroTop + 34,
+      left: _infoLeft, top: _heroTop,
       right: _previewRight + _previewWidth + 26 + _pvShift,
-      height: _previewHeight - 22,
+      height: _previewHeight,
       child: LayoutBuilder(builder: (context, box) {
         var size = 48.0;
         for (; size > 23; size -= 2) {
@@ -3903,6 +3903,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         }
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${onNow ? 'ON NOW' : p.start.isAfter(now) ? 'UPCOMING' : 'ENDED'}   ·   ${ch.num}  ${app.nameOf(ch)}',
+            key: const ValueKey('guide-program-status'),
             maxLines: 1, overflow: TextOverflow.ellipsis,
             style: _guideText(14, weight: FontWeight.w600, color: _guideLook.time)),
           const SizedBox(height: 3),
@@ -3943,11 +3944,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final n = DateTime.now();
     return Positioned(
       right: _guideInset,
-      top: _heroTop + 8,
+      top: _heroTop,
       width: _clockWidth,
       child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        const Image(image: AssetImage('assets/logo.png'), width: 44, height: 48),
-        const SizedBox(height: 9),
         FittedBox(fit: BoxFit.scaleDown, child: Text(fmt(n), maxLines: 1, style: _guideText(20, weight: FontWeight.w600, color: Colors.white))),
         const SizedBox(height: 5),
         Builder(builder: (context) {
@@ -4096,13 +4095,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             ]),
           ),
           // rows
-          // A quiet rail and layered program cells share the same underlying surface.
-          if (list.isNotEmpty)
-            Positioned(
-              left: 0, top: _timelineHeight, width: kChW,
-              height: rowH * math.min(nRows, math.max(0, list.length - top)),
-              child: IgnorePointer(child: ColoredBox(color: const Color(0x10000000))),
-            ),
+          // Channel and program tiles float directly on the same uninterrupted
+          // theme canvas; no tinted rail or solid strip behind them.
           Positioned(
             left: 0,
             top: _timelineHeight,
@@ -4577,7 +4571,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0x12FFFFFF),
           border: Border.all(color: const Color(0x28FFFFFF)),
           borderRadius: BorderRadius.circular(5),
         ),
@@ -4599,7 +4592,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         : [hint('↑ ↓', 'Channels'), hint('← →', 'Shows'),
            hint('OK', 'Watch or details'), hint('Back', later ? 'Back to now' : 'Return')];
     return Positioned(
-      left: _guideInset, right: _guideInset, bottom: 27, height: 28,
+      left: _guideInset, right: _guideInset, bottom: 18, height: 28,
       child: AnimatedOpacity(
         opacity: toast != null || _barMode ? 0 : 1,
         duration: const Duration(milliseconds: 160),

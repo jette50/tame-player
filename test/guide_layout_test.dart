@@ -111,6 +111,13 @@ void main() {
       }
       expect(find.text('After the Rain'), findsWidgets);
       final preview = tester.getRect(find.byKey(const ValueKey('guide-preview')));
+      final header = find.byKey(const ValueKey('guide-transparent-header'));
+      expect(tester.widget(header), isA<Padding>());
+      final status = tester.getRect(find.byKey(const ValueKey('guide-program-status')));
+      expect(status.top, closeTo(preview.top, 1));
+      expect(find.byWidgetPredicate((w) => w is Image &&
+          w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png'),
+          findsOneWidget);
       final filters = tester.getRect(find.widgetWithText(GuideNavButton, 'All channels'));
       final watch = tester.getRect(find.widgetWithText(GuideNavButton, 'Watch live'));
       final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
@@ -121,8 +128,8 @@ void main() {
       expect(find.text('Watch or details'), findsOneWidget);
       expect(find.text('Top controls'), findsNothing);
       final firstTile = tester.getRect(find.byType(GuideCell).first);
-      expect(firstTile.top - filters.bottom, greaterThanOrEqualTo(32));
-      expect(firstTile.top, greaterThanOrEqualTo(420));
+      expect(firstTile.top - filters.bottom, greaterThanOrEqualTo(52));
+      expect(firstTile.top, greaterThanOrEqualTo(438));
       final rows = find.byType(GuideCell).evaluate().map((cell) {
         final render = cell.renderObject! as RenderBox;
         return render.localToGlobal(Offset.zero).dy.round();
