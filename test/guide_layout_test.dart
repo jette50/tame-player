@@ -115,9 +115,16 @@ void main() {
       expect(tester.widget(header), isA<Padding>());
       final status = tester.getRect(find.byKey(const ValueKey('guide-program-status')));
       expect(status.top, closeTo(preview.top, 1));
-      expect(find.byWidgetPredicate((w) => w is Image &&
-          w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png'),
-          findsOneWidget);
+      final logos = find.byWidgetPredicate((w) => w is Image &&
+          w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png');
+      expect(find.descendant(of: header, matching: logos), findsOneWidget);
+      // The hidden menu has its own brand. Only test the visible clock zone.
+      final clockLogos = logos.evaluate().where((element) {
+        final render = element.renderObject! as RenderBox;
+        final topLeft = render.localToGlobal(Offset.zero);
+        return topLeft.dx >= 1100 && topLeft.dx < 1280 && topLeft.dy >= 62 && topLeft.dy < 330;
+      });
+      expect(clockLogos, isEmpty);
       final filters = tester.getRect(find.widgetWithText(GuideNavButton, 'All channels'));
       final watch = tester.getRect(find.widgetWithText(GuideNavButton, 'Watch live'));
       final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
