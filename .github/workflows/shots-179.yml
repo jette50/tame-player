@@ -1,0 +1,23 @@
+name: Guide pictures for build 179
+on:
+  push:
+    branches: [guide-shots-179]
+    paths: ['.github/workflows/shots-179.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 52594387755 --name TamePlayer-Guide-Screenshots --dir shots
+          git config user.name jette50
+          git config user.email jettejette50@gmail.com
+          git add shots
+          git commit -m "Guide pictures from build 179"
+          git push
