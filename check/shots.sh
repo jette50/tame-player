@@ -19,7 +19,7 @@ LD_PRELOAD=/tmp/nopw.so $APP > /tmp/shots/app-$S.log 2>&1 &
 sleep 14; place 3
 wheel(){ xdotool key --repeat $2 --delay 70 $1; sleep .8; }
 shot 01-guide
-menu; n 8 Up; shot 95-menu; k Return; for i in $(seq -w 0 17); do shot 96-long-$i .5; k Down; done; montage /tmp/shots/96-long-*.png -resize 640x -tile 3x -geometry +3+3 /tmp/shots/97-long.png; [ -f check/QUICK ] && { pkill tame_player; exit 0; }
+menu; n 8 Up; shot 95-menu; k Return; for i in $(seq -w 0 17); do shot 96-long-$i .5; k Down; done; menu; n 20 Up; k Escape; montage /tmp/shots/96-long-*.png -resize 640x -tile 3x -geometry +3+3 /tmp/shots/97-long.png; [ -f check/QUICK ] && { pkill tame_player; exit 0; }
 hold Right; shot 02-hold-right; k BackSpace
 wheel Right 12; shot 03-wheel-right; k BackSpace
 k Right Right Right; shot 04-taps-right
