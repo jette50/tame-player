@@ -33,8 +33,8 @@ const double _guideInset = 48;
 const double _heroTop = 84;
 // Keep the filters fixed below the preview, then leave a separate clear gap
 // before the guide timeline. Header and footer sit on the same theme canvas.
-const double _guideFilterTop = 321;
-const double _guideHeroHeight = 373;
+const double _guideFilterTop = 319;
+const double _guideHeroHeight = 371;
 const double _timelineHeight = 28;
 const double _guideFooterHeight = 40;
 const double _previewWidth = 376;
@@ -2087,7 +2087,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           return;
         }
         area = Area.guide;
+        final fromShow = setPage == 'show';
         setPage = 'main';
+        if (fromShow) return; // the details panel leaves the guide position intact
         // groups may have been hidden: stay on the same group if it still exists
         final keepRow = row;
         final i = allCats.indexWhere((c) => c.id == _catId);
