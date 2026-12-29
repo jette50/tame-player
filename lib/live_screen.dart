@@ -4341,6 +4341,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     return SizedBox(
       width: 660,
       child: LitBox(
+        surface: _sideGrad,
         radius: 26,
         padding: const EdgeInsets.fromLTRB(34, 28, 34, 34),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -4389,48 +4390,42 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           child: SizedBox(
             width: full ? 1280 : 620,
             height: full ? 720 : 348.75,
-            // clear of the channel information along the bottom
-            child: AnimatedPadding(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              padding: EdgeInsets.only(bottom: !full ? 0 : osd ? 190 : 40),
-              child: gone && full ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: _noSignal(ch, name, place))) : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Container(
-                  width: 236 * k,
-                  height: 150 * k,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(26 * k),
-                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF474A52), Color(0xFF292B30)]),
-                    border: Border.all(color: const Color(0x2EFFFFFF)),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x99000000), blurRadius: 50, offset: Offset(0, 22)),
-                      BoxShadow(color: Color(0x14FFFFFF), blurRadius: 80),
-                    ],
-                  ),
-                  child: ChannelBadge(ch: ch, w: 168 * k, h: 106 * k, fontSize: 46 * k),
-                ),
-                SizedBox(height: 28 * k),
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(full ? 40 : 30, w: FontWeight.w700, c: Colors.white)),
-                if (place.isNotEmpty) Padding(padding: EdgeInsets.only(top: 4 * k), child: Text(place, style: ts(full ? 21 : 18, c: TameText.secondary))),
-                SizedBox(height: 26 * k),
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (!gone) ...[
-                    SizedBox.square(
-                      dimension: full ? 24 : 21,
-                      child: const CircularProgressIndicator(strokeWidth: 3, color: Color(0xFFFF8A45), backgroundColor: Color(0x33FFFFFF)),
-                    ),
-                    const SizedBox(width: 14),
+            child: gone && full ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: _noSignal(ch, name, place))) : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                width: 236 * k,
+                height: 150 * k,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26 * k),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF474A52), Color(0xFF292B30)]),
+                  border: Border.all(color: const Color(0x2EFFFFFF)),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x99000000), blurRadius: 50, offset: Offset(0, 22)),
+                    BoxShadow(color: Color(0x14FFFFFF), blurRadius: 80),
                   ],
-                  Text(gone ? 'This channel is off right now' : _retries < 3 ? 'Getting it back' : 'Still trying', style: ts(full ? 23 : 21, w: FontWeight.w500, c: Colors.white)),
-                ]),
-                if (gone || _retries >= 3)
-                  Padding(
-                    padding: EdgeInsets.only(top: 8 * k),
-                    child: Text(gone ? 'It\'s your provider, not your TV. It comes back here by itself.' : 'Your provider is slow to answer', style: ts(full ? 19 : 16, c: TameText.secondary)),
+                ),
+                child: ChannelBadge(ch: ch, w: 168 * k, h: 106 * k, fontSize: 46 * k),
+              ),
+              SizedBox(height: 28 * k),
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(full ? 40 : 30, w: FontWeight.w700, c: Colors.white)),
+              if (place.isNotEmpty) Padding(padding: EdgeInsets.only(top: 4 * k), child: Text(place, style: ts(full ? 21 : 18, c: TameText.secondary))),
+              SizedBox(height: 26 * k),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                if (!gone) ...[
+                  SizedBox.square(
+                    dimension: full ? 24 : 21,
+                    child: const CircularProgressIndicator(strokeWidth: 3, color: Color(0xFFFF8A45), backgroundColor: Color(0x33FFFFFF)),
                   ),
+                  const SizedBox(width: 14),
+                ],
+                Text(gone ? 'This channel is off right now' : _retries < 3 ? 'Getting it back' : 'Still trying', style: ts(full ? 23 : 21, w: FontWeight.w500, c: Colors.white)),
               ]),
-            ),
+              if (gone || _retries >= 3)
+                Padding(
+                  padding: EdgeInsets.only(top: 8 * k),
+                  child: Text(gone ? 'It\'s your provider, not your TV. It comes back here by itself.' : 'Your provider is slow to answer', style: ts(full ? 19 : 16, c: TameText.secondary)),
+                ),
+            ]),
           ),
         ),
       ),
@@ -4441,7 +4436,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final full = _isFull;
     final ch = playing;
     // no "Tuning in" screen: while a channel connects the screen just stays dark; the card only shows a problem
-    final showStripes = ch != null && playError != null;
+    final showSignalNotice = ch != null && playError != null;
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
@@ -4489,7 +4484,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   child: Text('Press OK on a show to start watching',
                       textAlign: TextAlign.center, style: ts(18, c: const Color(0xFF8DA0B5))),
                 ),
-              if (showStripes) _tuneCard(ch, full),
+              if (showSignalNotice) _tuneCard(ch, full),
               if (paused)
                 Center(
                   child: Container(
@@ -4500,7 +4495,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                     child: Icon(Icons.pause_rounded, size: full ? 76 : 44, color: Colors.white),
                   ),
                 ),
-              if (full && osd) _osd(),
+              if (full && osd && !showSignalNotice) _osd(),
             ]),
           ),
         ),
