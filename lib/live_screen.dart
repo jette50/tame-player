@@ -39,7 +39,7 @@ const double _timelineHeight = 28;
 const double _guideFooterHeight = 48; // the button hints, with open space above them
 const double _previewWidth = 400;
 const double _previewHeight = _previewWidth * 9 / 16;
-const double _infoLeft = _guideInset + _previewWidth + 30;
+const double _infoLeft = _guideInset + _previewWidth + 42;
 const double _clockWidth = 150;
 const double _setPanelW = 410; // settings, on the right
 const double _previewRight = _guideInset + _clockWidth + 22;
@@ -3785,31 +3785,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _keepCat();
   }
 
-  void _watchSelected() {
-    final ch = cur ?? playing;
-    if (ch == null) return;
-    final p = app.progAt(ch, cursor);
-    if (!p.placeholder && p.start.isAfter(DateTime.now())) {
-      _openShow(ch, p);
-      return;
-    }
-    // Use the existing tune routine (including PIN and reconnect behavior).
-    if (ch.id != playingId) _tune(ch);
-    if (ch.id == playingId && area == Area.guide) _goFull(keep: true);
-  }
-
   List<(String, IconData?, VoidCallback)> _chromeItems(int band) {
     final ch = cur ?? playing;
     final p = ch == null ? null : app.progAt(ch, cursor);
     if (band == 0) return [('Menu', Icons.menu_rounded, _openGuideMenu)];
     if (band == 1) return [
-      if (ch != null && p != null) (
-        p.start.isAfter(DateTime.now()) && !p.placeholder ? 'Program details' : 'Watch live',
-        p.start.isAfter(DateTime.now()) && !p.placeholder ? Icons.info_outline_rounded : Icons.play_arrow_rounded,
-        _watchSelected,
-      ),
       if (ch != null && p != null && !p.placeholder)
-        ('Details', null, () => _openShow(ch, p)),
+        ('Program details', Icons.info_outline_rounded, () => _openShow(ch, p)),
     ];
     return [];
   }
@@ -3853,7 +3835,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     return Positioned.fill(key: const ValueKey('guide-menu-overlay'), child: Stack(children: [
       Positioned.fill(child: GestureDetector(onTap: _closeGuideMenu,
         child: const ColoredBox(color: Color(0x66000000)))),
-      Positioned(right: _guideInset, top: 110, width: 310,
+      Positioned(right: _guideInset, top: 110, width: 340,
         child: DecoratedBox(
           decoration: BoxDecoration(gradient: _sideGrad, borderRadius: BorderRadius.circular(12),
             boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24)]),
@@ -3864,6 +3846,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => _selectGuideMenu(i),
                   child: Container(height: 47, padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(color: i == _guideMenuIndex ? Colors.white : Colors.transparent,
+                      gradient: i == _guideMenuIndex ? const LinearGradient(colors: [Color(0xFFC8551B), Color(0xFFC8551B), Colors.white, Colors.white], stops: [0, .014, .014, 1]) : null,
                       borderRadius: BorderRadius.circular(5)),
                     child: Row(children: [
                       Icon(items[i].$2, size: 20, color: i == _guideMenuIndex ? Colors.black : Colors.white),
@@ -3959,11 +3942,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           return GuideNavButton(
             key: _chromeKeys.putIfAbsent((band, i), GlobalKey.new),
             label: label, icon: band == 0 ? icon : null, focused: focused, active: active,
-            primary: band == 1 && i == 0 && !_chromeFocused, // while you move through the buttons only one is ever white
-            fontSize: band == 0 ? 14 : 13,
-            height: band == 0 ? 32 : 27,
+            primary: false, // while you move through the buttons only one is ever white
+            fontSize: band == 0 ? 17 : 16,
+            height: band == 0 ? 38 : 33,
             horizontalPadding: band == 0 ? 11 : 9,
-            outlined: false,
+            outlined: true,
             onTap: () => _runChrome(action),
           );
         }),
@@ -3978,7 +3961,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       left: _guideInset, right: _guideInset, top: _guideFilterTop, height: 28,
       child: Row(children: [
         Expanded(child: Text(name, key: const ValueKey('guide-group-name'), maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: _guideText(20, weight: FontWeight.w600))),
+          style: _guideText(23, weight: FontWeight.w700))),
         if (_catId == '__fav') const Icon(Icons.bookmark_rounded, size: 20, color: Colors.white),
       ]),
     );
@@ -4044,11 +4027,15 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             const SizedBox(height: 6),
           ],
           if (next)
-            Text('Up next   ${fmt(nx.start)}   ${splitTag(nx.title).$1}', maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: _guideText(15, weight: FontWeight.w600, color: Colors.white)),
+            Row(children: [
+               Text('UP NEXT', style: _guideText(14, weight: FontWeight.w700, color: const Color(0xFFE7BA89))),
+               const SizedBox(width: 9),
+               Expanded(child: Text('${fmt(nx.start)}   ${splitTag(nx.title).$1}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                 style: _guideText(15, weight: FontWeight.w500, color: TameText.soft))),
+             ]),
           const SizedBox(height: 10),
           if (_chromeItems(1).isNotEmpty)
-            SizedBox(height: 27, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _chromeButtons(1))),
+            SizedBox(height: 33, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _chromeButtons(1))),
         ]);
       }),
     );
@@ -4183,7 +4170,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                       child: Row(children: [
                         Flexible(
                           child: Text('Channel',
-                              maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(13 * guideScale, color: TameText.secondary, weight: FontWeight.w500)),
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(15 * guideScale, color: TameText.secondary, weight: FontWeight.w600)),
                         ),
                       ]),
                     ),
@@ -4691,9 +4678,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Widget _hints() {
     final later = cursor.isAfter(DateTime.now().add(const Duration(minutes: 1)));
     Widget hint(String key, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
-      Text(key, style: _guideText(16, weight: FontWeight.w700, color: Colors.white)),
+      Text(key, style: _guideText(19, weight: FontWeight.w700, color: Colors.white)),
       const SizedBox(width: 6),
-      Text(label, style: _guideText(15, color: TameText.secondary)),
+      Text(label, style: _guideText(17, color: const Color(0xFFD8D5D1))),
     ]);
     final items = _moving != null
         ? [hint('↑ ↓', 'Move channel'), hint('OK', 'Done'), hint('Back', 'Cancel')]

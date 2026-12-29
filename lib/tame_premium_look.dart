@@ -161,8 +161,8 @@ class TameLook {
     final g = background as LinearGradient;
     Color corrected(Color color) {
       final h = HSLColor.fromColor(color);
-      return h.withLightness((h.lightness * k * (tv ? .90 : 1.0)).clamp(0.0, 1.0))
-          .withSaturation((h.saturation * (tv ? 1.06 : 1.0)).clamp(0.0, 1.0)).toColor();
+      return h.withLightness((h.lightness * k * (tv ? (name == cocoa.name ? .70 : .90) : 1.0)).clamp(0.0, 1.0))
+          .withSaturation((h.saturation * (tv ? (name == cocoa.name ? 1.18 : 1.06) : 1.0)).clamp(0.0, 1.0)).toColor();
     }
     final top = corrected(g.colors.first);
     final core = corrected(base);
@@ -176,8 +176,8 @@ class TameLook {
       edge: const Color(0xFFC8551B), dot: dot, tag: tag, watching: watching,
       bar: bar, time: const Color(0xFFE3E8F0), about: const Color(0xFFD1D9E4),
       selected: selected, selectedSub: selectedSub,
-      lit: down([mix(top, .13), mix(core, .16), mix(core, .07)]),
-      later: down([mix(core, .10), mix(core, .065), mix(bottom, .07)]),
+      lit: down([mix(top, .10), mix(core, .12), mix(core, .06)]),
+      later: down([mix(core, .065), mix(core, .04), mix(bottom, .05)]),
       panel: down([mix(top, .075), mix(core, .12), mix(bottom, .10)]),
       strip: down([mix(top, .18), mix(core, .10)]));
   }

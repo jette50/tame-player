@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tame_player/live_screen.dart';
+import 'package:tame_player/remote_page.dart';
 import 'package:tame_player/state.dart';
 import 'package:tame_player/tame_premium_look.dart';
 import 'package:tame_player/widgets.dart';
@@ -123,9 +124,10 @@ void main() {
       final logos = find.byWidgetPredicate((w) => w is Image &&
           w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png');
       expect(find.descendant(of: header, matching: logos), findsOneWidget);
-      final watch = tester.getRect(find.widgetWithText(GuideNavButton, 'Watch live'));
+      expect(find.widgetWithText(GuideNavButton, 'Watch live'), findsNothing);
+      final watch = tester.getRect(find.widgetWithText(GuideNavButton, 'Program details'));
       final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
-      expect(watch.height, lessThanOrEqualTo(28));
+      expect(watch.height, lessThanOrEqualTo(34));
       expect(watch.bottom, lessThan(preview.bottom));
       expect(footer.left, closeTo(48, 1));
       expect(find.text('Watch or details'), findsOneWidget);
@@ -156,8 +158,7 @@ void main() {
       });
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
       await tester.pump();
-      expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Watch live')).focused, isTrue);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Program details')).focused, isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
       expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Menu')).focused, isTrue);
@@ -198,11 +199,7 @@ void main() {
     expect(lit('Menu'), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
-    expect(lit('Details'), isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await tester.pump();
-    expect(lit('Watch live'), isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    expect(lit('Program details'), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
@@ -218,6 +215,23 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();
+  });
+
+  testWidgets('remote guide shows both press modes and neutral headings', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(home: RemotePage(
+      button: 'ok', held: false, shield: true, onLeave: () {}, onButton: (_, _) {},
+    )));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Single press'), findsOneWidget);
+    expect(find.text('Long press'), findsOneWidget);
+    for (final label in ['In the TV guide', 'While watching live TV', 'While watching movies & shows']) {
+      final text = tester.widget<Text>(find.text(label));
+      expect(text.style!.color, const Color(0xFFD8D5D1));
+    }
   });
 
   testWidgets('update card shows the download', (tester) async {
