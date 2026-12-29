@@ -84,58 +84,19 @@ class RemotePage extends StatelessWidget {
     final b = button == 'up' || button == 'down' ? 'updown' : button;
     var at = _rows.indexWhere((r) => r.$1 == b && r.$3 == held);
     if (at < 0) at = _rows.indexWhere((r) => r.$1 == b);
-    final now = at < 0 ? null : _rows[at];
-    Widget row(int i) {
-      final r = _rows[i];
-      final on = i == at;
-      return Semantics(
-        button: true,
-        selected: on,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onButton(r.$1 == 'updown' ? 'up' : r.$1, r.$3),
-          child: Container(
-            height: 54,
-            margin: const EdgeInsets.only(bottom: 3),
-            clipBehavior: Clip.antiAlias,
-            decoration: on
-                ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(13),
-                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFECECEE)]),
-                    boxShadow: const [BoxShadow(color: Color(0xA6000000), blurRadius: 24, offset: Offset(0, 10)), BoxShadow(color: Color(0x2BFFFFFF), blurRadius: 24)],
-                  )
-                : const BoxDecoration(),
-            child: Row(children: [
-              Container(width: 7, color: on ? TameLook.end : null),
-              SizedBox(width: 69, child: Center(child: _icon(r.$1, 34))),
-              Expanded(child: Text(r.$2, maxLines: 1, style: ts(18.5, w: FontWeight.w600, c: on ? TameText.inkOnWhite : Colors.white))),
-              if (r.$3)
-                Container(
-                  margin: const EdgeInsets.only(right: 14),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: on ? const Color(0xFF2C2E34) : const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(8)),
-                  child: Text('Hold', style: ts(14, w: FontWeight.w600, c: Colors.white)),
-                ),
-            ]),
-          ),
-        ),
-      );
-    }
-
-    Widget does(String where, String what) => Container(
-          height: 138,
-          alignment: Alignment.centerLeft,
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x19FFFFFF)))),
-          child: Opacity(
-            opacity: what.isEmpty ? .45 : 1,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(where, style: ts(17, w: FontWeight.w600, c: _soft)),
-              const SizedBox(height: 5),
-              Text(what.isEmpty ? 'Nothing extra here' : what, maxLines: 2, style: ts(26, w: FontWeight.w600, c: Colors.white, h: 1.22)),
-            ]),
-          ),
-        );
-
+    final now = _rows[at < 0 ? 0 : at];
+    final canHold = _rows.any((r) => r.$1 == now.$1 && r.$3);
+    Widget does(String where, String what) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: 200, child: Text(where, style: ts(19, c: _soft))),
+        Expanded(child: Text(what.isEmpty ? 'No additional action' : what,
+          style: ts(23, w: FontWeight.w500, c: Colors.white, h: 1.25))),
+      ]),
+    );
+    Widget mode(bool hold, String label) => GuideNavButton(
+      label: label, focused: now.$3 == hold, height: 38, fontSize: 17,
+      onTap: () => onButton(now.$1 == 'updown' ? 'up' : now.$1, hold));
     final page = Stack(children: [
       Positioned(
         left: 78,
@@ -149,59 +110,31 @@ class RemotePage extends StatelessWidget {
       ),
       Positioned(left: 400, top: 34, child: Text('Remote guide', style: ts(34, w: FontWeight.w700, c: Colors.white))),
       Positioned(left: 400, top: 80, child: Text('Press any button to see what it does', style: ts(16.5, c: _soft))),
-      Positioned(left: 386, top: 126, width: 292, child: Column(children: [for (var i = 0; i < _rows.length; i++) row(i)])),
-      Positioned(
-        left: 712,
-        top: 38,
-        width: 520,
-        height: 606,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(36, 30, 36, 0),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0x662D3038), Color(0x1A22252B), Color(0x0022252B)],
-              stops: [0, .57, 1],
-            ),
-          ),
-          child: now == null
-              ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  _icon('ok', 104),
-                  const SizedBox(height: 26),
-                  Text('Pick up your remote', style: ts(32, w: FontWeight.w700, c: Colors.white)),
-                  const SizedBox(height: 10),
-                  Text('Press a button, or hold it down.\nIt lights up here and tells you what it does.', textAlign: TextAlign.center, style: ts(19, c: _soft, h: 1.4)),
-                  const SizedBox(height: 30),
-                ])
-              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Row(children: [
-                    _icon(now.$1, 104),
-                    const SizedBox(width: 26),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        FittedBox(fit: BoxFit.scaleDown, child: Text(now.$2, style: ts(38, w: FontWeight.w700, c: Colors.white))),
-                        Text(now.$3 ? 'Hold it down' : 'One press', style: ts(17, c: _soft)),
-                      ]),
-                    ),
-                  ]),
-                  const SizedBox(height: 26),
-                  does('On the guide', now.$4),
-                  does('In full screen', now.$5),
-                  does(now.$1 == 'back' && now.$3 ? 'In other apps' : 'Movies and shows', now.$6),
-                ]),
-        ),
+      Positioned(left: 400, top: 150, right: 64,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(shield ? 'NVIDIA Shield remote' : 'onn. remote', style: ts(17, c: _soft)),
+          const SizedBox(height: 24),
+          Text(now.$2, style: ts(36, w: FontWeight.w700, c: Colors.white)),
+          const SizedBox(height: 16),
+          Row(children: [
+            mode(false, 'One press'),
+            if (canHold) ...[const SizedBox(width: 16), mode(true, 'Hold it down')],
+          ]),
+          const SizedBox(height: 26),
+          does('TV guide', now.$4),
+          does('Live playback', now.$5),
+          does(now.$1 == 'back' && now.$3 ? 'Other apps' : 'Movies & shows', now.$6),
+        ]),
       ),
-      Positioned(left: 400, bottom: 27, child: GestureDetector(onTap: onLeave, child: const Kbd('BACK', 'twice to exit remote guide'))),
+      Positioned(left: 400, bottom: 27, child: GestureDetector(onTap: onLeave, child: const ClearHint('BACK', 'twice to exit remote guide'))),
     ]);
     return DecoratedBox(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF141518), Color(0xFF08090A)]),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF15253A), Color(0xFF090E19)]),
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(
-          gradient: RadialGradient(center: Alignment(-.7, -.28), radius: .72, colors: [Color(0xA03A3C42), Color(0x003A3C42)]),
+          gradient: RadialGradient(center: Alignment(-.7, -.28), radius: .72, colors: [Color(0x70495970), Color(0x00495970)]),
         ),
         child: FittedBox(child: SizedBox(width: 1280, height: 720, child: page)),
       ),
@@ -216,7 +149,7 @@ class _RemotePaint extends CustomPainter {
   _RemotePaint(this.lit, this.shield);
 
   static const _ink = Color(0xFFE9EBEF);
-  static const _dark = [Color(0xFF6A6E77), Color(0xFF33363C)];
+  static const _dark = [Color(0xFF353941), Color(0xFF16191F)];
   static const _light = [Color(0xFFFFFFFF), Color(0xFFC3C5C9)];
 
   Paint _down(Rect r, List<Color> c) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: c).createShader(r);

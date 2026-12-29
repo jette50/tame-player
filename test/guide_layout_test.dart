@@ -107,44 +107,32 @@ void main() {
       });
       await tester.pump(const Duration(milliseconds: 500));
       expect(tester.takeException(), isNull);
-      for (final label in ['TV Guide', 'Watch', 'My List', 'Search', 'Remote Guide', 'Appearance', 'Settings', 'All channels', 'Favorites']) {
-        expect(find.widgetWithText(GuideNavButton, label), findsOneWidget);
-      }
+      expect(find.widgetWithText(GuideNavButton, 'Menu'), findsOneWidget);
+      expect(find.widgetWithText(GuideNavButton, 'TV Guide'), findsNothing);
       expect(find.text('After the Rain'), findsWidgets);
       final preview = tester.getRect(find.byKey(const ValueKey('guide-preview')));
       final header = find.byKey(const ValueKey('guide-transparent-header'));
-      expect(tester.widget(header), isA<Padding>());
       final status = tester.getRect(find.byKey(const ValueKey('guide-program-status')));
+      expect(preview.left, closeTo(48, 1));
+      expect(status.left - preview.right, greaterThanOrEqualTo(25));
       expect(status.top, closeTo(preview.top, 1));
       final title = tester.widget<Text>(find.byKey(const ValueKey('guide-program-title')));
       final clock = tester.widget<Text>(find.byKey(const ValueKey('guide-clock-time')));
-      final date = tester.widget<Text>(find.byKey(const ValueKey('guide-clock-date')));
-      expect(title.style!.fontSize, 38);
-      expect(clock.style!.fontSize, 28);
-      expect(date.style!.fontSize, 17);
+      expect(title.style!.fontSize, 32);
+      expect(clock.style!.fontSize, 30);
       final logos = find.byWidgetPredicate((w) => w is Image &&
           w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png');
       expect(find.descendant(of: header, matching: logos), findsOneWidget);
-      // The hidden menu has its own brand. Only test the visible clock zone.
-      final clockLogos = logos.evaluate().where((element) {
-        final render = element.renderObject! as RenderBox;
-        final topLeft = render.localToGlobal(Offset.zero);
-        return topLeft.dx >= 1100 && topLeft.dx < 1280 && topLeft.dy >= 62 && topLeft.dy < 330;
-      });
-      expect(clockLogos, isEmpty);
-      final filters = tester.getRect(find.widgetWithText(GuideNavButton, 'All channels'));
       final watch = tester.getRect(find.widgetWithText(GuideNavButton, 'Watch live'));
       final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
-      expect(filters.top - preview.bottom, greaterThanOrEqualTo(12));
       expect(watch.height, lessThanOrEqualTo(28));
       expect(watch.bottom, lessThan(preview.bottom));
       expect(footer.left, closeTo(48, 1));
       expect(find.text('Watch or details'), findsOneWidget);
-      expect(find.text('Top controls'), findsNothing);
       final firstTile = tester.getRect(find.byType(GuideCell).first);
-      expect(firstTile.top - filters.bottom, greaterThanOrEqualTo(36));
-      expect(firstTile.height, greaterThanOrEqualTo(56));
-      expect(find.byKey(const ValueKey('guide-now-dot')), findsOneWidget);
+      expect(firstTile.top - preview.bottom, greaterThanOrEqualTo(65));
+      expect(firstTile.height, greaterThanOrEqualTo(64));
+      expect(find.byKey(const ValueKey('guide-now-triangle')), findsOneWidget);
       final rows = find.byType(GuideCell).evaluate().map((cell) {
         final render = cell.renderObject! as RenderBox;
         return render.localToGlobal(Offset.zero).dy.round();
@@ -169,17 +157,18 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
       await tester.pump();
       expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Watch live')).focused, isTrue);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-      await tester.pump();
-      expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'TV Guide')).focused, isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
-      expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'My List')).focused, isTrue);
+      expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Menu')).focused, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(find.text('Favorites'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Favorites')).active, isTrue);
+      expect(find.text('Favorites'), findsWidgets);
       await tester.pumpWidget(const SizedBox.shrink());
       app.dispose();
     });
@@ -205,32 +194,23 @@ void main() {
     final before = chosen();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
-    expect(lit('TV Guide'), isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    expect(lit('Menu'), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(lit('Details'), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
     expect(lit('Watch live'), isTrue);
-    Future<void> press(LogicalKeyboardKey k, String to) async {
-      await tester.sendKeyEvent(k);
-      await tester.pump();
-      expect(lit(to), isTrue, reason: '${k.keyLabel} should reach $to');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    for (final label in ['All channels', 'Favorites', 'Playlists', 'Movies', 'TV shows', 'Search', 'Remote Guide', 'Appearance', 'Settings']) {
+      expect(find.text(label), findsWidgets);
     }
-
-    // left and right only go sideways, up and down go to the button above or below
-    await press(LogicalKeyboardKey.arrowRight, 'Details');
-    await press(LogicalKeyboardKey.arrowRight, 'All channels');
-    await press(LogicalKeyboardKey.arrowRight, 'Favorites');
-    await press(LogicalKeyboardKey.arrowRight, 'Playlists');
-    await press(LogicalKeyboardKey.arrowUp, 'Settings');
-    await press(LogicalKeyboardKey.arrowDown, 'Playlists');
-    await press(LogicalKeyboardKey.arrowLeft, 'Favorites');
-    await press(LogicalKeyboardKey.arrowLeft, 'All channels');
-    await press(LogicalKeyboardKey.arrowLeft, 'Details');
-    await press(LogicalKeyboardKey.arrowLeft, 'Watch live');
-    await press(LogicalKeyboardKey.arrowUp, 'TV Guide');
-    await press(LogicalKeyboardKey.arrowRight, 'Watch');
-    await press(LogicalKeyboardKey.arrowRight, 'My List');
-    await press(LogicalKeyboardKey.arrowRight, 'Search');
-    await press(LogicalKeyboardKey.arrowDown, 'All channels');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(lit('Menu'), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
     expect(chosen(), before);

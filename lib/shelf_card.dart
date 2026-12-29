@@ -30,7 +30,7 @@ class ShelfCard extends StatelessWidget {
     // slim and wide: the logo on the left, the channel and the show beside it
     return Lift3D(
       focused: focused,
-      ring: !f,
+      ring: false,
       radius: 13,
       grow: app.fx == 'off' ? 1 : 1.05,
       child: ColoredBox(

@@ -57,8 +57,8 @@ class TameLook {
   /// Cocoa with a warm glow and burnt orange.
   static const cocoa = TameLook(
     'Cocoa & burnt orange',
-    Color(0xFF30241E),
-    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4B3930), Color(0xFF30241E), Color(0xFF170F0C)], stops: [0, 0.46, 1]),
+    Color(0xFF322218),
+    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF523725), Color(0xFF322218), Color(0xFF190F09)], stops: [0, 0.46, 1]),
     Color(0xFFF2C14E),
     glow: Color(0xFF966039),
     edge: Color(0xFFC8551B),
@@ -95,8 +95,8 @@ class TameLook {
   // screen shows these colors instead of brightening them into electric blue.
   static const sapphire = TameLook(
     'Sapphire',
-    Color(0xFF0A1D3A),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1A447A), Color(0xFF12315A), Color(0xFF0A1D3A), Color(0xFF07152B)], stops: [0, 0.3, 0.68, 1]),
+    Color(0xFF0D1D49),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF214D9A), Color(0xFF152E68), Color(0xFF0D1D49), Color(0xFF080F27)], stops: [0, 0.3, 0.68, 1]),
     Color(0xFFF2C14E),
     edge: Color(0xFF2F7BE0),
     watching: Color(0xFFA8CAFF),
@@ -113,8 +113,8 @@ class TameLook {
 
   static const duskBlue = TameLook(
     'Dusk blue',
-    Color(0xFF26385A),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF33476A), Color(0xFF26385A), Color(0xFF1A2944)], stops: [0, 0.55, 1]),
+    Color(0xFF2C4057),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF405D78), Color(0xFF2C4057), Color(0xFF182A3B)], stops: [0, 0.55, 1]),
     Color(0xFFE08A2C),
     edge: Color(0xFF5B8AD4),
     watching: Color(0xFFC2CEFF),
@@ -143,16 +143,14 @@ class TameLook {
 
   static const byId = {
     'cocoa': cocoa,
-    'plum': plum,
     'charcoal': charcoal,
     'sapphire': sapphire,
     'slate': slateNavy,
     'dusk': duskBlue,
-    'twilight': twilight,
   };
 
   /// Colors that are gone go to the one that looks the most like them.
-  static const _was = {'bronze': 'cocoa', 'sapgold': 'sapphire', 'sapviolet': 'sapphire', 'royalnight': 'slate', 'storm': 'dusk'};
+  static const _was = {'bronze': 'cocoa', 'sapgold': 'sapphire', 'sapviolet': 'sapphire', 'royalnight': 'slate', 'storm': 'dusk', 'plum': 'slate', 'twilight': 'sapphire'};
   static String idOf(String saved) => byId.containsKey(saved) ? saved : _was[saved] ?? 'cocoa';
 
   /// Every theme sits on the same quiet, near-black with a hint of its own color (cocoa becomes espresso).
@@ -160,41 +158,28 @@ class TameLook {
   /// [k] brightens or darkens it a little. [tv]: a TV shows these colors much lighter and grayer than a laptop
   /// (measured on hers), so there they're darker and richer. The page itself is the same near-black everywhere.
   TameLook deep(double k, {bool tv = false}) {
-    var c = HSLColor.fromColor(base);
-    for (final x in (background as LinearGradient).colors.take(2)) {
-      final h = HSLColor.fromColor(x);
-      if (h.lightness > c.lightness) c = h;
+    final g = background as LinearGradient;
+    Color corrected(Color color) {
+      final h = HSLColor.fromColor(color);
+      return h.withLightness((h.lightness * k * (tv ? .90 : 1.0)).clamp(0.0, 1.0))
+          .withSaturation((h.saturation * (tv ? 1.06 : 1.0)).clamp(0.0, 1.0)).toColor();
     }
-    final warm = glow != null;
-    Color at(double s, double l) => HSLColor.fromAHSL(1, c.hue, s < c.saturation ? s : c.saturation, l * k).toColor();
-    Color on(double s, double l) {
-      if (!tv) return at(s, l);
-      final more = warm ? 1.4 : 1.12;
-      return HSLColor.fromAHSL(1, c.hue, (s < c.saturation ? s : c.saturation) * more, l * (warm ? .6 : .68)).toColor();
-    }
-
-    LinearGradient down(List<Color> l) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l, stops: const [0, .5, 1]);
-    final page = HSLColor.fromAHSL(1, c.hue, c.saturation < .26 ? c.saturation : .26, .038).toColor();
-    return TameLook(
-      name,
-      at(.33, .12),
-      down([on(.30, .21), on(.23, .12), page]),
-      accent,
-      glow: at(.40, tv ? .17 : .25),
-      edge: edge,
-      dot: dot,
-      tag: tag,
-      watching: watching,
-      bar: bar,
-      time: time,
-      about: about,
-      selected: selected,
-      selectedSub: selectedSub,
-      lit: down([on(.32, .35), on(.32, .28), on(.34, .21)]),
-      later: down([on(.30, .25), on(.29, .20), on(.31, .15)]),
-      panel: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [on(.24, .3), on(.25, .22), on(.26, .172)], stops: const [0, .45, 1]),
-      strip: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [on(.21, .35), on(.27, .225)]),
-    );
+    final top = corrected(g.colors.first);
+    final core = corrected(base);
+    final bottom = corrected(g.colors.last);
+    Color mix(Color c, double a) => Color.alphaBlend(Colors.white.withValues(alpha: a), c);
+    LinearGradient down(List<Color> colors) => LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors);
+    return TameLook(name, core,
+      LinearGradient(begin: g.begin, end: g.end, colors: [for (final c in g.colors) corrected(c)], stops: g.stops),
+      accent, glow: glow == null ? null : corrected(glow!),
+      edge: const Color(0xFFC8551B), dot: dot, tag: tag, watching: watching,
+      bar: bar, time: const Color(0xFFE3E8F0), about: const Color(0xFFD1D9E4),
+      selected: selected, selectedSub: selectedSub,
+      lit: down([mix(top, .13), mix(core, .16), mix(core, .07)]),
+      later: down([mix(core, .10), mix(core, .065), mix(bottom, .07)]),
+      panel: down([mix(top, .075), mix(core, .12), mix(bottom, .10)]),
+      strip: down([mix(top, .18), mix(core, .10)]));
   }
 
   /// Pre-darken and calm the colors for TVs that boost brightness and saturation (Samsung "vivid"),
@@ -758,7 +743,7 @@ class GuideCell extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: focused ? const Color(0xFFFAFBFD) : null,
                   gradient: focused ? null : fill,
-                  border: focused ? null : Border.all(color: const Color(0x1FFFFFFF)),
+                  border: null,
                 ),
               ),
               // One understated top highlight and a dark foot give the
@@ -788,13 +773,13 @@ class GuideCell extends StatelessWidget {
                     Row(children: [
                       if (leading != null && !slim) leading!,
                       Expanded(child: Text(title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontFamily: 'Inter', fontSize: (slim ? 12.5 : 14.6) * scale,
+                        style: TextStyle(fontFamily: 'Inter', fontSize: (slim ? 13 : 16.0) * scale,
                           height: 1.2, fontWeight: FontWeight.w600, color: ink))),
                     ]),
                     if (times != null && !slim) ...[
                       SizedBox(height: 3 * scale),
                       Text(times!, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontFamily: 'Inter', fontSize: 11.6 * scale, height: 1.2,
+                        style: TextStyle(fontFamily: 'Inter', fontSize: 13.0 * scale, height: 1.2,
                           fontWeight: FontWeight.w500, color: focused ? TameText.onSelectedSub : const Color(0xD9FFFFFF))),
                     ],
                   ],

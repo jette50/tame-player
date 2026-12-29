@@ -74,6 +74,19 @@ class Kbd extends StatelessWidget {
       ]);
 }
 
+/// Unboxed playback hints over the video; the shadow keeps them readable.
+class ClearHint extends StatelessWidget {
+  final String keyName, label;
+  const ClearHint(this.keyName, this.label, {super.key});
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Text(keyName, style: ts(17, w: FontWeight.w700, c: Colors.white)),
+    const SizedBox(width: 8),
+    Text(label, style: ts(16, w: FontWeight.w500, c: Colors.white).copyWith(
+      shadows: const [Shadow(color: Colors.black, blurRadius: 5)])),
+  ]);
+}
+
 /// A row of button hints, in the middle of the screen.
 class HintRow extends StatelessWidget {
   final List<Widget> kids;

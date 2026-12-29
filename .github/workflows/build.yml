@@ -2,7 +2,7 @@ name: Build Tame Player
 
 on:
   push:
-    branches: [main, preview/build-163-polish, preview/build-171-demo, preview/build-179]
+    branches: [main, preview/build-163-polish, preview/build-171-demo, preview/build-179, preview/build-180]
   workflow_dispatch:
 
 permissions:
@@ -117,8 +117,8 @@ jobs:
           name: TamePlayer-Windows
       - uses: softprops/action-gh-release@v2
         with:
-          prerelease: ${{ github.ref_name != 'main' }}
-          make_latest: ${{ github.ref_name == 'main' }}
+          prerelease: ${{ github.ref_name != 'main' && github.ref_name != 'preview/build-180' }}
+          make_latest: ${{ github.ref_name == 'main' || github.ref_name == 'preview/build-180' }}
           target_commitish: ${{ github.sha }}
           tag_name: build-${{ github.run_number }}
           name: Tame Player (build ${{ github.run_number }})
