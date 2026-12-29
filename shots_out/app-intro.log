@@ -1,0 +1,21 @@
+
+(com.tameplayer.tame_player:7705): dbind-WARNING **: 00:23:07.311: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+MESA-EGL: warning: DRI3 error: Could not get DRI3 device
+MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+(com.tameplayer.tame_player:7705): Atk-CRITICAL **: 00:23:08.582: atk_socket_embed: assertion 'plug_id != NULL' failed
+The Dart VM service is listening on http://127.0.0.1:43849/xn4v5uTomHg=/
+package:media_kit_libs_linux registered.
+media_kit: VideoOutput: EGL display or context is invalid.
+media_kit: VideoOutput: S/W rendering.
+VideoOutput.Resize
+{handle: 94176646014336, id: 139747229963856, rect: {left: 0, top: 0, width: 1, height: 1}}
+NativeVideoController: Texture ID: 139747229963856
+tame: frames 1 build avg 0 max 0 raster avg 1441 max 1441
+tame: frames 7 build avg 1 max 6 raster avg 339 max 1020
+tame: frames 52 build avg 0 max 7 raster avg 38 max 66
+tame: frames 48 build avg 0 max 0 raster avg 41 max 203
+Failed to open VDPAU backend libvdpau_nvidia.so: cannot open shared object file: No such file or directory
+VideoOutput.Resize
+{handle: 94176646014336, id: 139747229963856, rect: {left: 0, top: 0, width: 1280, height: 720}}
+tame: frames 58 build avg 0 max 8 raster avg 27 max 99
