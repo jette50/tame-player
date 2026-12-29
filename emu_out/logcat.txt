@@ -1,0 +1,400 @@
+12-29 00:47:12.151 12747 12747 I flutter : tame: frames 32 build avg 1 max 12 raster avg 71 max 199
+12-29 00:47:13.062 12747 12776 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:47:13.062 12747 12776 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:47:13.071 12747 13137 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:47:13.339 12747 13137 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:47:14.123 12747 12747 I flutter : tame: frames 17 build avg 6 max 60 raster avg 68 max 207
+12-29 00:47:14.861 12747 12776 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:47:14.862 12747 12776 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:47:14.887 12747 13152 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:47:15.396 12747 13152 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:47:16.119 12747 12747 I flutter : tame: frames 30 build avg 3 max 46 raster avg 79 max 217
+12-29 00:47:16.723 12747 12776 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:47:16.723 12747 12776 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:47:16.850 12747 13164 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:47:18.156 12747 12747 I flutter : tame: frames 38 build avg 2 max 19 raster avg 63 max 243
+12-29 00:47:18.535 12747 12776 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:47:18.536 12747 12776 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:47:18.654 12747 13176 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:47:19.172 12747 13176 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:47:20.119 12747 12747 I flutter : tame: frames 15 build avg 2 max 14 raster avg 84 max 185
+12-29 00:47:20.440 12747 12776 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:47:20.445 12747 12776 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:47:20.463 12747 13184 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:47:22.135 12747 12747 I flutter : tame: frames 28 build avg 7 max 83 raster avg 78 max 221
+12-29 00:47:24.155 12747 12747 I flutter : tame: frames 32 build avg 0 max 1 raster avg 71 max 118
+12-29 00:47:24.544 11641 12840 I GmsDebugLogger: [101] +identity_credentials_platform:1+appsearch_impl:1
+12-29 00:47:26.136 12747 12747 I flutter : tame: frames 16 build avg 4 max 52 raster avg 74 max 122
+12-29 00:47:26.717 11641 12840 I GmsDebugLogger: [54] Appsearch.optional_264934100800_2.apk
+12-29 00:47:26.869 11641 12840 I GmsDebugLogger: [54] MlkitBarcodeUi.optional_264934100800_3.apk
+12-29 00:47:26.982 11641 12840 I GmsDebugLogger: [54] VisionBarcode.optional_264934100800_3.apk
+12-29 00:47:26.999 11641 12840 I GmsDebugLogger: [54] MlkitOcrCommon.optional_264934100800_3.apk
+12-29 00:47:27.033 11641 12840 I GmsDebugLogger: [54] PlayCloudSearch.optional_264934100000_3.apk
+12-29 00:47:27.043 11641 12840 I GmsDebugLogger: [54] IdentityCredentialsPlatform.optional_264934100800_2.apk
+12-29 00:47:27.204 11641 12840 I GmsDebugLogger: [54] VisionOcr.optional_264934100000_2.apk
+12-29 00:47:28.057 11641 12840 I GmsDebugLogger: [46] container:2649349190800+maps_core,maps_core:2643207010100800+maps_core,tflite_dynamite:2640104055100800+tflite_dynamite
+12-29 00:47:28.120 12747 12747 I flutter : tame: frames 30 build avg 1 max 43 raster avg 78 max 168
+12-29 00:47:29.126 11641 13187 I GmsDebugLogger: [56] VisionBarcode.optional_264934100800_3.apk
+12-29 00:47:29.557 11641 12042 I GmsDebugLogger: [56] Appsearch.optional_264934100800_2.apk
+12-29 00:47:30.136 12747 12747 I flutter : tame: frames 12 build avg 0 max 0 raster avg 108 max 187
+12-29 00:47:30.426 11641 13202 I GmsDebugLogger: [56] MlkitBarcodeUi.optional_264934100800_3.apk
+12-29 00:47:30.715   501  1906 I ActivityManager: Force stopping com.tameplayer.tame_player appid=10190 user=0: from pid 13255
+12-29 00:47:30.717   501  1906 I ActivityManager: Killing 12747:com.tameplayer.tame_player/u0a190 (adj 0): stop com.tameplayer.tame_player due to from pid 13255
+12-29 00:47:30.724   501  1906 W ActivityTaskManager: Force removing ActivityRecord{7503d65 u0 com.tameplayer.tame_player/.MainActivity t34 f}}: app died, no saved state
+12-29 00:47:30.788   501   514 I ImeTracker: com.tameplayer.tame_player:e0456a64: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-29 00:47:30.788   501   514 I ImeTracker: com.tameplayer.tame_player:e0456a64: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-29 00:47:30.817   800   833 V WindowManagerShell: Transition requested: android.os.BinderProxy@8e94895 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=34 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.tameplayer.tame_player/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity} numActivities=0 lastActiveTime=1011826 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@7af7daa} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-29 00:47:30.826   501  1902 I WindowManager: WIN DEATH: Window{1ee5a3e u0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity}
+12-29 00:47:30.827   501  1902 W InputManager-JNI: Input channel object '1ee5a3e com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity (client)' was disposed without first being removed with the input manager!
+12-29 00:47:30.934   501  1781 V ActivityManager: Got obituary of 12747:com.tameplayer.tame_player
+12-29 00:47:30.968   995   995 D CarrierSvcBindHelper: onHandleForceStop: [com.tameplayer.tame_player]
+12-29 00:47:31.115   501   523 W WindowManager: Failed to deliver inset control state change to w=Window{1ee5a3e u0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity EXITING}
+12-29 00:47:31.807 11641 13187 I GmsDebugLogger: [110] 5
+12-29 00:47:31.892 11641 13187 I GmsDebugLogger: [20] [VisionBarcode.optional:264934100800]
+12-29 00:47:31.984   501   783 I ActivityTaskManager: Add Task{fd1a3a #34 type=standard I=com.tameplayer.tame_player/.MainActivity} to hidden list because adding Task{4fe8ae6 #35 type=standard I=com.tameplayer.tame_player/.MainActivity}
+12-29 00:47:31.985   501   783 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.tameplayer.tame_player/.MainActivity} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-29 00:47:32.006   501   783 D CoreBackPreview: Window{7986f72 u0 Splash Screen com.tameplayer.tame_player}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e906040, mPriority=0, mIsAnimationCallback=false}
+12-29 00:47:32.033   501   531 I ActivityManager: Start proc 13321:com.tameplayer.tame_player/u0a190 for next-top-activity {com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity}
+12-29 00:47:32.282 13321 13321 I yer.tame_player: Using CollectorTypeCC GC.
+12-29 00:47:32.283 13321 13321 W yer.tame_player: Unexpected CPU variant for x86: x86_64.
+12-29 00:47:32.283 13321 13321 W yer.tame_player: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-29 00:47:32.285 13321 13321 E yer.tame_player: Not starting debugger since process cannot load the jdwp agent.
+12-29 00:47:32.317 13321 13321 D nativeloader: Configuring clns-6 for other apk /data/app/~~eVoqA3VnQOAccKHS4VOrSQ==/com.tameplayer.tame_player-kg8w6P-tQx-PDA_LheBGZA==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~eVoqA3VnQOAccKHS4VOrSQ==/com.tameplayer.tame_player-kg8w6P-tQx-PDA_LheBGZA==/lib/x86_64:/data/app/~~eVoqA3VnQOAccKHS4VOrSQ==/com.tameplayer.tame_player-kg8w6P-tQx-PDA_LheBGZA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.tameplayer.tame_player
+12-29 00:47:32.334 13321 13321 V GraphicsEnvironment: ANGLE GameManagerService for com.tameplayer.tame_player: false
+12-29 00:47:32.334 13321 13321 V GraphicsEnvironment: com.tameplayer.tame_player is not listed in per-application setting
+12-29 00:47:32.494   501   522 W WindowManager: Failed to deliver inset control state change to w=Window{1ee5a3e u0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity EXITING}
+12-29 00:47:32.589   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@7ff8b39, appThread = android.app.IApplicationThread$Stub$Proxy@b4fd57e, debugName = LauncherToDream }}
+12-29 00:47:32.589   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@17e7adf, appThread = android.app.IApplicationThread$Stub$Proxy@3c4732c, debugName = QuickstepLaunchHome }}
+12-29 00:47:32.591   501   519 V WindowManager: Sent Transition #65 createdAt=12-29 00:47:30.724 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=34 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.tameplayer.tame_player/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity} numActivities=0 lastActiveTime=1011826 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{a4fb6bf Task{fd1a3a #34 type=standard I=com.tameplayer.tame_player/.MainActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-29 00:47:32.596   501   519 V WindowManager:     info={id=65 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{df0fea0 Task{4fe8ae6 #35 type=standard I=com.tameplayer.tame_player/.MainActivity}}} m=OPEN f=MOVE_TO_TOP leash=Surface(name=Task=35)/@0xa9c0607 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0},{WCT{RemoteToken{a4fb6bf Task{fd1a3a #34 type=standard I=com.tameplayer.tame_player/.MainActivity}}} m=CLOSE f=NONE leash=Surface(name=Task=34)/@0xbb4ac19 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0}]}
+12-29 00:47:32.646   501  1781 W WindowManager: Exception thrown during dispatchAppVisibility Window{1ee5a3e u0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity EXITING}
+12-29 00:47:32.644 13321 13321 W yer.tame_player: type=1400 audit(0.0:111): avc:  denied  { read } for  name="max_map_count" dev="proc" ino=93311 scontext=u:r:untrusted_app:s0:c190,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0 app=com.tameplayer.tame_player
+12-29 00:47:32.671 13321 13321 I flutter : [IMPORTANT:flutter/shell/common/shell.cc(521)] [Action Required]: Impeller opt-out deprecated.
+12-29 00:47:32.671 13321 13321 I flutter :     The application opted out of Impeller by either using the
+12-29 00:47:32.671 13321 13321 I flutter :     `--no-enable-impeller` flag or the
+12-29 00:47:32.671 13321 13321 I flutter :     `io.flutter.embedding.android.EnableImpeller` `AndroidManifest.xml` entry.
+12-29 00:47:32.671 13321 13321 I flutter :     These options are going to go away in an upcoming Flutter release. Remove
+12-29 00:47:32.671 13321 13321 I flutter :     the explicit opt-out. If you need to opt-out, please report a bug describing
+12-29 00:47:32.671 13321 13321 I flutter :     the issue.
+12-29 00:47:32.671 13321 13321 I flutter : 
+12-29 00:47:32.671 13321 13321 I flutter :     https://github.com/flutter/flutter/issues/new?template=02_bug.yml
+12-29 00:47:32.671 13321 13321 I flutter : 
+12-29 00:47:32.727   501  1781 W WindowManager: Failed to deliver inset control state change to w=Window{1ee5a3e u0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity EXITING}
+12-29 00:47:33.149   501   514 D CoreBackPreview: Window{266b1a0 u0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3df412a, mPriority=0, mIsAnimationCallback=false}
+12-29 00:47:33.964 11641 13187 I GmsDebugLogger: [56] MlkitOcrCommon.optional_264934100800_3.apk
+12-29 00:47:34.116 13321 13321 I flutter : VideoOutput.Resize
+12-29 00:47:34.116 13321 13321 I flutter : {rect: {top: 0, left: 0, width: 1280, height: 720}, wid: 12550, handle: 134605988358832, id: 0}
+12-29 00:47:34.251 11641 12042 I GmsDebugLogger: [20] [Appsearch.optional:264934100800]
+12-29 00:47:34.422 11641 12042 I GmsDebugLogger: [46] container:2649349190800+maps_core,maps_core:2643207010100800+maps_core,tflite_dynamite:2640104055100800+tflite_dynamite
+12-29 00:47:35.117 11641 12042 I GmsDebugLogger: [56] PlayCloudSearch.optional_264934100000_3.apk
+12-29 00:47:35.810 11641 13202 I GmsDebugLogger: [110] 5
+12-29 00:47:36.028 11641 13202 I GmsDebugLogger: [20] [MlkitBarcodeUi.optional:264934100800]
+12-29 00:47:36.145 11641 13202 I GmsDebugLogger: [46] container:2649349190800+appsearch_impl+maps_core,maps_core:2643207010100800+maps_core,tflite_dynamite:2640104055100800+tflite_dynamite
+12-29 00:47:37.130 11641 13202 I GmsDebugLogger: [56] IdentityCredentialsPlatform.optional_264934100800_2.apk
+12-29 00:47:37.786 11641 13187 I GmsDebugLogger: [110] 5
+12-29 00:47:37.985   501   519 I ActivityTaskManager: Displayed com.tameplayer.tame_player/.MainActivity for user 0: +6s10ms
+12-29 00:47:37.985   501   519 I ActivityTaskManager: Fully drawn com.tameplayer.tame_player/.MainActivity: +6s10ms
+12-29 00:47:38.015   501   871 D CoreBackPreview: Window{7986f72 u0 Splash Screen com.tameplayer.tame_player EXITING}: Setting back callback null
+12-29 00:47:38.016   501   871 W InputManager-JNI: Input channel object '7986f72 Splash Screen com.tameplayer.tame_player (client)' was disposed without first being removed with the input manager!
+12-29 00:47:38.028   501   871 I ImeTracker: com.tameplayer.tame_player:ead853fb: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-29 00:47:38.028   501   871 I ImeTracker: com.tameplayer.tame_player:ead853fb: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-29 00:47:38.117 12241 12241 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.tameplayer.tame_player fieldId=0 fieldName=null extras=null}, false)
+12-29 00:47:38.178 11641 13187 I GmsDebugLogger: [20] [MlkitOcrCommon.optional:264934100800]
+12-29 00:47:38.256 13321 13374 D ProfileInstaller: Skipping profile installation for com.tameplayer.tame_player
+12-29 00:47:38.759 11641 13187 I GmsDebugLogger: [46] container:2649349190800+appsearch_impl+maps_core+mlkit.barcode.ui+vision.barcode,maps_core:2643207010100800+maps_core,tflite_dynamite:2640104055100800+tflite_dynamite
+12-29 00:47:39.017 13321 13321 I flutter : tame: frames 1 build avg 28 max 28 raster avg 3997 max 3997
+12-29 00:47:39.182 11641 12042 I GmsDebugLogger: [110] 5
+12-29 00:47:39.396 11641 13187 I GmsDebugLogger: [56] VisionOcr.optional_264934100000_2.apk
+12-29 00:47:39.427 11641 12042 I GmsDebugLogger: [20] [PlayCloudSearch.optional:264934100000]
+12-29 00:47:39.561 11641 12042 I GmsDebugLogger: [46] container:2649349190800+appsearch_impl+maps_core+mlkit.barcode.ui+mlkit.ocr.common+vision.barcode,maps_core:2643207010100800+maps_core,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-29 00:47:40.947 13321 13350 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:47:41.046 13321 13321 I flutter : tame: frames 6 build avg 18 max 83 raster avg 486 max 1654
+12-29 00:47:41.047 13321 13350 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:47:41.277 13321 13398 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:47:42.840 13321 13328 I yer.tame_player: NativeAlloc concurrent copying GC freed 26532(1291KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2420KB/4841KB, paused 31us,13us total 478.556ms
+12-29 00:47:43.017 13321 13321 I flutter : tame: frames 5 build avg 2 max 10 raster avg 360 max 648
+12-29 00:47:43.419 11641 13202 I GmsDebugLogger: [20] [IdentityCredentialsPlatform.optional:264934100800]
+12-29 00:47:44.897 11641 13202 I GmsDebugLogger: [46] container:2649349190800+appsearch_impl+maps_core+mlkit.barcode.ui+mlkit.ocr.common+play_cloud_search+vision.barcode,maps_core:2643207010100800+maps_core,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-29 00:47:45.034 13321 13321 I flutter : tame: frames 18 build avg 1 max 15 raster avg 143 max 290
+12-29 00:47:45.607 13409 13409 E gle.android.gms: Not starting debugger since process cannot load the jdwp agent.
+12-29 00:47:47.126 13321 13321 I flutter : tame: frames 13 build avg 0 max 0 raster avg 86 max 139
+12-29 00:47:49.068 13321 13321 I flutter : tame: frames 24 build avg 2 max 60 raster avg 88 max 140
+12-29 00:47:50.272 13409 13508 I NearbyDiscovery: (REDACTED) ApFastPairScanner: eventType=%s, intReq=%s, scanning=%s, scanAllowed=%s, bleEnabled=%s, lockScanRate=%s, startScanningByLowPowerMode=%s
+12-29 00:47:51.060 13321 13321 I flutter : tame: frames 23 build avg 1 max 19 raster avg 102 max 209
+12-29 00:47:53.021 13321 13321 I flutter : tame: frames 12 build avg 0 max 0 raster avg 98 max 140
+12-29 00:47:55.041 13321 13321 I flutter : tame: frames 24 build avg 0 max 3 raster avg 99 max 158
+12-29 00:47:57.048 13321 13321 I flutter : tame: frames 21 build avg 5 max 86 raster avg 115 max 451
+12-29 00:47:59.018 13321 13321 I flutter : tame: frames 15 build avg 1 max 7 raster avg 68 max 120
+12-29 00:47:59.901 13321 13398 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:48:01.068 13321 13321 I flutter : tame: frames 29 build avg 1 max 16 raster avg 81 max 265
+12-29 00:48:02.896 13321 13350 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:48:02.896 13321 13350 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:48:02.944 13321 13629 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:48:03.067 13321 13321 I flutter : tame: frames 30 build avg 1 max 11 raster avg 73 max 198
+12-29 00:48:05.029 13321 13321 I flutter : tame: frames 13 build avg 1 max 7 raster avg 108 max 246
+12-29 00:48:07.017 13321 13321 I flutter : tame: frames 34 build avg 0 max 10 raster avg 64 max 101
+12-29 00:48:08.316 13321 13629 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:48:09.019 13321 13321 I flutter : tame: frames 33 build avg 3 max 64 raster avg 65 max 178
+12-29 00:48:09.326 13321 13350 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:48:09.326 13321 13350 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:48:09.350 13321 13659 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:48:10.461 13321 13350 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:48:10.461 13321 13350 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:48:11.018 13321 13321 I flutter : tame: frames 13 build avg 9 max 108 raster avg 81 max 330
+12-29 00:48:11.410 13321 13671 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:48:12.629 13321 13350 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:48:12.629 13321 13350 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:48:12.646 13321 13688 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:48:13.017 13321 13321 I flutter : tame: frames 30 build avg 4 max 68 raster avg 77 max 161
+12-29 00:48:15.019 13321 13321 I flutter : tame: frames 24 build avg 2 max 30 raster avg 96 max 218
+12-29 00:48:17.060 13321 13321 I flutter : tame: frames 15 build avg 0 max 0 raster avg 76 max 116
+12-29 00:48:19.032 13321 13321 I flutter : tame: frames 35 build avg 1 max 14 raster avg 63 max 113
+12-29 00:48:21.036 13321 13321 I flutter : tame: frames 34 build avg 0 max 2 raster avg 64 max 145
+12-29 00:48:23.067 13321 13321 I flutter : tame: frames 31 build avg 1 max 21 raster avg 66 max 120
+12-29 00:48:25.027 13321 13321 I flutter : tame: frames 14 build avg 3 max 30 raster avg 104 max 361
+12-29 00:48:27.062 13321 13321 I flutter : tame: frames 24 build avg 1 max 24 raster avg 103 max 158
+12-29 00:48:29.018 13321 13321 I flutter : tame: frames 5 build avg 5 max 15 raster avg 298 max 702
+12-29 00:48:31.049 13321 13321 I flutter : tame: frames 7 build avg 0 max 5 raster avg 201 max 257
+12-29 00:48:31.786 13321 13328 I yer.tame_player: NativeAlloc concurrent copying GC freed 21899(793KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2672KB/5345KB, paused 24us,11us total 497.673ms
+12-29 00:48:33.068 13321 13321 I flutter : tame: frames 15 build avg 7 max 112 raster avg 213 max 289
+12-29 00:48:35.019 13321 13321 I flutter : tame: frames 8 build avg 0 max 2 raster avg 247 max 370
+12-29 00:48:35.064   501   519 V WindowManager:     info={id=66 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{3c4b909 TaskFragment{dc6d2ba mode=multi-window}}} m=OPEN f=IN_TASK_WITH_EMBEDDED_ACTIVITY|IS_BEHIND_STARTING_WINDOW p=WCT{RemoteToken{f3b20ad Task{883a500 #11 type=standard A=1000:com.android.settings}}} leash=Surface(name=TaskFragment{dc6d2ba mode=fullscreen})/@0x6e350c2 sb=Rect(698, 0 - 1920, 1080) eb=Rect(698, 0 - 1920, 1080) eo=Point(698, 0) d=0},{WCT{RemoteToken{1ee7f11 TaskFragment{8961aa9 mode=multi-window}}} m=TO_FRONT f=IN_TASK_WITH_EMBEDDED_ACTIVITY|IS_BEHIND_STARTING_WINDOW p=WCT{RemoteToken{f3b20ad Task{883a500 #11 type=standard A=1000:com.android.settings}}} leash=Surface(name=TaskFragment{8961aa9 mode=fullscreen})/@0x1fdae4c sb=Rect(0, 0 - 698, 1080) eb=Rect(0, 0 - 698, 1080) d=0},{WCT{RemoteToken{f3b20ad Task{883a500 #11 type=standard A=1000:com.android.settings}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=11)/@0x450fcd7 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0},{WCT{RemoteToken{df0fea0 Task{4fe8ae6 #35 type=standard I=com.tameplayer.tame_player/.MainActivity}}} m=TO_BACK f=NONE leash=Surface(name=Task=35)/@0xa9c0607 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0}]}
+12-29 00:48:35.117   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@7ff8b39, appThread = android.app.IApplicationThread$Stub$Proxy@b4fd57e, debugName = LauncherToDream }}
+12-29 00:48:35.117   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@17e7adf, appThread = android.app.IApplicationThread$Stub$Proxy@3c4732c, debugName = QuickstepLaunchHome }}
+12-29 00:48:36.329 13321 13688 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:48:37.017 13321 13321 I flutter : tame: frames 3 build avg 1 max 4 raster avg 197 max 241
+12-29 00:49:10.020 13943 13943 E ackageinstaller: Not starting debugger since process cannot load the jdwp agent.
+12-29 00:50:21.608   501   584 D ActivityManager: freezing 13321 com.tameplayer.tame_player
+12-29 00:51:08.737   501   522 D ActivityManager: sync unfroze 13321 com.tameplayer.tame_player for 1
+12-29 00:51:09.654   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@8d4f9c6, appThread = android.app.IApplicationThread$Stub$Proxy@becdd87, debugName = LauncherToDream }}
+12-29 00:51:09.654   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@cc3a4b4, appThread = android.app.IApplicationThread$Stub$Proxy@2b428dd, debugName = QuickstepLaunchHome }}
+12-29 00:51:09.708   501   519 V WindowManager:     info={id=77 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{df0fea0 Task{4fe8ae6 #35 type=standard I=com.tameplayer.tame_player/.MainActivity}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=35)/@0xa9c0607 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0},{WCT{RemoteToken{3c4b909 TaskFragment{dc6d2ba mode=multi-window}}} m=CLOSE f=IN_TASK_WITH_EMBEDDED_ACTIVITY p=WCT{RemoteToken{f3b20ad Task{883a500 #11 type=standard A=1000:com.android.settings}}} leash=Surface(name=TaskFragment{dc6d2ba mode=fullscreen})/@0x6e350c2 sb=Rect(698, 0 - 1920, 1080) eb=Rect(698, 0 - 1920, 1080) eo=Point(698, 0) d=0},{WCT{RemoteToken{1ee7f11 TaskFragment{8961aa9 mode=multi-window}}} m=CLOSE f=IN_TASK_WITH_EMBEDDED_ACTIVITY p=WCT{RemoteToken{f3b20ad Task{883a500 #11 type=standard A=1000:com.android.settings}}} leash=Surface(name=TaskFragment{8961aa9 mode=fullscreen})/@0x1fdae4c sb=Rect(0, 0 - 698, 1080) eb=Rect(0, 0 - 698, 1080) d=0},{WCT{RemoteToken{f3b20ad Task{883a500 #11 type=standard A=1000:com.android.settings}}} m=CLOSE f=NONE leash=Surface(name=Task=11)/@0x450fcd7 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0}]}
+12-29 00:51:09.799   501   878 I ImeTracker: com.tameplayer.tame_player:36fa0da4: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-29 00:51:09.800   501   878 I ImeTracker: com.tameplayer.tame_player:36fa0da4: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-29 00:51:09.803 12241 12241 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.tameplayer.tame_player fieldId=0 fieldName=null extras=null}, false)
+12-29 00:51:10.264   501  1166 I ActivityManager: Force stopping com.tameplayer.tame_player appid=10190 user=0: from pid 14429
+12-29 00:51:10.265   501  1166 I ActivityManager: Killing 13321:com.tameplayer.tame_player/u0a190 (adj 0): stop com.tameplayer.tame_player due to from pid 14429
+12-29 00:51:10.266   501  1166 W ActivityTaskManager: Force removing ActivityRecord{29b9541 u0 com.tameplayer.tame_player/.MainActivity t35 f}}: app died, no saved state
+12-29 00:51:10.271   800   833 V WindowManagerShell: Transition requested: android.os.BinderProxy@9dd0b38 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=35 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.tameplayer.tame_player/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity} numActivities=0 lastActiveTime=1331005 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@1d90711} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-29 00:51:10.318   501  1311 V ActivityManager: Got obituary of 13321:com.tameplayer.tame_player
+12-29 00:51:10.328   501  1781 I ImeTracker: com.tameplayer.tame_player:26082ea7: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-29 00:51:10.330   501  2456 I WindowManager: WIN DEATH: Window{266b1a0 u0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity}
+12-29 00:51:10.330   501  2456 W InputManager-JNI: Input channel object '266b1a0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity (client)' was disposed without first being removed with the input manager!
+12-29 00:51:10.331   501  1781 I ImeTracker: com.tameplayer.tame_player:26082ea7: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-29 00:51:10.340   501   523 W WindowManager: Failed to deliver inset control state change to w=Window{266b1a0 u0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity EXITING}
+12-29 00:51:10.368   995   995 D CarrierSvcBindHelper: onHandleForceStop: [com.tameplayer.tame_player]
+12-29 00:51:10.559   501   519 V WindowManager: Sent Transition #78 createdAt=12-29 00:51:10.266 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=35 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.tameplayer.tame_player/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity} numActivities=0 lastActiveTime=1331005 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{df0fea0 Task{4fe8ae6 #35 type=standard I=com.tameplayer.tame_player/.MainActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-29 00:51:10.560   501   519 V WindowManager:     info={id=78 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{df0fea0 Task{4fe8ae6 #35 type=standard I=com.tameplayer.tame_player/.MainActivity}}} m=CLOSE f=NONE leash=Surface(name=Task=35)/@0xa9c0607 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0},{WCT{RemoteToken{655d797 Task{8f0060f #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x3af3da6 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{f9b233c token=android.os.Binder@9482ad3})/@0xf9641b7 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0}]}
+12-29 00:51:10.561   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@8d4f9c6, appThread = android.app.IApplicationThread$Stub$Proxy@becdd87, debugName = LauncherToDream }}
+12-29 00:51:10.561   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@cc3a4b4, appThread = android.app.IApplicationThread$Stub$Proxy@2b428dd, debugName = QuickstepLaunchHome }}
+12-29 00:51:10.605   501   878 W WindowManager: Exception thrown during dispatchAppVisibility Window{266b1a0 u0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity EXITING}
+12-29 00:51:11.449   501   789 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.tameplayer.tame_player/.MainActivity} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-29 00:51:11.453   800   833 V WindowManagerShell: Transition requested: android.os.BinderProxy@578d681 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=36 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.tameplayer.tame_player/.MainActivity } baseActivity=ComponentInfo{com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity} topActivity=ComponentInfo{com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity} origActivity=null realActivity=ComponentInfo{com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity} numActivities=1 lastActiveTime=1333718 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@e94d326} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{317ab67 com.tameplayer.tame_player.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-29 00:51:11.483 14453 14453 I yer.tame_player: Using CollectorTypeCC GC.
+12-29 00:51:11.484   501   531 I ActivityManager: Start proc 14453:com.tameplayer.tame_player/u0a190 for next-top-activity {com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity}
+12-29 00:51:11.488 14453 14453 W yer.tame_player: Unexpected CPU variant for x86: x86_64.
+12-29 00:51:11.488 14453 14453 W yer.tame_player: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-29 00:51:11.498 14453 14453 E yer.tame_player: Not starting debugger since process cannot load the jdwp agent.
+12-29 00:51:11.513   501   789 D CoreBackPreview: Window{564b153 u0 Splash Screen com.tameplayer.tame_player}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ebb2fbc, mPriority=0, mIsAnimationCallback=false}
+12-29 00:51:11.753 14453 14453 D nativeloader: Configuring clns-6 for other apk /data/app/~~eVoqA3VnQOAccKHS4VOrSQ==/com.tameplayer.tame_player-kg8w6P-tQx-PDA_LheBGZA==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~eVoqA3VnQOAccKHS4VOrSQ==/com.tameplayer.tame_player-kg8w6P-tQx-PDA_LheBGZA==/lib/x86_64:/data/app/~~eVoqA3VnQOAccKHS4VOrSQ==/com.tameplayer.tame_player-kg8w6P-tQx-PDA_LheBGZA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.tameplayer.tame_player
+12-29 00:51:11.764   501   519 V WindowManager: Sent Transition #79 createdAt=12-29 00:51:11.417 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=36 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.tameplayer.tame_player/.MainActivity } baseActivity=ComponentInfo{com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity} topActivity=ComponentInfo{com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity} origActivity=null realActivity=ComponentInfo{com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity} numActivities=1 lastActiveTime=1333718 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{ebb45a7 Task{410abb6 #36 type=standard I=com.tameplayer.tame_player/.MainActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{b1fba54 com.tameplayer.tame_player.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-29 00:51:11.764   501   519 V WindowManager:     info={id=79 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{ebb45a7 Task{410abb6 #36 type=standard I=com.tameplayer.tame_player/.MainActivity}}} m=OPEN f=NONE leash=Surface(name=Task=36)/@0xeedd6c1 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0},{WCT{RemoteToken{655d797 Task{8f0060f #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x3af3da6 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0}]}
+12-29 00:51:11.767   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@8d4f9c6, appThread = android.app.IApplicationThread$Stub$Proxy@becdd87, debugName = LauncherToDream }}
+12-29 00:51:11.767   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@cc3a4b4, appThread = android.app.IApplicationThread$Stub$Proxy@2b428dd, debugName = QuickstepLaunchHome }}
+12-29 00:51:11.915 14453 14453 V GraphicsEnvironment: ANGLE GameManagerService for com.tameplayer.tame_player: false
+12-29 00:51:11.915 14453 14453 V GraphicsEnvironment: com.tameplayer.tame_player is not listed in per-application setting
+12-29 00:51:12.092 14470 14470 E .android.chrome: Not starting debugger since process cannot load the jdwp agent.
+12-29 00:51:12.175 14453 14453 I flutter : [IMPORTANT:flutter/shell/common/shell.cc(521)] [Action Required]: Impeller opt-out deprecated.
+12-29 00:51:12.175 14453 14453 I flutter :     The application opted out of Impeller by either using the
+12-29 00:51:12.175 14453 14453 I flutter :     `--no-enable-impeller` flag or the
+12-29 00:51:12.175 14453 14453 I flutter :     `io.flutter.embedding.android.EnableImpeller` `AndroidManifest.xml` entry.
+12-29 00:51:12.175 14453 14453 I flutter :     These options are going to go away in an upcoming Flutter release. Remove
+12-29 00:51:12.175 14453 14453 I flutter :     the explicit opt-out. If you need to opt-out, please report a bug describing
+12-29 00:51:12.175 14453 14453 I flutter :     the issue.
+12-29 00:51:12.175 14453 14453 I flutter : 
+12-29 00:51:12.175 14453 14453 I flutter :     https://github.com/flutter/flutter/issues/new?template=02_bug.yml
+12-29 00:51:12.175 14453 14453 I flutter : 
+12-29 00:51:12.168 14453 14453 W yer.tame_player: type=1400 audit(0.0:120): avc:  denied  { read } for  name="max_map_count" dev="proc" ino=93311 scontext=u:r:untrusted_app:s0:c190,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0 app=com.tameplayer.tame_player
+12-29 00:51:12.374   501  1899 D CoreBackPreview: Window{696619b u0 com.tameplayer.tame_player/com.tameplayer.tame_player.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ea2265f, mPriority=0, mIsAnimationCallback=false}
+12-29 00:51:12.568 14453 14453 I flutter : VideoOutput.Resize
+12-29 00:51:12.568 14453 14453 I flutter : {rect: {top: 0, left: 0, width: 1280, height: 720}, wid: 12582, handle: 134605988368304, id: 0}
+12-29 00:51:15.788   501   519 I ActivityTaskManager: Displayed com.tameplayer.tame_player/.MainActivity for user 0: +4s368ms
+12-29 00:51:15.788   501   519 I ActivityTaskManager: Fully drawn com.tameplayer.tame_player/.MainActivity: +4s368ms
+12-29 00:51:15.880   501  2456 I ImeTracker: com.tameplayer.tame_player:17a6a1d3: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-29 00:51:15.880   501  2456 I ImeTracker: com.tameplayer.tame_player:17a6a1d3: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-29 00:51:15.901 12241 12241 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.tameplayer.tame_player fieldId=0 fieldName=null extras=null}, false)
+12-29 00:51:15.948   501   878 W InputManager-JNI: Input channel object '564b153 Splash Screen com.tameplayer.tame_player (client)' was disposed without first being removed with the input manager!
+12-29 00:51:15.949   501  2456 D CoreBackPreview: Window{564b153 u0 Splash Screen com.tameplayer.tame_player EXITING}: Setting back callback null
+12-29 00:51:16.281 14453 14453 I flutter : tame: frames 1 build avg 9 max 9 raster avg 2878 max 2878
+12-29 00:51:18.062 14453 14546 D ProfileInstaller: Skipping profile installation for com.tameplayer.tame_player
+12-29 00:51:18.320 14453 14453 I flutter : tame: frames 4 build avg 16 max 43 raster avg 603 max 1166
+12-29 00:51:19.231 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:51:19.232 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:51:19.522 14453 14557 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:51:20.266 14453 14453 I flutter : tame: frames 9 build avg 1 max 7 raster avg 187 max 404
+12-29 00:51:22.267 14453 14453 I flutter : tame: frames 13 build avg 2 max 21 raster avg 198 max 565
+12-29 00:51:24.267 14453 14453 I flutter : tame: frames 11 build avg 0 max 4 raster avg 128 max 260
+12-29 00:51:26.282 14453 14453 I flutter : tame: frames 27 build avg 0 max 4 raster avg 86 max 134
+12-29 00:51:28.266 14453 14453 I flutter : tame: frames 14 build avg 0 max 0 raster avg 87 max 123
+12-29 00:51:30.268 14453 14453 I flutter : tame: frames 22 build avg 0 max 5 raster avg 102 max 223
+12-29 00:51:32.278 14453 14453 I flutter : tame: frames 28 build avg 0 max 3 raster avg 83 max 127
+12-29 00:51:34.299 14453 14453 I flutter : tame: frames 13 build avg 1 max 14 raster avg 90 max 122
+12-29 00:51:36.266 14453 14453 I flutter : tame: frames 27 build avg 0 max 5 raster avg 86 max 139
+12-29 00:51:38.272 14453 14453 I flutter : tame: frames 22 build avg 4 max 94 raster avg 100 max 475
+12-29 00:51:39.826 14453 14557 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:51:40.266 14453 14453 I flutter : tame: frames 30 build avg 4 max 60 raster avg 78 max 184
+12-29 00:51:42.266 14453 14453 I flutter : tame: frames 15 build avg 3 max 16 raster avg 73 max 205
+12-29 00:51:42.643 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:51:42.646 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:51:43.087 14453 14610 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:51:44.269 14453 14453 I flutter : tame: frames 28 build avg 3 max 64 raster avg 84 max 252
+12-29 00:51:46.029 14453 14610 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:51:46.268 14453 14453 I flutter : tame: frames 35 build avg 1 max 21 raster avg 66 max 132
+12-29 00:51:48.266 14453 14453 I flutter : tame: frames 16 build avg 5 max 48 raster avg 68 max 219
+12-29 00:51:48.268 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:51:48.271 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:51:49.462 14453 14640 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:51:50.269 14453 14453 I flutter : tame: frames 33 build avg 7 max 116 raster avg 73 max 240
+12-29 00:51:51.000 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:51:51.001 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:51:52.269 14453 14453 I flutter : tame: frames 30 build avg 1 max 9 raster avg 80 max 314
+12-29 00:51:54.272 14453 14453 I flutter : tame: frames 12 build avg 0 max 3 raster avg 90 max 153
+12-29 00:51:56.274 14453 14453 I flutter : tame: frames 32 build avg 2 max 32 raster avg 71 max 157
+12-29 00:51:58.266 14453 14453 I flutter : tame: frames 36 build avg 0 max 9 raster avg 62 max 103
+12-29 00:52:00.317 14453 14453 I flutter : tame: frames 17 build avg 0 max 0 raster avg 60 max 107
+12-29 00:52:02.266 14453 14453 I flutter : tame: frames 34 build avg 1 max 19 raster avg 69 max 149
+12-29 00:52:03.374 14453 14657 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:04.267 14453 14453 I flutter : tame: frames 33 build avg 3 max 55 raster avg 65 max 120
+12-29 00:52:04.430 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:04.430 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:04.440 14453 14688 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:05.661 14453 14688 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:06.267 14453 14453 I flutter : tame: frames 28 build avg 3 max 75 raster avg 80 max 213
+12-29 00:52:08.043 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:08.044 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:08.078 14453 14716 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:08.330 14453 14453 I flutter : tame: frames 16 build avg 3 max 28 raster avg 69 max 349
+12-29 00:52:09.145 14453 14716 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:10.199 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:10.199 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:10.266 14453 14453 I flutter : tame: frames 30 build avg 4 max 56 raster avg 79 max 310
+12-29 00:52:10.372 14453 14733 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:12.286 14453 14453 I flutter : tame: frames 28 build avg 2 max 26 raster avg 90 max 423
+12-29 00:52:14.266 14453 14453 I flutter : tame: frames 14 build avg 1 max 15 raster avg 85 max 166
+12-29 00:52:15.629 14453 14733 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:16.123 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:16.123 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:16.356 14453 14453 I flutter : tame: frames 29 build avg 2 max 38 raster avg 78 max 216
+12-29 00:52:18.281 14453 14453 I flutter : tame: frames 11 build avg 10 max 86 raster avg 111 max 265
+12-29 00:52:18.357 14453 14770 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:19.293 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:19.358 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:19.371 14453 14793 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:20.266 14453 14453 I flutter : tame: frames 28 build avg 3 max 42 raster avg 85 max 262
+12-29 00:52:20.845 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:20.846 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:20.869 14453 14806 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:21.921 14453 14806 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:22.290 14453 14453 I flutter : tame: frames 28 build avg 3 max 23 raster avg 85 max 255
+12-29 00:52:23.042 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:23.042 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:23.127 14453 14826 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:24.266 14453 14453 I flutter : tame: frames 17 build avg 1 max 19 raster avg 62 max 130
+12-29 00:52:26.267 14453 14453 I flutter : tame: frames 25 build avg 2 max 41 raster avg 95 max 295
+12-29 00:52:28.277 14453 14453 I flutter : tame: frames 30 build avg 3 max 74 raster avg 72 max 132
+12-29 00:52:29.136 14453 14826 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:30.274 14453 14453 I flutter : tame: frames 35 build avg 2 max 65 raster avg 61 max 105
+12-29 00:52:30.448 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:30.449 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:30.495 14453 14854 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:31.577 14453 14854 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:32.270 14453 14453 I flutter : tame: frames 7 build avg 4 max 23 raster avg 164 max 316
+12-29 00:52:33.684 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:33.721 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:33.740 14453 14882 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:34.294 14453 14453 I flutter : tame: frames 34 build avg 4 max 62 raster avg 74 max 325
+12-29 00:52:35.338 14453 14882 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:36.273 14453 14453 I flutter : tame: frames 12 build avg 3 max 13 raster avg 101 max 188
+12-29 00:52:36.754 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:36.754 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:36.860 14453 14909 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:38.316 14453 14453 I flutter : tame: frames 32 build avg 3 max 48 raster avg 70 max 149
+12-29 00:52:40.326 14453 14453 I flutter : tame: frames 28 build avg 5 max 112 raster avg 75 max 182
+12-29 00:52:42.291 14453 14453 I flutter : tame: frames 32 build avg 1 max 40 raster avg 69 max 109
+12-29 00:52:43.784 14453 14909 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:44.267 14453 14453 I flutter : tame: frames 16 build avg 0 max 3 raster avg 75 max 115
+12-29 00:52:44.786 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:44.786 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:46.196 14453 14937 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:46.266 14453 14453 I flutter : tame: frames 29 build avg 1 max 8 raster avg 80 max 348
+12-29 00:52:48.281 14453 14453 I flutter : tame: frames 38 build avg 2 max 61 raster avg 62 max 271
+12-29 00:52:48.680 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:48.740 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:48.819 14453 14963 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:50.303 14453 14453 I flutter : tame: frames 13 build avg 2 max 15 raster avg 108 max 324
+12-29 00:52:50.310 14453 14963 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:51.656 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:51.657 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:51.717 14453 14993 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:52.301 14453 14453 I flutter : tame: frames 32 build avg 1 max 7 raster avg 67 max 295
+12-29 00:52:54.278 14453 14453 I flutter : tame: frames 13 build avg 6 max 70 raster avg 95 max 172
+12-29 00:52:56.268 14453 14453 I flutter : tame: frames 30 build avg 0 max 6 raster avg 78 max 145
+12-29 00:52:56.299 14453 14993 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:57.548 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:52:57.549 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:52:57.567 14453 15020 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:52:58.270 14453 14453 I flutter : tame: frames 28 build avg 1 max 12 raster avg 84 max 327
+12-29 00:52:58.720 14453 15020 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:00.271 14453 14453 I flutter : tame: frames 29 build avg 3 max 22 raster avg 76 max 207
+12-29 00:53:01.497 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:53:01.548 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:53:01.556 14453 15065 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:02.272 14453 14453 I flutter : tame: frames 18 build avg 1 max 8 raster avg 60 max 102
+12-29 00:53:02.500 14453 15065 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:03.734 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:53:03.734 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:53:04.312 14453 14453 I flutter : tame: frames 29 build avg 2 max 18 raster avg 87 max 321
+12-29 00:53:05.839 14453 15085 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:06.266 14453 14453 I flutter : tame: frames 29 build avg 4 max 71 raster avg 81 max 200
+12-29 00:53:07.025 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:53:07.025 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:53:08.285 14453 14453 I flutter : tame: frames 12 build avg 8 max 68 raster avg 107 max 348
+12-29 00:53:09.781 14453 14459 I yer.tame_player: Background young concurrent copying GC freed 52470(1778KB) AllocSpace objects, 0(0B) LOS objects, 38% free, 2889KB/4725KB, paused 18us,11us total 119.823ms
+12-29 00:53:09.979 14453 15102 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:10.271 14453 14453 I flutter : tame: frames 27 build avg 0 max 12 raster avg 86 max 199
+12-29 00:53:11.229 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:53:11.229 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:53:12.266 14453 14453 I flutter : tame: frames 17 build avg 2 max 25 raster avg 70 max 160
+12-29 00:53:12.347 14453 15124 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:14.273 14453 14453 I flutter : tame: frames 26 build avg 3 max 15 raster avg 95 max 250
+12-29 00:53:14.968 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:53:14.968 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:53:15.982 14453 15154 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:16.286 14453 14453 I flutter : tame: frames 27 build avg 8 max 120 raster avg 85 max 230
+12-29 00:53:17.105 14453 15154 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:18.204 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:53:18.205 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:53:18.276 14453 14453 I flutter : tame: frames 15 build avg 3 max 22 raster avg 71 max 102
+12-29 00:53:18.343 14453 15198 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:20.267 14453 14453 I flutter : tame: frames 29 build avg 0 max 10 raster avg 87 max 358
+12-29 00:53:22.277 14453 14453 I flutter : tame: frames 30 build avg 0 max 10 raster avg 71 max 136
+12-29 00:53:24.269 14453 14453 I flutter : tame: frames 16 build avg 0 max 5 raster avg 65 max 155
+12-29 00:53:26.227 14453 15198 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:26.297 14453 14453 I flutter : tame: frames 34 build avg 2 max 13 raster avg 67 max 117
+12-29 00:53:28.047 14453 14506 D yer.tame_player: PlayerBase::PlayerBase()
+12-29 00:53:28.047 14453 14506 D yer.tame_player: TrackPlayerBase::TrackPlayerBase()
+12-29 00:53:28.069 14453 15234 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:28.304 14453 14453 I flutter : tame: frames 33 build avg 2 max 33 raster avg 72 max 202
+12-29 00:53:30.297 14453 14453 I flutter : tame: frames 8 build avg 1 max 8 raster avg 142 max 280
+12-29 00:53:32.017 14453 15234 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:53:32.274 14453 14453 I flutter : tame: frames 29 build avg 4 max 51 raster avg 92 max 324
+12-29 00:53:34.266 14453 14453 I flutter : tame: frames 12 build avg 2 max 9 raster avg 98 max 166
+12-29 00:53:36.266 14453 14453 I flutter : tame: frames 14 build avg 1 max 13 raster avg 88 max 114
+12-29 00:53:38.431 14453 14453 I flutter : tame: frames 19 build avg 1 max 14 raster avg 172 max 696
+12-29 00:53:38.751   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@8d4f9c6, appThread = android.app.IApplicationThread$Stub$Proxy@becdd87, debugName = LauncherToDream }}
+12-29 00:53:38.751   800   833 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@cc3a4b4, appThread = android.app.IApplicationThread$Stub$Proxy@2b428dd, debugName = QuickstepLaunchHome }}
+12-29 00:53:38.758   501   519 V WindowManager:     info={id=80 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{b99b9cf Task{e36d32c #37 type=standard A=1000:com.android.settings}}} m=OPEN f=NONE leash=Surface(name=Task=37)/@0x1f994a9 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0},{WCT{RemoteToken{ebb45a7 Task{410abb6 #36 type=standard I=com.tameplayer.tame_player/.MainActivity}}} m=TO_BACK f=NONE leash=Surface(name=Task=36)/@0xeedd6c1 sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1920, 1080) d=0}]}
+12-29 00:53:40.266 14453 14453 I flutter : tame: frames 6 build avg 0 max 2 raster avg 214 max 256
+12-29 00:53:40.486 14453 15234 D yer.tame_player: PlayerBase::stop() from IPlayer
+12-29 00:54:57.892   501   584 D ActivityManager: freezing 14453 com.tameplayer.tame_player
+12-29 00:56:56.556  4810  4810 D AndroidRuntime: Shutting down VM

@@ -1,0 +1,68 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
+  package: com.tameplayer.tame_player
+    Historical Process Exit for uid=10190
+        ApplicationExitInfo #0:
+          timestamp=2026-12-29 00:51:10.265 pid=13321 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=114MB rss=239MB description=stop com.tameplayer.tame_player due to from pid 14429 state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-29 00:47:30.717 pid=12747 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=97MB rss=221MB description=stop com.tameplayer.tame_player due to from pid 13255 state=empty trace=null
+        ApplicationExitInfo #2:
+          timestamp=2026-12-29 00:45:48.173 pid=11286 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=107MB rss=233MB description=stop com.tameplayer.tame_player due to from pid 12691 state=empty trace=null
+        ApplicationExitInfo #3:
+          timestamp=2026-12-29 00:43:02.011 pid=10990 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=84MB rss=208MB description=stop com.tameplayer.tame_player due to from pid 11226 state=empty trace=null
+        ApplicationExitInfo #4:
+          timestamp=2026-12-29 00:42:24.594 pid=10398 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.tameplayer.tame_player due to from pid 10928 state=empty trace=null
+        ApplicationExitInfo #5:
+          timestamp=2026-12-29 00:42:05.487 pid=10248 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.tameplayer.tame_player due to from pid 10339 state=empty trace=null
+        ApplicationExitInfo #6:
+          timestamp=2026-12-29 00:41:40.062 pid=10099 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.tameplayer.tame_player due to from pid 10189 state=empty trace=null
+        ApplicationExitInfo #7:
+          timestamp=2026-12-29 00:41:10.225 pid=9879 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=88MB rss=190MB description=stop com.tameplayer.tame_player due to from pid 10031 state=empty trace=null
+        ApplicationExitInfo #8:
+          timestamp=2026-12-29 00:40:50.259 pid=9460 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.tameplayer.tame_player due to from pid 9821 state=empty trace=null
+        ApplicationExitInfo #9:
+          timestamp=2026-12-29 00:40:22.548 pid=9217 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.tameplayer.tame_player due to from pid 9306 state=empty trace=null
+        ApplicationExitInfo #10:
+          timestamp=2026-12-29 00:39:52.038 pid=9086 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=98MB rss=223MB description=stop com.tameplayer.tame_player due to from pid 9159 state=empty trace=null
+        ApplicationExitInfo #11:
+          timestamp=2026-12-29 00:39:32.770 pid=8939 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.tameplayer.tame_player due to from pid 9029 state=empty trace=null
+        ApplicationExitInfo #12:
+          timestamp=2026-12-29 00:39:06.816 pid=8792 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.tameplayer.tame_player due to from pid 8880 state=empty trace=null
+        ApplicationExitInfo #13:
+          timestamp=2026-12-29 00:38:38.025 pid=8646 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.tameplayer.tame_player due to from pid 8733 state=empty trace=null
+        ApplicationExitInfo #14:
+          timestamp=2026-12-29 00:38:19.105 pid=8470 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=98MB rss=225MB description=stop com.tameplayer.tame_player due to from pid 8557 state=empty trace=null
+        ApplicationExitInfo #15:
+          timestamp=2026-12-29 00:37:54.245 pid=8321 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process=com.tameplayer.tame_player reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.tameplayer.tame_player due to from pid 8410 state=empty trace=null

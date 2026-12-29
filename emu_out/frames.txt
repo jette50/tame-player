@@ -1,0 +1,31 @@
+12-29 00:31:51.510  6145  6145 I flutter : tame: frames 6 build avg 0 max 1 raster avg 272 max 514
+12-29 00:31:53.543  6145  6145 I flutter : tame: frames 5 build avg 2 max 11 raster avg 280 max 675
+12-29 00:31:55.503  6145  6145 I flutter : tame: frames 18 build avg 0 max 7 raster avg 134 max 226
+== calm menu
+sent 40 counted at once 0 after 9212 ms
+counted 0
+12-29 00:32:01.533  6145  6145 I flutter : tame: frames 23 build avg 3 max 47 raster avg 106 max 225
+12-29 00:32:03.530  6145  6145 I flutter : tame: frames 23 build avg 0 max 6 raster avg 104 max 150
+12-29 00:32:05.523  6145  6145 I flutter : tame: frames 8 build avg 5 max 41 raster avg 162 max 292
+12-29 00:32:07.503  6145  6145 I flutter : tame: frames 24 build avg 0 max 16 raster avg 102 max 163
+12-29 00:32:09.513  6145  6145 I flutter : tame: frames 12 build avg 0 max 0 raster avg 104 max 161
+12-29 00:32:11.520  6145  6145 I flutter : tame: frames 24 build avg 0 max 6 raster avg 98 max 165
+== calm settings
+12-29 00:32:23.503  6145  6145 I flutter : tame: frames 15 build avg 6 max 66 raster avg 181 max 327
+12-29 00:32:25.503  6145  6145 I flutter : tame: frames 7 build avg 10 max 40 raster avg 232 max 275
+12-29 00:32:27.505  6145  6145 I flutter : tame: frames 11 build avg 17 max 48 raster avg 225 max 376
+12-29 00:32:29.568  6145  6145 I flutter : tame: frames 7 build avg 0 max 0 raster avg 197 max 313
+== busy menu
+sent 40 counted at once 40 after 9819 ms
+counted 40
+12-29 00:32:45.524  6145  6145 I flutter : tame: frames 4 build avg 5 max 18 raster avg 305 max 347
+12-29 00:32:47.509  6145  6145 I flutter : tame: frames 5 build avg 37 max 102 raster avg 314 max 390
+12-29 00:32:49.518  6145  6145 I flutter : tame: frames 12 build avg 11 max 48 raster avg 241 max 317
+12-29 00:32:51.565  6145  6145 I flutter : tame: frames 6 build avg 5 max 28 raster avg 292 max 338
+12-29 00:32:53.521  6145  6145 I flutter : tame: frames 7 build avg 0 max 0 raster avg 187 max 296
+12-29 00:32:55.614  6145  6145 I flutter : tame: frames 12 build avg 0 max 0 raster avg 184 max 347
+== busy settings
+12-29 00:33:09.515  6145  6145 I flutter : tame: frames 4 build avg 86 max 191 raster avg 486 max 597
+12-29 00:33:11.533  6145  6145 I flutter : tame: frames 4 build avg 9 max 33 raster avg 448 max 558
+12-29 00:33:13.512  6145  6145 I flutter : tame: frames 4 build avg 31 max 67 raster avg 543 max 589
+12-29 00:33:15.508  6145  6145 I flutter : tame: frames 4 build avg 23 max 38 raster avg 478 max 516

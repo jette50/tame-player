@@ -1,0 +1,40 @@
+12-29 00:52:51.717 14453 14993 D AudioTrack: stop(80): called with 0 frames delivered
+12-29 00:52:56.300 14453 14993 D AudioTrack: stop(80): called with 184939 frames delivered
+12-29 00:52:57.549 14453 14506 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-29 00:52:57.567 14453 14506 E libOpenSLES: Configuration error: unknown key
+12-29 00:52:57.567 14453 14506 W libOpenSLES: Leaving AndroidConfiguration::GetConfiguration (SL_RESULT_PARAMETER_INVALID)
+12-29 00:52:57.575 14453 15020 D AudioTrack: stop(81): called with 0 frames delivered
+12-29 00:52:58.720 14453 15020 D AudioTrack: stop(81): called with 46746 frames delivered
+12-29 00:53:01.548 14453 14506 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-29 00:53:01.555 14453 14506 E libOpenSLES: Configuration error: unknown key
+12-29 00:53:01.555 14453 14506 W libOpenSLES: Leaving AndroidConfiguration::GetConfiguration (SL_RESULT_PARAMETER_INVALID)
+12-29 00:53:01.556 14453 15065 D AudioTrack: stop(82): called with 0 frames delivered
+12-29 00:53:02.500 14453 15065 D AudioTrack: stop(82): called with 41454 frames delivered
+12-29 00:53:03.735 14453 14506 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-29 00:53:03.742 14453 14506 E libOpenSLES: Configuration error: unknown key
+12-29 00:53:03.742 14453 14506 W libOpenSLES: Leaving AndroidConfiguration::GetConfiguration (SL_RESULT_PARAMETER_INVALID)
+12-29 00:53:05.843 14453 15085 D AudioTrack: stop(83): called with 81980 frames delivered
+12-29 00:53:07.025 14453 14506 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-29 00:53:07.033 14453 14506 E libOpenSLES: Configuration error: unknown key
+12-29 00:53:07.033 14453 14506 W libOpenSLES: Leaving AndroidConfiguration::GetConfiguration (SL_RESULT_PARAMETER_INVALID)
+12-29 00:53:09.980 14453 15102 D AudioTrack: stop(84): called with 119952 frames delivered
+12-29 00:53:11.229 14453 14506 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-29 00:53:11.234 14453 14506 E libOpenSLES: Configuration error: unknown key
+12-29 00:53:11.234 14453 14506 W libOpenSLES: Leaving AndroidConfiguration::GetConfiguration (SL_RESULT_PARAMETER_INVALID)
+12-29 00:53:12.348 14453 15124 D AudioTrack: stop(85): called with 46820 frames delivered
+12-29 00:53:14.968 14453 14506 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-29 00:53:14.972 14453 14506 E libOpenSLES: Configuration error: unknown key
+12-29 00:53:14.972 14453 14506 W libOpenSLES: Leaving AndroidConfiguration::GetConfiguration (SL_RESULT_PARAMETER_INVALID)
+12-29 00:53:15.983 14453 15154 D AudioTrack: stop(86): called with 41996 frames delivered
+12-29 00:53:17.106 14453 15154 D AudioTrack: stop(86): called with 47628 frames delivered
+12-29 00:53:18.205 14453 14506 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-29 00:53:18.341 14453 14506 E libOpenSLES: Configuration error: unknown key
+12-29 00:53:18.342 14453 14506 W libOpenSLES: Leaving AndroidConfiguration::GetConfiguration (SL_RESULT_PARAMETER_INVALID)
+12-29 00:53:18.343 14453 15198 D AudioTrack: stop(87): called with 0 frames delivered
+12-29 00:53:26.227 14453 15198 D AudioTrack: stop(87): called with 329881 frames delivered
+12-29 00:53:28.048 14453 14506 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-29 00:53:28.069 14453 14506 E libOpenSLES: Configuration error: unknown key
+12-29 00:53:28.069 14453 14506 W libOpenSLES: Leaving AndroidConfiguration::GetConfiguration (SL_RESULT_PARAMETER_INVALID)
+12-29 00:53:28.069 14453 15234 D AudioTrack: stop(88): called with 0 frames delivered
+12-29 00:53:32.017 14453 15234 D AudioTrack: stop(88): called with 167946 frames delivered
+12-29 00:53:40.486 14453 15234 D AudioTrack: stop(88): called with 119952 frames delivered
