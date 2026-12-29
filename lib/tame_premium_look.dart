@@ -178,9 +178,9 @@ class TameLook {
     return TameLook(
       name,
       at(.33, .12),
-      down([page, page, page]),
+      down([on(.30, .21), on(.23, .12), page]),
       accent,
-      glow: at(.48, tv ? .22 : .32),
+      glow: at(.40, tv ? .17 : .25),
       edge: edge,
       dot: dot,
       tag: tag,
@@ -190,8 +190,8 @@ class TameLook {
       about: about,
       selected: selected,
       selectedSub: selectedSub,
-      lit: down([on(.36, .36), on(.36, .272), on(.38, .216)]),
-      later: down([on(.29, .172), on(.3, .132), on(.32, .102)]),
+      lit: down([on(.32, .35), on(.32, .28), on(.34, .21)]),
+      later: down([on(.30, .25), on(.29, .20), on(.31, .15)]),
       panel: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [on(.24, .3), on(.25, .22), on(.26, .172)], stops: const [0, .45, 1]),
       strip: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [on(.21, .35), on(.27, .225)]),
     );
@@ -245,7 +245,7 @@ class LookGlow extends StatelessWidget {
       gradient: RadialGradient(
         center: const Alignment(0.48, -1.16),
         radius: 1.055,
-        colors: [color.withValues(alpha: 0.63), color.withValues(alpha: 0.26), color.withValues(alpha: 0)],
+        colors: [color.withValues(alpha: 0.38), color.withValues(alpha: 0.14), color.withValues(alpha: 0)],
         stops: const [0, 0.55, 1],
         transform: const _Flatten(0.33, -1.16),
       ),
@@ -644,24 +644,61 @@ class SoftEdges extends StatelessWidget {
       );
 }
 
-/// Marks the playing channel with a small triangle and a soft glow.
+/// A restrained, high-contrast play indicator with no colored halo.
 class PlayMark extends StatelessWidget {
   final double size;
   final Color color;
   const PlayMark({super.key, this.size = 20, this.color = TameText.playing});
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: size * .72,
-        height: size, // without this it had no height in a column, and wasn't drawn at all
-        child: OverflowBox(
-          maxWidth: size * 1.4,
-          maxHeight: size * 1.4,
-          child: Icon(Icons.play_arrow_rounded, size: size, color: color, shadows: [
-            Shadow(color: color.withValues(alpha: .85), blurRadius: size * .32),
-            Shadow(color: color.withValues(alpha: .55), blurRadius: size * .75),
+    width: size * .8,
+    height: size,
+    child: Icon(Icons.play_arrow_rounded, size: size, color: color),
+  );
+}
+
+/// Visible TV controls use the same focus treatment as the program grid.
+/// Focus is owned by LiveScreen rather than separate Flutter focus nodes,
+/// so the existing remote hold and shortcut handling stays intact.
+class GuideNavButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final bool focused, active, primary;
+  final double fontSize;
+  final VoidCallback onTap;
+  const GuideNavButton({
+    super.key, required this.label, required this.onTap,
+    this.icon, this.focused = false, this.active = false,
+    this.primary = false, this.fontSize = 16,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final white = focused || primary;
+    final ink = white ? TameText.onSelected : Colors.white;
+    return Semantics(
+      button: true, selected: focused || active, label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque, onTap: onTap,
+        child: Container(
+          height: 34,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: white ? Colors.white : active ? const Color(0x25FFFFFF) : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: focused && primary ? Border.all(color: TameLook.end, width: 2) : null,
+            boxShadow: focused ? const [BoxShadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 3))] : null,
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) ...[Icon(icon, size: fontSize + 1, color: ink), const SizedBox(width: 6)],
+            Text(label, style: TextStyle(fontFamily: 'Inter', fontSize: fontSize, color: ink,
+              fontWeight: white || active ? FontWeight.w600 : FontWeight.w500)),
           ]),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// A show in the guide: words on one smooth surface, with a thin line before the next one. No box, except the white
@@ -700,87 +737,69 @@ class GuideCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = focused ? TameText.onSelected : TameText.primary;
     final x = lineX;
-    return Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
-      if (fill != null) ...[
-        DecoratedBox(decoration: BoxDecoration(gradient: fill)),
-        const Positioned(left: 0, right: 0, top: 0, height: 1, child: ColoredBox(color: Color(0x16FFFFFF))),
-        if (melt > 0)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: -melt,
-            height: melt,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [fill!.colors.last, fill!.colors.last.withValues(alpha: 0)],
+    return LayoutBuilder(builder: (context, box) {
+      // Keep EPG width/time accurate. Even very brief shows must never
+      // overflow their allocated width or obscure the next program.
+      final slim = compact || box.maxWidth < 72 * scale;
+      final inset = box.maxWidth < 25 ? 1.0 : 2.0;
+      final textPad = (slim ? 5.0 : pad).clamp(0.0, box.maxWidth / 5).toDouble();
+      final rightPad = textPad;
+      final edgeWidth = box.maxWidth < 36 ? 3.0 : 6.0;
+      return Stack(fit: StackFit.expand, clipBehavior: Clip.hardEdge, children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(first ? 1 : inset, 2, inset, 2),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(focused ? 9 : 4),
+            child: Stack(fit: StackFit.expand, children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: focused ? const Color(0xFFFAFBFD) : null,
+                  gradient: focused ? null : fill,
                 ),
               ),
-            ),
-          )
-        else
-          const Positioned(left: 0, right: 0, bottom: 0, height: 1, child: ColoredBox(color: Color(0x3A000000))),
-      ],
-      // a thin line cut in between two shows: dark, then light
-      if (!first) ...[
-        const Positioned(left: 0, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x46000000))),
-        const Positioned(left: 1, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x12FFFFFF))),
-      ] else
-        // the shows start in the shade of the channel side
-        const Positioned(
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: 15,
-          child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x80000000), Color(0x00000000)]))),
-        ),
-      if (focused || outlined)
-        Padding(
-          padding: EdgeInsets.fromLTRB(focused ? 1 : 3, focused ? 1 : 3, 3, focused ? 1 : 3),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: focused ? Colors.white : const Color(0x1AFFFFFF),
-              borderRadius: BorderRadius.circular(11),
-              border: focused ? null : Border.all(color: Colors.white, width: 2),
-              boxShadow: focused
-                  ? const [BoxShadow(color: Color(0x80000000), blurRadius: 20, offset: Offset(0, 6)), BoxShadow(color: Color(0x33FFFFFF), blurRadius: 14)]
-                  : null,
-            ),
-            child: focused
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(11),
-                    child: Align(alignment: Alignment.centerLeft, child: SizedBox(width: 7, height: double.infinity, child: ColoredBox(color: edge))),
-                  )
-                : null,
+              // One understated top highlight and a dark foot give the
+              // tile depth without a hard outline or large empty gaps.
+              if (!focused) ...[
+                const Positioned(left: 0, right: 0, top: 0, height: 1,
+                  child: ColoredBox(color: Color(0x20FFFFFF))),
+                const Positioned(left: 0, right: 0, bottom: 0, height: 1,
+                  child: ColoredBox(color: Color(0x52000000))),
+                if (x != null && x >= 0 && x < box.maxWidth)
+                  Positioned(left: x, top: 0, bottom: 0, width: 1, child: ColoredBox(color: line)),
+              ],
+              if (outlined && !focused)
+                DecoratedBox(decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: const Color(0x78FFFFFF)),
+                )),
+              if (focused)
+                Positioned(left: 0, top: 0, bottom: 0, width: edgeWidth, child: ColoredBox(color: edge)),
+              Padding(
+                padding: EdgeInsets.only(left: textPad + (focused ? edgeWidth : 0), right: rightPad),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      if (leading != null && !slim) leading!,
+                      Expanded(child: Text(title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontFamily: 'Inter', fontSize: (slim ? 12.5 : 14.6) * scale,
+                          height: 1.2, fontWeight: FontWeight.w600, color: ink))),
+                    ]),
+                    if (times != null && !slim) ...[
+                      SizedBox(height: 3 * scale),
+                      Text(times!, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontFamily: 'Inter', fontSize: 11.6 * scale, height: 1.2,
+                          fontWeight: FontWeight.w500, color: focused ? TameText.onSelectedSub : const Color(0xD9FFFFFF))),
+                    ],
+                  ],
+                ),
+              ),
+            ]),
           ),
         ),
-      if (x != null) Positioned(left: x - 1, top: -1, bottom: -1, width: 2, child: ColoredBox(color: line)),
-      Padding(
-        padding: EdgeInsets.fromLTRB((compact ? 7 : pad) + (focused ? 5 : 0), 0, shut ? 8 : 24, 0),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            if (leading != null) leading!,
-            Expanded(
-              child: Text(title,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontFamily: 'Inter', fontSize: (compact ? 12.5 : 14.6) * scale, height: 1.2, fontWeight: FontWeight.w600, color: ink)),
-            ),
-          ]),
-          if (times != null) ...[
-            SizedBox(height: 2 * scale),
-            Text(times!,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontFamily: 'Inter', fontSize: 11.6 * scale, height: 1.2, fontWeight: FontWeight.w400, color: focused ? TameText.onSelectedSub : const Color(0xBFFFFFFF))),
-          ],
-        ]),
-      ),
-    ]);
+      ]);
+    });
   }
 }
 
