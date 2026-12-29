@@ -4193,22 +4193,21 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (fcell != null) cells.add(fcell);
     final moving = _moving == ch.id;
     final strip = Stack(clipBehavior: Clip.none, children: [
-      // the channel you're on gets its own lighter strip, next to the white show
-      if (isCur)
-        Positioned(
-          left: 0,
-          width: kChW - 5,
-          top: 2,
-          bottom: 2,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(7),
-              gradient: _guideLook.strip,
-              boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 2))],
-            ),
+      // Each channel gets a quiet rounded tile, like the approved demo.
+      Positioned(
+        left: 0,
+        width: kChW - 6,
+        top: 2,
+        bottom: 2,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            gradient: isCur ? _guideLook.strip : null,
+            color: isCur ? null : const Color(0x0CFFFFFF),
+            border: Border.all(color: const Color(0x20FFFFFF)),
           ),
         ),
-      if (i > top && !isCur && i != row + 1) Positioned(left: 0, width: kChW - 5, top: 0, height: 1, child: const ColoredBox(color: Color(0x14FFFFFF))),
+      ),
       Positioned(left: 0, top: 0, width: kChW, height: rowH, child: _chCell(ch, i, isCur)),
       Positioned(left: kChW, top: 0, width: _guideWidth - kChW, height: rowH, child: Stack(clipBehavior: Clip.none, children: cells)),
       // the one you're moving is lifted out of the list, with arrows on it
@@ -4582,7 +4581,15 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           border: Border.all(color: const Color(0x28FFFFFF)),
           borderRadius: BorderRadius.circular(5),
         ),
-        child: Text(key, style: _guideText(12, weight: FontWeight.w600)),
+        child: key == '← →' || key == '↑ ↓'
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(key == '← →' ? Icons.arrow_back_rounded : Icons.arrow_upward_rounded,
+                  size: 12, color: TameText.primary),
+                const SizedBox(width: 2),
+                Icon(key == '← →' ? Icons.arrow_forward_rounded : Icons.arrow_downward_rounded,
+                  size: 12, color: TameText.primary),
+              ])
+            : Text(key, style: _guideText(12, weight: FontWeight.w600)),
       ),
       const SizedBox(width: 6),
       Text(label, style: _guideText(12, color: TameText.secondary)),

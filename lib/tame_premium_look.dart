@@ -752,12 +752,13 @@ class GuideCell extends StatelessWidget {
         Padding(
           padding: EdgeInsets.fromLTRB(first ? 1 : inset, 2, inset, 2),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(focused ? 9 : 4),
+            borderRadius: BorderRadius.circular(focused ? 9 : 8),
             child: Stack(fit: StackFit.expand, children: [
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: focused ? const Color(0xFFFAFBFD) : null,
                   gradient: focused ? null : fill,
+                  border: focused ? null : Border.all(color: const Color(0x1FFFFFFF)),
                 ),
               ),
               // One understated top highlight and a dark foot give the
