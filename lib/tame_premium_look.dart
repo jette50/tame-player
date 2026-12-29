@@ -57,10 +57,10 @@ class TameLook {
   /// Cocoa with a warm glow and burnt orange.
   static const cocoa = TameLook(
     'Cocoa & burnt orange',
-    Color(0xFF33201A),
-    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5A3826), Color(0xFF33201A), Color(0xFF160C09)], stops: [0, 0.46, 1]),
+    Color(0xFF30241E),
+    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4B3930), Color(0xFF30241E), Color(0xFF170F0C)], stops: [0, 0.46, 1]),
     Color(0xFFF2C14E),
-    glow: Color(0xFFA8683A),
+    glow: Color(0xFF966039),
     edge: Color(0xFFC8551B),
     dot: Color(0xFFD2601F),
     tag: Color(0xFFE07A3C),
