@@ -33,11 +33,11 @@ const double _guideInset = 48;
 const double _heroTop = 84;
 // Keep the filters fixed below the preview, then leave a separate clear gap
 // before the guide timeline. Header and footer sit on the same theme canvas.
-const double _guideFilterTop = 357;
-const double _guideHeroHeight = 410;
+const double _guideFilterTop = 321;
+const double _guideHeroHeight = 373;
 const double _timelineHeight = 28;
-const double _guideFooterHeight = 55; // the button hints, with open space above them
-const double _previewWidth = 440;
+const double _guideFooterHeight = 40;
+const double _previewWidth = 376;
 const double _previewHeight = _previewWidth * 9 / 16;
 const double _infoLeft = _guideInset;
 const double _clockWidth = 118;
@@ -129,14 +129,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   // Use the existing single D-pad focus owner. -1 is the schedule; 0/1/2
   // are the main navigation, program actions, and channel filter row.
   int _chromeBand = -1, _chromeIndex = 0;
+  bool _upFromGrid = false;
   bool get _chromeFocused => area == Area.guide && _chromeBand >= 0;
   (String, int, int, int)? _spot; // where you were in the guide when Back took you to full screen
   String setPage = 'main';
   double sw = 1280, sh = 720; // stage size: always fills the window exactly
   bool get roomy => true;
   // roomy: taller rows and wider half hours (about 2 hours across instead of 2½)
-  // seven channels on Small, then six, five and four
-  double get rowH => const {'xl': 55.0, 'large': 44.0, 'medium': 40.0}[app.opt('guidesize', _defSize)] ?? 35.0;
+  double get rowH => const {'xl': 55.0, 'large': 46.0, 'medium': 42.0}[app.opt('guidesize', _defSize)] ?? 37.0;
   double get _guideWidth => sw - 2 * _guideInset; // equal TV-safe margins on both sides
   double get pxPerMin => roomy ? (_guideWidth - kChW) / 120 : 980 / 150;
   static final String _defSize = Platform.isAndroid ? 'large' : 'small';
@@ -2256,8 +2256,20 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       });
 
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.arrowUp) {
+      // A tap at the visible edge opens the controls. A held Up keeps
+      // scrolling through earlier channels and never runs through the controls.
+      if (e is KeyRepeatEvent && _upFromGrid && area == Area.guide && _moving == null) {
+        if (row > 0) {
+          _chromeBand = -1;
+          _guideAct('scrollUp');
+        }
+        return KeyEventResult.handled;
+      }
+      if (e is! KeyRepeatEvent) _upFromGrid = false;
+    }
     if (_chromeFocused) {
-      final k = e.logicalKey;
       if (_isOkKey(k) || k == LogicalKeyboardKey.space || _isBackKey(k)) {
         if (_isBackKey(k)) _backKeyAt = DateTime.now();
         if (e is KeyUpEvent) _chromeAct(_isBackKey(k) ? 'back' : 'ok');
@@ -2278,7 +2290,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       return KeyEventResult.handled;
     }
     if (area == Area.input && !_noKbd) return KeyEventResult.ignored; // the text box handles its own keys
-    final k = e.logicalKey;
     if (_isBackKey(k)) {
       _backKeyAt = DateTime.now(); // also while it's held, and when it's let go
       // in the Remote guide Back lights up like the others; two quick presses leave
@@ -2422,6 +2433,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
     String? a;
     if (k == LogicalKeyboardKey.arrowUp) {
+      _upFromGrid = e is KeyDownEvent && area == Area.guide && _moving == null;
       a = 'up';
     } else if (k == LogicalKeyboardKey.arrowDown) {
       a = 'down';
@@ -2478,6 +2490,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
     // Not loaded yet / couldn't load
     if (list.isEmpty && area == Area.guide && (app.loading || app.error != null)) {
+      if (a == 'up') return _focusChrome(2);
       if (a == 'ok' && app.error != null) app.openAccount(app.active);
       if (a == 'menu' || a == 'left') _openSettings();
       if (a == 'back') _backOrExit();
@@ -2562,13 +2575,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (!_past && cursor.isBefore(now)) cursor = now;
     switch (a) {
       case 'up':
+        if (row <= top || list.isEmpty) return _focusChrome(2);
+        continue scrollUp;
+      scrollUp:
+      case 'scrollUp':
       case 'down':
-        if (a == 'up' && (row == 0 || list.isEmpty)) {
-          _focusChrome(2);
-          return;
-        }
         if (list.isEmpty) return;
-        row = (row + (a == 'up' ? -1 : 1) + list.length) % list.length;
+        row = a == 'down' ? (row + 1) % list.length : math.max(0, row - 1);
         _fixTop();
         _leavePastIfNoCatchup();
       case 'pgup':
@@ -3600,7 +3613,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         child: Container(
           decoration: TP.background,
           child: LayoutBuilder(builder: (context, c) {
-            guideScale = const {'medium': 1.04, 'large': 1.12, 'xl': 1.3}[app.opt('guidesize', _defSize)] ?? .92;
+            guideScale = const {'medium': 1.08, 'large': 1.18, 'xl': 1.3}[app.opt('guidesize', _defSize)] ?? .96;
             final w = c.maxWidth, h = c.maxHeight;
             if (w > 0 && h > 0) {
               final aspect = w / h;
@@ -3890,7 +3903,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       right: _previewRight + _previewWidth + 26 + _pvShift,
       height: _previewHeight,
       child: LayoutBuilder(builder: (context, box) {
-        var size = 48.0;
+        var size = 42.0;
         for (; size > 23; size -= 2) {
           final t = TextPainter(
             text: TextSpan(text: title, style: _guideText(size, weight: FontWeight.w700)),
@@ -3907,7 +3920,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             maxLines: 1, overflow: TextOverflow.ellipsis,
             style: _guideText(14, weight: FontWeight.w600, color: _guideLook.time)),
           const SizedBox(height: 3),
-          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+          Text(title, key: const ValueKey('guide-program-title'), maxLines: 1, overflow: TextOverflow.ellipsis,
             style: _guideText(size, weight: FontWeight.w700).copyWith(height: 1.06, letterSpacing: -1.7)),
           const SizedBox(height: 5),
           if (!noInfo) Row(children: [
@@ -3947,13 +3960,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       top: _heroTop,
       width: _clockWidth,
       child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        FittedBox(fit: BoxFit.scaleDown, child: Text(fmt(n), maxLines: 1, style: _guideText(20, weight: FontWeight.w600, color: Colors.white))),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(fmt(n), key: const ValueKey('guide-clock-time'), maxLines: 1, style: _guideText(26, weight: FontWeight.w600, color: Colors.white))),
         const SizedBox(height: 5),
         Builder(builder: (context) {
           final v = cursor.isAfter(n) ? cursor : n;
           final other = v.year != n.year || v.month != n.month || v.day != n.day;
           final label = '${days[v.weekday - 1]}, ${months[v.month - 1]} ${v.day}';
-          return FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: _guideText(12, color: other ? TameText.primary : TameText.secondary)));
+          return FittedBox(fit: BoxFit.scaleDown, child: Text(label, key: const ValueKey('guide-clock-date'), maxLines: 1, style: _guideText(16, color: other ? TameText.primary : TameText.secondary)));
         }),
       ]),
     );
@@ -4104,7 +4117,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             height: rowH * nRows,
             child: Listener(
               onPointerSignal: (e) {
-                if (e is PointerScrollEvent && area == Area.guide) _act(e.scrollDelta.dy > 0 ? 'down' : 'up');
+                if (e is PointerScrollEvent && area == Area.guide && !_chromeFocused && e.scrollDelta.dy != 0) {
+                  final up = e.scrollDelta.dy < 0;
+                  _act(up ? (_moving == null ? 'scrollUp' : 'up') : 'down');
+                }
               },
               child: GestureDetector(
                 onVerticalDragEnd: (d) {
@@ -4589,10 +4605,15 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     ]);
     final items = _moving != null
         ? [hint('↑ ↓', 'Move channel'), hint('OK', 'Done'), hint('Back', 'Cancel')]
-        : [hint('↑ ↓', 'Channels'), hint('← →', 'Shows'),
-           hint('OK', 'Watch or details'), hint('Back', later ? 'Back to now' : 'Return')];
+        : _chromeFocused
+            ? [hint('↑ ↓', 'Sections'), hint('← →', 'Buttons'), hint('OK', 'Select'), hint('Back', 'Return to guide')]
+            : [hint('↑ ↓', 'Channels'), hint('← →', 'Shows'),
+               hint('OK', 'Watch or details'),
+               if (row == top) hint('↑', 'Controls'),
+               if (row == top && top > 0) hint('Hold ↑', 'Earlier channels'),
+               hint('Back', later ? 'Back to now' : 'Return')];
     return Positioned(
-      left: _guideInset, right: _guideInset, bottom: 18, height: 28,
+      left: _guideInset, right: _guideInset, bottom: 8, height: 28,
       child: AnimatedOpacity(
         opacity: toast != null || _barMode ? 0 : 1,
         duration: const Duration(milliseconds: 160),

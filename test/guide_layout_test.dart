@@ -115,6 +115,12 @@ void main() {
       expect(tester.widget(header), isA<Padding>());
       final status = tester.getRect(find.byKey(const ValueKey('guide-program-status')));
       expect(status.top, closeTo(preview.top, 1));
+      final title = tester.widget<Text>(find.byKey(const ValueKey('guide-program-title')));
+      final clock = tester.widget<Text>(find.byKey(const ValueKey('guide-clock-time')));
+      final date = tester.widget<Text>(find.byKey(const ValueKey('guide-clock-date')));
+      expect(title.style!.fontSize, 42);
+      expect(clock.style!.fontSize, 26);
+      expect(date.style!.fontSize, 16);
       final logos = find.byWidgetPredicate((w) => w is Image &&
           w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png');
       expect(find.descendant(of: header, matching: logos), findsOneWidget);
@@ -136,12 +142,12 @@ void main() {
       expect(find.text('Top controls'), findsNothing);
       final firstTile = tester.getRect(find.byType(GuideCell).first);
       expect(firstTile.top - filters.bottom, greaterThanOrEqualTo(52));
-      expect(firstTile.top, greaterThanOrEqualTo(438));
       final rows = find.byType(GuideCell).evaluate().map((cell) {
         final render = cell.renderObject! as RenderBox;
         return render.localToGlobal(Offset.zero).dy.round();
       }).toSet();
-      expect(rows.length, 5);
+      expect(rows.length, 6);
+      expect(firstTile.height, greaterThan(40));
       for (final cell in find.byType(GuideCell).evaluate()) {
         final render = cell.renderObject! as RenderBox;
         expect(render.localToGlobal(Offset(0, render.size.height)).dy,
@@ -178,6 +184,94 @@ void main() {
       app.dispose();
     });
   }
+
+  testWidgets('D-pad reaches every guide control from a scrolled viewport', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final app = _GuideData('cocoa');
+    await tester.pumpWidget(MaterialApp(
+      home: LiveScreen.forGuideTest(app: app, preview: const SizedBox.expand()),
+    ));
+
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    void expectButton(String label) {
+      final button = find.widgetWithText(GuideNavButton, label);
+      expect(tester.widget<GuideNavButton>(button).focused, isTrue, reason: label);
+    }
+
+    String selectedShow() => tester.widgetList<GuideCell>(find.byType(GuideCell))
+        .singleWhere((cell) => cell.focused).title.replaceFirst('‹ ', '');
+
+    const up = LogicalKeyboardKey.arrowUp;
+    const down = LogicalKeyboardKey.arrowDown;
+    const left = LogicalKeyboardKey.arrowLeft;
+    const right = LogicalKeyboardKey.arrowRight;
+    const ok = LogicalKeyboardKey.select;
+
+    for (var i = 0; i < 6; i++) {
+      await press(down);
+    }
+    expect(selectedShow(), 'Evening News');
+    for (var i = 0; i < 5; i++) {
+      await press(up);
+    }
+    expect(selectedShow(), 'Wild Coast');
+
+    await press(up);
+    expectButton('All channels');
+    await press(right);
+    expectButton('Favorites');
+    await press(right);
+    expectButton('Playlists');
+    await press(up);
+    expectButton('Watch live');
+    await press(right);
+    expectButton('Details');
+    await press(up);
+    expectButton('TV Guide');
+    for (final label in ['Watch', 'My List', 'Search', 'Remote Guide', 'Appearance', 'Settings']) {
+      await press(right);
+      expectButton(label);
+    }
+    await press(down);
+    expectButton('Watch live');
+    await press(down);
+    expectButton('All channels');
+    await press(down);
+    expect(selectedShow(), 'Wild Coast');
+
+    // Left and Right still move between listings, and Up can reach Program details.
+    await press(right);
+    expect(selectedShow(), 'Mountain Light');
+    await press(up);
+    expectButton('All channels');
+    await press(up);
+    expectButton('Program details');
+    await press(ok);
+    expect(find.text('Remind me'), findsOneWidget);
+    await press(LogicalKeyboardKey.escape);
+    expect(selectedShow(), 'Mountain Light');
+    await press(left);
+    expect(selectedShow(), 'Wild Coast');
+
+    // A held Up at the edge scrolls to the preceding channel.
+    await tester.sendKeyDownEvent(up);
+    await tester.pump();
+    expectButton('All channels');
+    await tester.sendKeyRepeatEvent(up);
+    await tester.pump();
+    await tester.sendKeyUpEvent(up);
+    expect(selectedShow(), 'After the Rain');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.dispose();
+  });
 
   testWidgets('short selected program remains inside its allotted width', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Center(
