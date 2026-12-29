@@ -48,7 +48,8 @@ class ShelfCard extends StatelessWidget {
                   const SizedBox(width: 7),
                   Expanded(child: Text(stationName(app.nameOf(ch)).$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, c: soft))),
                   if (playing) PlayMark(size: 21, color: f ? TameText.playingOnWhite : TameText.playing),
-                  if (app.favs.contains(ch.id)) const Padding(padding: EdgeInsets.only(left: 5), child: FavMark(size: 15)),
+                  if (app.favs.contains(ch.id))
+                    Padding(padding: const EdgeInsets.only(left: 5), child: FavMark(size: 15, color: f ? ink : null)),
                 ]),
                 const SizedBox(height: 2),
                 Text(noInfo ? 'No guide info' : splitTag(p.title).$1,

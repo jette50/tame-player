@@ -4097,12 +4097,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final hasRem = p != null && app.hasReminder(ch, p);
     final fav = app.favs.contains(ch.id);
     return [
-      (Icons.play_arrow_rounded, 'Watch', null, () {
+      (Icons.play_arrow_rounded, 'Watch', _guideLook.watching, () {
         _closeSettings();
         if (ch.id != playingId) _tune(ch);
         _goFull();
       }),
-      (fav ? Icons.shield_rounded : Icons.shield_outlined, 'Favorites', null, () {
+      (fav ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, 'Favorites', null, () {
         _toggleFav(ch, quiet: true); // the button itself shows it
         setState(() {});
       }),
@@ -4255,7 +4255,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           on: i == idx,
                           lit: acts[i].$2 == 'Favorites' && ch != null && app.favs.contains(ch.id),
                           height: 36,
-                          icon: Icon(acts[i].$1),
+                          icon: Icon(acts[i].$1, color: idx == i ? null : acts[i].$3),
                           onTap: () {
                             setState(() => _barIdx = i);
                             acts[i].$4();
@@ -4345,7 +4345,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         radius: 26,
         padding: const EdgeInsets.fromLTRB(34, 28, 34, 34),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('No signal', style: ts(36, w: FontWeight.w700, c: Colors.white)),
+          Image.asset('assets/logo.png', width: 43, filterQuality: FilterQuality.medium, excludeFromSemantics: true),
+          const SizedBox(height: 11),
+          Text('Signal interrupted', style: ts(34, w: FontWeight.w700, c: Colors.white)),
           const SizedBox(height: 20),
           Container(
             height: 92,
@@ -4369,7 +4371,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             ]),
           ),
           const SizedBox(height: 8),
-          step(1, 'It\'s your provider, not your TV', 'You can stay here. The channel comes back by itself.'),
+          step(1, 'Tamé is retrying the stream', 'You can stay here while Tamé tries to reconnect.'),
           step(2, 'Or press Up or Down for another channel', 'Press Left to pick one from your favorites.'),
         ]),
       ),
@@ -4423,7 +4425,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               if (gone || _retries >= 3)
                 Padding(
                   padding: EdgeInsets.only(top: 8 * k),
-                  child: Text(gone ? 'It\'s your provider, not your TV. It comes back here by itself.' : 'Your provider is slow to answer', style: ts(full ? 19 : 16, c: TameText.secondary)),
+                  child: Text(gone ? 'Tamé will keep trying this channel' : 'The stream is slow to reconnect', style: ts(full ? 19 : 16, c: TameText.secondary)),
                 ),
             ]),
           ),
@@ -4764,7 +4766,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                       if (m.kind == 'cat' && cats[m.cat].id == '__fav')
                         Padding(
                           padding: const EdgeInsets.only(right: 6),
-                          child: Image.asset('assets/fav.png', width: 21, height: 21, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+                          child: FavMark(size: 21, color: focused ? TameText.inkOnWhite : null),
                         ),
                       if (m.kind == 'cat') const SizedBox(width: 8),
                       if (m.kind == 'cat')
@@ -4841,9 +4843,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                                   child: n > 0 ? Text('$n', style: ts(17, w: FontWeight.w700, c: TameText.inkOnWhite)) : null,
                                 )
                               else if (items[i].fav != null)
-                                items[i].fav!
-                                    ? Image.asset('assets/fav.png', width: 21, height: 21, fit: BoxFit.contain, filterQuality: FilterQuality.medium)
-                                    : Icon(Icons.shield_outlined, size: 23, color: i == idx ? const Color(0x66000000) : const Color(0x59FFFFFF))
+                                FavMark(size: 21, filled: items[i].fav!, color: i == idx ? TameText.inkOnWhite : null)
                               else if (items[i].value.isNotEmpty && !items[i].button)
                                 // a choice: every box the same size, charcoal on every color theme
                                 Container(

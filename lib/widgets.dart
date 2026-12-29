@@ -359,17 +359,22 @@ class LiftItem extends StatelessWidget {
 }
 
 
-/// The favorites mark: a tiny Tamé logo, with a little pop when a channel becomes a favorite.
+/// A bookmark ribbon, filled when the channel is saved.
 class FavMark extends StatelessWidget {
   final double size;
-  final bool filled; // false = just removed from Favorites: faded
-  const FavMark({super.key, this.size = 18, this.filled = true});
+  final bool filled;
+  final Color? color;
+  const FavMark({super.key, this.size = 18, this.filled = true, this.color});
 
   @override
   Widget build(BuildContext context) {
-    final mark = Image.asset('assets/fav.png', // the logo's shield in gold
-        width: size, height: size, fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'Favorite');
-    if (!filled) return Opacity(opacity: 0.4, child: mark);
+    final mark = Icon(
+      filled ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+      semanticLabel: filled ? 'Favorite' : 'Not saved to Favorites',
+      size: size,
+      color: color ?? (filled ? TameText.gold : TameText.secondary),
+    );
+    if (!filled) return mark;
     return TweenAnimationBuilder<double>(
       key: const ValueKey('fav-on'),
       tween: Tween(begin: 0, end: 1),
