@@ -29,7 +29,8 @@ enum Area { guide, menu, full, settings, dialog, input, side }
 
 const double kChW = 300;
 const double _guideInset = 40;
-const double _guideHeroHeight = 248;
+const double _heroTop = 14;
+const double _guideHeroHeight = 236;
 const double _timelineHeight = 36;
 const double _guideFooterHeight = 56; // the button hints, with open space above them
 const double _previewWidth = 384;
@@ -124,8 +125,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   double get _guideWidth => sw - _guideInset; // the grid runs off the right edge of the screen
   double get pxPerMin => roomy ? (_guideWidth - kChW) / 120 : 980 / 150;
   static final String _defSize = Platform.isAndroid ? 'large' : 'small';
-  double get _guideTop =>
-      _guideHeroHeight + math.max(0.0, sh - _guideHeroHeight - _timelineHeight - _guideFooterHeight - rows * rowH - 4);
   int get rows => clampI(((sh - _guideHeroHeight - _timelineHeight - _guideFooterHeight) / rowH).floor(), 3, 30);
   int get winMin => ((_guideWidth - kChW) / pxPerMin + 0.001).floor();
   String _catId = '__all';
@@ -277,7 +276,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     app.addListener(_onApp);
     WidgetsBinding.instance.addObserver(this);
     TvBridge.canListen().then((v) => _canListen = v);
-    TvBridge.maker().then((v) => _maker = v);
+    TvBridge.maker().then((v) {
+      if (!mounted) return;
+      if (area == Area.settings && setPage == 'remote') {
+        setState(() => _maker = v);
+      } else {
+        _maker = v;
+      }
+    });
     _didBefore = app.didBefore;
     TvBridge.lastCrash().then((v) => _crash = v);
     TvBridge.backOn().then((v) => _backOn = v);
@@ -2974,6 +2980,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           held: _remHeld,
           shield: switch (app.opt('remotePic', 'auto')) { 'shield' => true, 'onn' => false, _ => _maker.contains('nvidia') },
           onLeave: () => _act('back'),
+          onButton: (button, held) => setState(() {
+            _remBtn = button;
+            _remHeld = held;
+            _remBack = DateTime(2000);
+          }),
         ),
       );
 
@@ -3568,12 +3579,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final title = noInfo ? app.nameOf(ch) : splitTag(p.title).$1;
     return Positioned(
       left: _infoLeft,
-      top: 22,
+      top: _heroTop,
       right: _previewRight + _previewWidth + 34 + _pvShift,
-      height: _guideHeroHeight - 24,
+      height: _guideHeroHeight - _heroTop,
       child: LayoutBuilder(builder: (context, box) {
         // one line: a long title gets smaller first, and only a really long one ends in dots
-        var size = 35.0;
+        var size = 31.0;
         for (; size > 23; size -= 2) {
           final t = TextPainter(
             text: TextSpan(text: title, style: _guideText(size, weight: FontWeight.w700)),
@@ -3588,9 +3599,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         Widget at(double top, double h, Widget child) =>
             Positioned(left: 0, right: 0, top: top, height: h, child: Align(alignment: Alignment.centerLeft, child: child));
         return Stack(children: [
-          at(0, 46, Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(size, weight: FontWeight.w700))),
+          at(0, 40, Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _guideText(size, weight: FontWeight.w700))),
           at(
-            57,
+            46,
             30,
             noInfo
                 ? Text('No guide info', style: _guideText(19, color: TameText.about))
@@ -3607,13 +3618,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           Positioned(
             left: 0,
             right: 0,
-            top: 102,
+            top: 86,
             height: 52,
             child: Text(tidyDates(p.desc), maxLines: 2, overflow: TextOverflow.ellipsis, style: _guideText(18, color: TameText.about).copyWith(height: 1.38)),
           ),
           if (next)
             at(
-              170,
+              151,
               30,
               Row(children: [
                 _whiteTag('NEXT', like: true),
@@ -3650,7 +3661,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final n = DateTime.now();
     return Positioned(
       right: _guideInset,
-      top: 24,
+      top: _heroTop,
       width: _clockWidth,
       child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         // no logo here: it's in the side panel, on the intro and on the app icon
@@ -3740,9 +3751,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
     return Positioned(
       left: _guideInset,
-      top: _guideTop,
+      top: _guideHeroHeight,
       width: _guideWidth,
-      height: sh - _guideTop - _guideFooterHeight,
+      height: sh - _guideHeroHeight - _guideFooterHeight,
       child: BackdropGroup(
         child: Stack(clipBehavior: Clip.none, children: [
           // header
@@ -3914,7 +3925,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             ),
           ),
         ),
-      if (i > top && !isCur && i != row + 1) Positioned(left: 0, width: kChW, top: 0, height: 1, child: const ColoredBox(color: Color(0x21FFFFFF))),
+      if (i > top && !isCur && i != row + 1) Positioned(left: 0, width: kChW, top: 0, height: 1, child: const ColoredBox(color: Color(0x14FFFFFF))),
       Positioned(left: 0, top: 0, width: kChW, height: rowH, child: _chCell(ch, i, isCur)),
       Positioned(left: kChW, top: 0, width: _guideWidth - kChW, height: rowH, child: Stack(clipBehavior: Clip.none, children: cells)),
       // the one you're moving is lifted out of the list, with arrows on it
@@ -3985,7 +3996,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (_moving == ch.id)
             Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.unfold_more_rounded, size: 22 * s, color: TameText.gold))
           else ...[
-            if (here) Padding(padding: EdgeInsets.only(left: 4, right: fav || ch.catchup ? 11 : 0), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 26 * s))),
+            if (here) Padding(padding: EdgeInsets.only(left: 4, right: fav || ch.catchup ? 11 : 0), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 26 * s, color: _guideLook.watching))),
             if (ch.catchup) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.history_rounded, size: 15 * s, color: TameText.secondary)),
             // the shield always sits in the same place: the end of the row, in the middle
             if (fav) Padding(padding: const EdgeInsets.only(left: 5), child: FavMark(size: 14.5 * s)),
@@ -4435,7 +4446,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       left: full ? 0 : sw - _previewRight - _previewWidth - _pvShift,
-      top: full ? 0 : 20,
+      top: full ? 0 : _heroTop,
       width: full ? sw : _previewWidth,
       height: full ? sh : _previewHeight,
       child: GestureDetector(
@@ -4452,7 +4463,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           decoration: BoxDecoration(
             color: Colors.black,
             borderRadius: BorderRadius.circular(full ? 0 : 13),
-            border: full ? null : Border.all(color: const Color(0x32FFFFFF)),
             boxShadow: full
                 ? null
                 : const [BoxShadow(color: Color(0x65000000), blurRadius: 27, offset: Offset(0, 12))],
@@ -4745,7 +4755,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           width: 36, // the same room as the pictures above, so every name lines up
                           // the same play mark as the guide; darker on the white bar so it still shows
                           child: cats[m.cat].id == dotId
-                              ? Align(alignment: Alignment.centerLeft, child: PlayMark(size: 25, color: focused ? TameText.playingOnWhite : TameText.playing))
+                              ? Align(alignment: Alignment.centerLeft, child: PlayMark(size: 25, color: focused ? TameText.playingOnWhite : _guideLook.watching))
                               : null,
                         ),
                       Expanded(
@@ -5112,11 +5122,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                     fillColor: _shade(.12),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: _shade(.28), width: 2),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: _guideLook.tag, width: 2),
+                      borderSide: BorderSide(color: _guideLook.tag.withValues(alpha: .7), width: 1.5),
                     ),
                   ),
                 ),
@@ -5228,6 +5238,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   Widget _dialog() => Positioned.fill(
         child: AskBox(
+          surface: _sideGrad,
           title: _dlgTitle,
           sub: _dlgSub,
           options: _dlgList == null ? [_dlgNo, _dlgYes] : [for (final o in _dlgList!) o.$1],

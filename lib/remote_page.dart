@@ -13,7 +13,33 @@ class RemotePage extends StatelessWidget {
   final bool held;
   final bool shield; // which remote came with this box
   final VoidCallback onLeave;
-  const RemotePage({super.key, required this.button, required this.held, required this.shield, required this.onLeave});
+  final void Function(String button, bool held) onButton;
+  const RemotePage({
+    super.key,
+    required this.button,
+    required this.held,
+    required this.shield,
+    required this.onLeave,
+    required this.onButton,
+  });
+
+  String? _buttonAt(Offset p) {
+    final wheel = shield ? const Offset(118, 148) : const Offset(118, 214);
+    final delta = p - wheel;
+    final radius = shield ? 68.0 : 82.0;
+    if (delta.distance <= radius) {
+      if (delta.distance <= radius * .4) return 'ok';
+      if (delta.dx.abs() > delta.dy.abs()) return delta.dx > 0 ? 'right' : 'left';
+      return delta.dy > 0 ? 'down' : 'up';
+    }
+    final back = shield ? const Offset(76, 256) : const Offset(52, 330);
+    return (p - back).distance <= 24 ? 'back' : null;
+  }
+
+  void _tapDrawing(Offset position, bool hold) {
+    final key = _buttonAt(position);
+    if (key != null) onButton(key, hold);
+  }
 
   static const _rows = [
     ('ok', 'Center', false, 'Press once to watch, twice for full screen', 'Show the buttons', 'Pause or play'),
@@ -62,36 +88,44 @@ class RemotePage extends StatelessWidget {
     Widget row(int i) {
       final r = _rows[i];
       final on = i == at;
-      return Container(
-        height: 54,
-        margin: const EdgeInsets.only(bottom: 3),
-        clipBehavior: Clip.antiAlias,
-        decoration: on
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(13),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFECECEE)]),
-                boxShadow: const [BoxShadow(color: Color(0xA6000000), blurRadius: 24, offset: Offset(0, 10)), BoxShadow(color: Color(0x2BFFFFFF), blurRadius: 24)],
-              )
-            : const BoxDecoration(),
-        child: Row(children: [
-          Container(width: 7, color: on ? TameLook.end : null),
-          SizedBox(width: 69, child: Center(child: _icon(r.$1, 34))),
-          Expanded(child: Text(r.$2, maxLines: 1, style: ts(18.5, w: FontWeight.w600, c: on ? TameText.inkOnWhite : Colors.white))),
-          if (r.$3)
-            Container(
-              margin: const EdgeInsets.only(right: 14),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: on ? const Color(0xFF2C2E34) : const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(8)),
-              child: Text('Hold', style: ts(14, w: FontWeight.w600, c: Colors.white)),
-            ),
-        ]),
+      return Semantics(
+        button: true,
+        selected: on,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onButton(r.$1 == 'updown' ? 'up' : r.$1, r.$3),
+          child: Container(
+            height: 54,
+            margin: const EdgeInsets.only(bottom: 3),
+            clipBehavior: Clip.antiAlias,
+            decoration: on
+                ? BoxDecoration(
+                    borderRadius: BorderRadius.circular(13),
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFECECEE)]),
+                    boxShadow: const [BoxShadow(color: Color(0xA6000000), blurRadius: 24, offset: Offset(0, 10)), BoxShadow(color: Color(0x2BFFFFFF), blurRadius: 24)],
+                  )
+                : const BoxDecoration(),
+            child: Row(children: [
+              Container(width: 7, color: on ? TameLook.end : null),
+              SizedBox(width: 69, child: Center(child: _icon(r.$1, 34))),
+              Expanded(child: Text(r.$2, maxLines: 1, style: ts(18.5, w: FontWeight.w600, c: on ? TameText.inkOnWhite : Colors.white))),
+              if (r.$3)
+                Container(
+                  margin: const EdgeInsets.only(right: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: on ? const Color(0xFF2C2E34) : const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(8)),
+                  child: Text('Hold', style: ts(14, w: FontWeight.w600, c: Colors.white)),
+                ),
+            ]),
+          ),
+        ),
       );
     }
 
     Widget does(String where, String what) => Container(
           height: 138,
           alignment: Alignment.centerLeft,
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x24FFFFFF)))),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x19FFFFFF)))),
           child: Opacity(
             opacity: what.isEmpty ? .45 : 1,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -103,7 +137,16 @@ class RemotePage extends StatelessWidget {
         );
 
     final page = Stack(children: [
-      Positioned(left: 78, top: 44, child: CustomPaint(size: const Size(236, 640), painter: _RemotePaint(button, shield))),
+      Positioned(
+        left: 78,
+        top: 44,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (details) => _tapDrawing(details.localPosition, false),
+          onLongPressStart: (details) => _tapDrawing(details.localPosition, true),
+          child: CustomPaint(size: const Size(236, 640), painter: _RemotePaint(button, shield)),
+        ),
+      ),
       Positioned(left: 400, top: 34, child: Text('Remote guide', style: ts(34, w: FontWeight.w700, c: Colors.white))),
       Positioned(left: 400, top: 80, child: Text('Press any button to see what it does', style: ts(16.5, c: _soft))),
       Positioned(left: 386, top: 126, width: 292, child: Column(children: [for (var i = 0; i < _rows.length; i++) row(i)])),
@@ -116,9 +159,12 @@ class RemotePage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(36, 30, 36, 0),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: const Color(0x38FFFFFF)),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF26282D), Color(0xFF141518)]),
-            boxShadow: const [BoxShadow(color: Color(0xB3000000), blurRadius: 60, offset: Offset(0, 28))],
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0x662D3038), Color(0x1A22252B), Color(0x0022252B)],
+              stops: [0, .57, 1],
+            ),
           ),
           child: now == null
               ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [

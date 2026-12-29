@@ -140,23 +140,24 @@ class LitBox extends StatelessWidget {
   final Widget child;
   final double radius;
   final EdgeInsets padding;
-  const LitBox({super.key, required this.child, this.radius = 18, this.padding = EdgeInsets.zero});
+  final Gradient? surface;
+  const LitBox({super.key, required this.child, this.radius = 18, this.padding = EdgeInsets.zero, this.surface});
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .3, .75, 1], colors: [Color(0xFFD5D8DE), Color(0xFF62666F), Color(0xFF3C3F46), Color(0xFF6A6E77)]),
+          gradient: surface ?? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .3, .75, 1], colors: [Color(0xFFD5D8DE), Color(0xFF62666F), Color(0xFF3C3F46), Color(0xFF6A6E77)]),
           boxShadow: const [
             BoxShadow(color: Color(0xCC000000), blurRadius: 46, offset: Offset(0, 24)),
             BoxShadow(color: Color(0x80000000), blurRadius: 12, offset: Offset(0, 5)),
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.all(1.3),
+          padding: EdgeInsets.all(surface == null ? 1.3 : 0),
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(radius - 1.3),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, 1], colors: [Color(0xFF41454E), Color(0xFF26282D), Color(0xFF17181B)]),
+              gradient: surface ?? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, 1], colors: [Color(0xFF41454E), Color(0xFF26282D), Color(0xFF17181B)]),
             ),
             child: Padding(padding: padding, child: child),
           ),
@@ -204,7 +205,7 @@ class _AnswerButton extends StatelessWidget {
               end: Alignment.bottomCenter,
               colors: on ? const [Colors.white, Color(0xFFE3E5E9)] : const [Color(0xFF50545D), Color(0xFF34373D)],
             ),
-            border: Border.all(color: on ? Colors.white : const Color(0x4DFFFFFF)),
+            border: on ? Border.all(color: Colors.white) : null,
             boxShadow: on
                 ? const [BoxShadow(color: Color(0x99000000), blurRadius: 18, offset: Offset(0, 9)), BoxShadow(color: Color(0x40FFFFFF), blurRadius: 22)]
                 : const [BoxShadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 5))],
@@ -833,7 +834,8 @@ class AskBox extends StatelessWidget {
   final int at;
   final bool ends; // the last answer ends something: a hint of orange
   final void Function(int) onTap;
-  AskBox({super.key, required this.title, required this.sub, String no = '', String yes = '', List<String>? options, required this.at, required this.onTap, this.ends = true})
+  final Gradient? surface;
+  AskBox({super.key, required this.title, required this.sub, this.surface, String no = '', String yes = '', List<String>? options, required this.at, required this.onTap, this.ends = true})
       : options = options ?? [no, yes];
 
   @override
@@ -853,6 +855,7 @@ class AskBox extends StatelessWidget {
             width: many ? 390 : steps ? 560 : 450,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
               LitBox(
+                surface: surface,
                 radius: 26,
                 padding: const EdgeInsets.fromLTRB(28, 54, 28, 28),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [

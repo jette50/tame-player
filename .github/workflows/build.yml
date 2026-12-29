@@ -2,7 +2,7 @@ name: Build Tame Player
 
 on:
   push:
-    branches: [main]
+    branches: [main, preview/build-163-polish]
   workflow_dispatch:
 
 permissions:
@@ -71,6 +71,9 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          prerelease: ${{ github.ref_name != 'main' }}
+          make_latest: ${{ github.ref_name == 'main' }}
+          target_commitish: ${{ github.sha }}
           tag_name: build-${{ github.run_number }}
           name: Tame Player (build ${{ github.run_number }})
           body: |

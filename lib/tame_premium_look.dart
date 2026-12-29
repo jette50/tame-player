@@ -72,7 +72,26 @@ class TameLook {
     selectedSub: Color(0xFF5D4A42),
   );
 
-  // The six picks from the color demo (exact demo colors). On TVs, tvCorrected() is applied so the
+  /// The purple tone from the browser demo, alongside the original warm Cocoa.
+  static const plum = TameLook(
+    'Plum',
+    Color(0xFF241522),
+    LinearGradient(
+      begin: Alignment.topRight,
+      end: Alignment.bottomLeft,
+      colors: [Color(0xFF683E51), Color(0xFF2D1929), Color(0xFF130D18)],
+      stops: [0, .55, 1],
+    ),
+    Color(0xFFF3B1D2),
+    glow: Color(0xFF683E51),
+    edge: Color(0xFFAA577F),
+    tag: Color(0xFFF3B1D2),
+    watching: Color(0xFFF3B1D2),
+    time: Color(0xFFE2CDD8),
+    about: Color(0xFFE0CAD7),
+  );
+
+  // The original picks from the color demo (exact demo colors). On TVs, tvCorrected() is applied so the
   // screen shows these colors instead of brightening them into electric blue.
   static const sapphire = TameLook(
     'Sapphire',
@@ -80,6 +99,7 @@ class TameLook {
     LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1A447A), Color(0xFF12315A), Color(0xFF0A1D3A), Color(0xFF07152B)], stops: [0, 0.3, 0.68, 1]),
     Color(0xFFF2C14E),
     edge: Color(0xFF2F7BE0),
+    watching: Color(0xFFA8CAFF),
   );
 
   static const slateNavy = TameLook(
@@ -88,6 +108,7 @@ class TameLook {
     LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1A2A42), Color(0xFF111D30), Color(0xFF0B1422)], stops: [0, 0.55, 1]),
     Color(0xFFE08A2C),
     edge: Color(0xFF4A82C4),
+    watching: Color(0xFFB9D1F2),
   );
 
   static const duskBlue = TameLook(
@@ -96,6 +117,7 @@ class TameLook {
     LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF33476A), Color(0xFF26385A), Color(0xFF1A2944)], stops: [0, 0.55, 1]),
     Color(0xFFE08A2C),
     edge: Color(0xFF5B8AD4),
+    watching: Color(0xFFC2CEFF),
   );
 
   static const twilight = TameLook(
@@ -104,6 +126,7 @@ class TameLook {
     LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0B1A4F), Color(0xFF1E1F55), Color(0xFF4A2A55), Color(0xFF6A3550)], stops: [0, 0.45, 0.8, 1]),
     Color(0xFFFFB07A),
     edge: Color(0xFFB4548F),
+    watching: Color(0xFFEDB8FB),
   );
 
   /// For people who don't want a color: a soft dark gray, never flat black.
@@ -115,10 +138,12 @@ class TameLook {
     time: Color(0xFFC4C8CF),
     about: Color(0xFFB9BEC6),
     edge: Color(0xFF9AA0AA),
+    watching: Color(0xFFE1E7EE),
   );
 
   static const byId = {
     'cocoa': cocoa,
+    'plum': plum,
     'charcoal': charcoal,
     'sapphire': sapphire,
     'slate': slateNavy,
@@ -619,7 +644,7 @@ class SoftEdges extends StatelessWidget {
       );
 }
 
-/// Marks what's playing: a small gold play triangle with a soft glow.
+/// Marks the playing channel with a small triangle and a soft glow.
 class PlayMark extends StatelessWidget {
   final double size;
   final Color color;
@@ -678,7 +703,7 @@ class GuideCell extends StatelessWidget {
     return Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
       if (fill != null) ...[
         DecoratedBox(decoration: BoxDecoration(gradient: fill)),
-        const Positioned(left: 0, right: 0, top: 0, height: 1, child: ColoredBox(color: Color(0x2EFFFFFF))),
+        const Positioned(left: 0, right: 0, top: 0, height: 1, child: ColoredBox(color: Color(0x16FFFFFF))),
         if (melt > 0)
           Positioned(
             left: 0,
@@ -696,12 +721,12 @@ class GuideCell extends StatelessWidget {
             ),
           )
         else
-          const Positioned(left: 0, right: 0, bottom: 0, height: 1.5, child: ColoredBox(color: Color(0x61000000))),
+          const Positioned(left: 0, right: 0, bottom: 0, height: 1, child: ColoredBox(color: Color(0x3A000000))),
       ],
       // a thin line cut in between two shows: dark, then light
       if (!first) ...[
-        const Positioned(left: 0, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x73000000))),
-        const Positioned(left: 1, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x1FFFFFFF))),
+        const Positioned(left: 0, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x46000000))),
+        const Positioned(left: 1, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x12FFFFFF))),
       ] else
         // the shows start in the shade of the channel side
         const Positioned(
