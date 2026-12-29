@@ -51,6 +51,8 @@ class _GuideData extends AppState {
   @override
   void keepQuiet(String key, String value) { options[key] = value; }
   @override
+  void setOpt(String key, String value) { options[key] = value; notifyListeners(); }
+  @override
   void ensureEpg(Iterable<Channel> channels) {}
   @override
   List<Program> epgFor(Channel ch) => schedule[ch.id]!;
