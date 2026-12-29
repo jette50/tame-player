@@ -3724,8 +3724,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final rowW = <Widget>[];
     final nRows = rows;
     Widget? focusedRow;
+    // each row is known by its place in the list: a provider can send the same channel twice, and two rows
+    // with one name left old rows behind on the screen
     for (var i = top; i < list.length && i < top + nRows; i++) {
-      final w = Positioned(key: ValueKey(list[i].id), left: 0, top: (i - top) * rowH, width: _guideWidth, height: rowH, child: _row(i, now, we));
+      final w = Positioned(key: ValueKey(i), left: 0, top: (i - top) * rowH, width: _guideWidth, height: rowH, child: _row(i, now, we));
       if (i == row) {
         focusedRow = w;
       } else {
