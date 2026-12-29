@@ -1,0 +1,37 @@
+name: Promote verified Tame Player build 174
+on:
+  push:
+    branches: [release/promote-build-174]
+    paths: ['.github/workflows/promote-174.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Wait for verified candidate and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = "jette50/tame-player"
+          run=52573037555
+          expected=606dd1cff15e5226fb4c6cfa2376cb94a24126bd
+          gh run watch "$run" --exit-status --interval 15
+          test "$(gh run view "$run" --json conclusion --jq .conclusion)" = success
+          test "$(gh run view "$run" --json headSha --jq .headSha)" = "$expected"
+          test "$(gh api "repos/$GH_REPO/commits/build-174" --jq .sha)" = "$expected"
+          test "$(gh api "repos/$GH_REPO/releases/tags/build-174" --jq .draft)" = false
+          for asset in TamePlayer.apk TamePlayer-Windows.zip; do
+            test "$(gh api "repos/$GH_REPO/releases/tags/build-174" --jq "[.assets[] | select(.name == \"$asset\" and .size > 0 and .state == \"uploaded\")] | length")" = 1
+          done
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          if [ "$latest" = build-174 ]; then exit 0; fi
+          test "$latest" = build-172
+          gh release edit build-174 --prerelease=false --latest --verify-tag
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = build-174
+          echo "Build 174 is the verified latest release."
