@@ -318,7 +318,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     WidgetsBinding.instance.addPostFrameCallback((_) => _onApp());
     introDone.addListener(_bootOver);
     Future.delayed(const Duration(seconds: 5), () => _checkUpdate(manual: false));
-    _updTimer = Timer.periodic(const Duration(hours: 4), (_) {
+    _updTimer = Timer.periodic(const Duration(minutes: 30), (_) {
       if (_updProg == null) _checkUpdate(manual: false);
     });
   }
@@ -930,7 +930,20 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     }
   }
 
+  DateTime? _updLooked; // when we last asked for a newer version
+
+  /// Coming back to Tamé: look again, and ask again if an update is still waiting.
+  /// A TV box keeps the app open in the background, so "when it starts" is not often enough.
+  void _lookOnReturn() {
+    final last = _updLooked;
+    if (_updProg != null || (last != null && DateTime.now().difference(last) < const Duration(minutes: 2))) return;
+    _updOffered = 0;
+    _updLater?.cancel();
+    _updLater = Timer(const Duration(seconds: 5), () => _checkUpdate(manual: false));
+  }
+
   Future<void> _checkUpdate({required bool manual}) async {
+    _updLooked = DateTime.now();
     final u = await checkForUpdate();
     if (!mounted) return;
     setState(() {
@@ -1066,7 +1079,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
-      if (_updAllow) _afterAllow();
+      if (_updAllow) {
+        _afterAllow();
+      } else {
+        _lookOnReturn();
+      }
       TvBridge.backOn().then((v) {
         if (mounted) setState(() => _backOn = v);
       });
