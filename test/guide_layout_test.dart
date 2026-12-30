@@ -449,7 +449,7 @@ void main() {
     await press(LogicalKeyboardKey.enter); // open the eye again
     expect(app.hiddenCh, isEmpty);
     await press(LogicalKeyboardKey.escape);
-    await press(LogicalKeyboardKey.arrowDown); // Favorites
+    await press(LogicalKeyboardKey.arrowLeft); // Favorites tile
     await press(LogicalKeyboardKey.enter);
     await saveShot(tester, shotKey, 'favorites-list');
     await press(LogicalKeyboardKey.escape, 3); // back to the guide
