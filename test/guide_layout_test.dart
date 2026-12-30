@@ -65,6 +65,17 @@ class _GuideData extends AppState {
 // The approved demo still is used for visual comparison only, never in the player.
 final _demoPreview = MemoryImage(File('test/demo-preview.jpg').readAsBytesSync());
 
+Future<void> saveShot(WidgetTester tester, GlobalKey key, String name) async {
+  await tester.runAsync(() async {
+    final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 1);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    Directory('guide-screenshots').createSync(recursive: true);
+    File('guide-screenshots/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+    image.dispose();
+  });
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -235,9 +246,12 @@ void main() {
     tester.view.physicalSize = const Size(1280, 720);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(home: RemotePage(
+    final shotKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(home: RepaintBoundary(key: shotKey, child: RemotePage(
       button: 'ok', held: false, shield: true, onLeave: () {}, onButton: (button, held) {},
-    )));
+    ))));
+    await tester.pump();
+    await saveShot(tester, shotKey, 'remote-guide');
     expect(tester.takeException(), isNull);
     expect(find.text('Press'), findsNWidgets(3));
     expect(find.text('Hold'), findsNWidgets(3));
@@ -258,8 +272,14 @@ void main() {
     final second = programs[1];
     programs[1] = Program(second.start, second.end,
       'NBA Basketball: Orlando Magic at Charlotte Hornets — extended special coverage and analysis', second.desc);
+    final shotKey = GlobalKey();
     await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
-      home: LiveScreen.forGuideTest(app: app, preview: const SizedBox())));
+      home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: app, preview: Image(image: _demoPreview, fit: BoxFit.cover)))));
+    await tester.runAsync(() async {
+      final context = tester.element(find.byType(LiveScreen));
+      await precacheImage(_demoPreview, context);
+      await precacheImage(const AssetImage('assets/logo.png'), context);
+    });
     await tester.pump(const Duration(milliseconds: 500));
     Text title() => tester.widget<Text>(find.byKey(const ValueKey('guide-program-title')));
     final size = title().style!.fontSize;
@@ -291,6 +311,7 @@ void main() {
     await tester.pump();
     expect(find.text('Channel options'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(); // start the sheet's entrance animation
     await tester.pump(const Duration(milliseconds: 350));
     for (final label in ['Remove favorite', 'Other airings', 'Multiview', 'More']) {
       expect(find.widgetWithText(GuideNavButton, label), findsOneWidget);
@@ -299,16 +320,27 @@ void main() {
       expect(find.widgetWithText(GuideNavButton, label), findsNothing);
     }
     expect(tester.takeException(), isNull);
-    await tester.tap(find.widgetWithText(GuideNavButton, 'More'));
+    await saveShot(tester, shotKey, 'channel-actions');
+    final more = find.widgetWithText(GuideNavButton, 'More');
+    expect(tester.getRect(more).bottom, lessThanOrEqualTo(720));
+    // Navigate the sheet with the TV remote, rather than relying on pointer input.
+    for (var i = 0; i < 3; i++) await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(tester.widget<GuideNavButton>(more).focused, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Reorder channel'), findsOneWidget);
+    await saveShot(tester, shotKey, 'channel-options');
     expect(find.text('Show details'), findsNothing);
     expect(find.text('Watch now'), findsNothing);
     expect(find.text('Remind me'), findsNothing);
-    await tester.tap(find.text('Reorder channel'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Move down'), findsOneWidget);
-    await tester.tap(find.text('Move down'));
+    await saveShot(tester, shotKey, 'reorder-channel');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(app.favOrder.first, 2);
     expect(tester.takeException(), isNull);

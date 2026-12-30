@@ -2140,10 +2140,23 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         if (fromShow) return; // the details panel leaves the guide position intact
         // groups may have been hidden: stay on the same group if it still exists
         final keepRow = row;
+        final keepChannel = cur?.id;
+        final keepCursor = cursor;
+        final keepWin = win;
+        final keepPast = _past;
+        final keepChannelFocus = _channelFocused;
         final i = allCats.indexWhere((c) => c.id == _catId);
         _setCategory(i < 0 ? 0 : i);
-        if (i >= 0 && keepRow < list.length) {
-          row = keepRow;
+        if (i >= 0 && list.isNotEmpty) {
+          final newRow = list.indexWhere((c) => c.id == keepChannel);
+          row = newRow >= 0 ? newRow : clampI(keepRow, 0, list.length - 1);
+          if (newRow >= 0) {
+            cursor = keepCursor;
+            win = keepWin;
+            _past = keepPast;
+            _channelFocused = keepChannelFocus;
+            _leavePastIfNoCatchup();
+          }
           _fixTop();
         }
       });
