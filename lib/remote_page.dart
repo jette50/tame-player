@@ -222,13 +222,22 @@ class _RemotePaint extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
       ..color = const Color(0x80FFFFFF));
-    if (lit == 'ok') c.drawCircle(m, inner, _glowPaint);
     final mid = Rect.fromCircle(center: m, radius: inner);
-    c.drawCircle(m, inner, _down(mid, lit == 'ok' ? const [Colors.white, Color(0xFFECECEE)] : _dark));
+    c.drawCircle(m, inner, _down(mid, _dark));
     c.drawCircle(m, inner, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
       ..color = const Color(0x73000000));
+    // Pressed: the button stays black, with a glowing ring around it.
+    if (lit == 'ok') {
+      for (final glow in const [true, false]) {
+        c.drawCircle(m, inner + 2, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = glow ? 11 : 3.5
+          ..color = Colors.white
+          ..maskFilter = glow ? const MaskFilter.blur(BlurStyle.normal, 7) : null);
+      }
+    }
   }
 
   @override

@@ -1002,13 +1002,29 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       });
       if (!mounted || !Platform.isAndroid) return;
       _updAllow = r == 'permission'; // goes on by itself when you come back
-      setState(() => _updProg = null);
+      if (_updAllow) {
+        setState(() => _updProg = null);
+      } else {
+        // Android can take a moment to show its own "update this app?" screen. Stay on the
+        // card until it does, so it never looks finished when it isn't.
+        _updLooked = DateTime.now();
+        _updOpening?.cancel();
+        _updOpening = Timer(const Duration(seconds: 45), _doneOpening);
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _updProg = null);
       if (_away || _inMulti) return;
       _showDialog('The update didn\'t finish', 'Check your internet and try again.', 'Later', 'Try again', _startUpdate, stay: area == Area.settings);
     }
+  }
+
+  Timer? _updOpening;
+
+  void _doneOpening() {
+    _updOpening?.cancel();
+    _updOpening = null;
+    if (mounted) setState(() => _updProg = null);
   }
 
   Future<void> _afterAllow() async {
@@ -1078,6 +1094,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// one of your screens. It starts again when you're back.
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (_updOpening != null) _doneOpening(); // Android's install screen is up (or you came back)
     if (s == AppLifecycleState.resumed) {
       if (_updAllow) {
         _afterAllow();
