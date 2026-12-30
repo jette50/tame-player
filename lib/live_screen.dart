@@ -3705,6 +3705,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// The side panels: a shade lighter than the page under them, so they float on top.
   LinearGradient get _sideGrad => _guideLook.panel!;
 
+  /// Channel and player panels: see-through neutral charcoal, the same in every color theme.
+  static const LinearGradient _clearPanel = LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xD934373D), Color(0xE6222429)]);
+
   /// The colors of the shows: what's on now, and what comes later.
   (LinearGradient, LinearGradient) get _tones => (_guideLook.lit!, _guideLook.later!);
 
@@ -3776,16 +3780,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     ('TV shows', Icons.tv_rounded, () => _openVod(true)),
     if (_hasApps) ('Apps', Icons.apps_rounded, () => _openApps()),
     ('Search', Icons.search_rounded, () => _openInput('search')),
-    ('Remote Guide', Icons.settings_remote_rounded, () => _openPanel('remote')),
-    ('Appearance', Icons.palette_outlined, () {
-      _openSettings();
-      setState(() => setIdx = 2);
-      _openPick('Color theme', {
-        for (final e in TameLook.byId.entries) e.key: e.value.name,
-      }, () => TameLook.idOf(app.opt('guideLook', 'cocoa')), (value) => app.setOpt('guideLook', value));
-    }),
     ('Settings', Icons.settings_outlined, _openSettings),
-    ('Add a subscription', Icons.add_circle_outline_rounded, () => _addAccount()),
     if (_lost) ('Current channel', Icons.play_arrow_rounded, () => setState(_toPlaying)),
     ('Exit', Icons.exit_to_app_rounded, _askExit),
   ];
@@ -3894,10 +3889,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               decoration: BoxDecoration(color: onNow ? const Color(0xFFB52D30) : p.start.isAfter(now) ? const Color(0xFF40576B) : const Color(0xFF4A4D54),
                 borderRadius: BorderRadius.circular(3)),
               child: Text(onNow ? 'ON NOW' : p.start.isAfter(now) ? 'UPCOMING' : 'ENDED',
-                style: _guideText(13, weight: FontWeight.w700, color: Colors.white))),
+                style: _guideText(15, weight: FontWeight.w700, color: Colors.white))),
             const SizedBox(width: 10),
             Expanded(child: Text('${ch.num}  ${app.nameOf(ch)}', maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: _guideText(15, weight: FontWeight.w600, color: Colors.white))),
+              style: _guideText(19, weight: FontWeight.w600, color: Colors.white))),
           ]),
           const SizedBox(height: 9),
           Text(title, key: const ValueKey('guide-program-title'), maxLines: 2, overflow: TextOverflow.ellipsis,
@@ -3905,29 +3900,29 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           const SizedBox(height: 9),
           if (!noInfo) Row(children: [
             Flexible(child: Text(fmtRange(p.start, p.end), maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: _guideText(16, color: Colors.white))),
+              style: _guideText(19, color: Colors.white))),
             if (onNow && !p.placeholder) ...[
               const SizedBox(width: 12), _guideProgress(progress(p, now), width: 65),
               const SizedBox(width: 12),
               Flexible(child: Text(leftText(p, now), maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: _guideText(15, color: TameText.secondary))),
+                style: _guideText(18, color: TameText.secondary))),
             ],
-          ]) else Text('No guide information', style: _guideText(16, color: TameText.secondary)),
+          ]) else Text('No guide information', style: _guideText(18, color: TameText.secondary)),
           const SizedBox(height: 10),
           if (p.desc.trim().isNotEmpty) ...[
             Flexible(fit: FlexFit.loose, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth),
               child: Text(tidyDates(p.desc), maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: _guideText(15, color: TameText.about).copyWith(height: 1.25)))),
+                style: _guideText(18, color: TameText.about).copyWith(height: 1.25)))),
             const SizedBox(height: 10),
           ],
           if (next)
             Row(key: const ValueKey('guide-up-next-row'), children: [
                Container(key: const ValueKey('guide-up-next-badge'), padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                  decoration: BoxDecoration(color: const Color(0xFFF1EEE9), borderRadius: BorderRadius.circular(3)),
-                 child: Text('UP NEXT', style: _guideText(13, weight: FontWeight.w700, color: const Color(0xFF171719)))),
+                 child: Text('UP NEXT', style: _guideText(15, weight: FontWeight.w700, color: const Color(0xFF171719)))),
                const SizedBox(width: 9),
                Expanded(child: Text('${fmt(nx.start)}   ${splitTag(nx.title).$1}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                 style: _guideText(15, weight: FontWeight.w500, color: TameText.soft))),
+                 style: _guideText(18, weight: FontWeight.w500, color: TameText.soft))),
              ]),
 
         ]);
@@ -5068,8 +5063,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             child: Container(
               padding: const EdgeInsets.only(top: 26),
               decoration: BoxDecoration(
-                gradient: const {'channel', 'show'}.contains(setPage)
-                    ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _sideGrad.colors.map((color) => Color.lerp(color, Colors.white, .09)!).toList())
+                gradient: const {'channel', 'show', 'reorder', 'player', 'audio'}.contains(setPage)
+                    ? _clearPanel
                     : _sideGrad,
                 boxShadow: const [BoxShadow(color: Color(0x48000000), blurRadius: 36, offset: Offset(-10, 0))],
               ),
