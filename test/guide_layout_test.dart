@@ -352,7 +352,9 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Reorder channel'), findsOneWidget);
+    for (final label in ['Move', 'Rename', 'Hide', 'Favorites', 'Hide several', 'Hidden list']) {
+      expect(find.text(label), findsWidgets);
+    }
     await saveShot(tester, shotKey, 'channel-options');
     expect(find.text('Show details'), findsNothing);
     expect(find.text('Watch now'), findsNothing);
@@ -389,7 +391,7 @@ void main() {
     for (var i = 0; i < 8; i++) { await press(LogicalKeyboardKey.arrowDown); }
     await press(LogicalKeyboardKey.arrowUp); // Settings sits just above Exit
     await press(LogicalKeyboardKey.enter);
-    for (final label in ['Look', 'Channels', 'Playback', 'My TV Service', 'Help']) {
+    for (final label in ['Appearance', 'Channels', 'Playback', 'My TV Service', 'Help']) {
       expect(find.text(label), findsWidgets);
     }
     await press(LogicalKeyboardKey.enter);
