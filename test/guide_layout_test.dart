@@ -260,6 +260,12 @@ void main() {
       final text = tester.widget<Text>(find.text(label));
       expect(text.style!.color, const Color(0xFF26303D));
     }
+    final onnKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(home: RepaintBoundary(key: onnKey, child: RemotePage(
+      button: 'ok', held: false, shield: false, onLeave: () {}, onButton: (button, held) {},
+    ))));
+    await tester.pump();
+    await saveShot(tester, onnKey, 'remote-guide-onn');
     await tester.pumpWidget(MaterialApp(home: RemotePage(
       button: 'ok', held: true, shield: false, onLeave: () {}, onButton: (button, held) {},
     )));
