@@ -484,6 +484,28 @@ void main() {
     app.dispose();
   }, timeout: const Timeout(Duration(minutes: 2)));
 
+  testWidgets('couldn\'t-load screen: Back opens Settings on top of it', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final app = _GuideData('slate')
+      ..channels = []
+      ..byId = {}
+      ..error = 'Could not reach the server';
+    final shotKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
+      home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: app, preview: const SizedBox()))));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Appearance').hitTestable(), findsOneWidget);
+    await saveShot(tester, shotKey, 'down-settings');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.dispose();
+  });
+
   testWidgets('catch-up channel can navigate to available earlier show', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 720);

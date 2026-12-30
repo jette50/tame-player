@@ -975,7 +975,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   void _offerUpdate() {
     final u = _upd;
     if (!mounted || u == null || !canInstallUpdates || _updProg != null || _updOffered == u.build) return;
-    if (_away || _inMulti || _boot || list.isEmpty || _moving != null || _chromeFocused || (area != Area.guide && area != Area.full)) {
+    if (_away || _inMulti || _boot || (list.isEmpty && app.error == null) || _moving != null || _chromeFocused || (area != Area.guide && area != Area.full)) {
       _updLater?.cancel();
       _updLater = Timer(const Duration(seconds: 20), _offerUpdate);
       return;
@@ -2756,6 +2756,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (list.isEmpty && area == Area.guide && (app.loading || app.error != null)) {
       if (a == 'up' || a == 'menu') return _openGuideMenu();
       if (a == 'ok' && app.error != null) app.openAccount(app.active);
+      // the couldn't-load screen offers Settings on Back (Exit is in the menu)
+      if (app.error != null && (a == 'back' || a == 'left')) return _openSettings();
       if (a == 'left') _openGuideMenu();
       if (a == 'back') _backOrExit();
       return;
@@ -3959,6 +3961,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         child: Stack(clipBehavior: Clip.hardEdge, children: [
           _behind(),
           _video(),
+          // under the menu and panels, so Settings and the update question show on top of it
+          if (list.isEmpty && (app.loading || app.error != null || _boot)) _loadingPanel(),
           if (area == Area.guide && _guideMenuOpen) _guideMenu(),
           if (area == Area.menu)
             Positioned.fill(
@@ -3975,7 +3979,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (area == Area.dialog) _big(_dialog()),
           if (area == Area.input) _big(_inputPanel()),
           if (area == Area.side) _shelfPanel(),
-          if (list.isEmpty && (app.loading || app.error != null || _boot)) _loadingPanel(),
           _toastWidget(),
           if (_updCard) Positioned.fill(child: UpdateCard(_updProg!, surface: _sideGrad)),
         ]),
@@ -5772,8 +5775,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             ],
             const SizedBox(height: 22),
             HintRow([
-              GestureDetector(onTap: () => app.openAccount(app.active), child: const Kbd('OK', 'Try now')),
-              GestureDetector(onTap: _openSettings, child: const Kbd('◀', 'Settings')),
+              GestureDetector(onTap: () => app.openAccount(app.active), child: const ClearHint('OK', 'Try now')),
+              GestureDetector(onTap: _openSettings, child: const ClearHint('Back', 'Settings')),
             ]),
           ],
         ]),
