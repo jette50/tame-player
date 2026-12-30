@@ -255,8 +255,16 @@ void main() {
       final text = tester.widget<Text>(find.text(label));
       expect(text.style!.color, const Color(0xFF26303D));
     }
+    for (final (button, name) in const [('right', 'remote-onn-right'), ('ok', 'remote-onn-ok')]) {
+      final onnKey = GlobalKey();
+      await tester.pumpWidget(MaterialApp(home: RepaintBoundary(key: onnKey, child: RemotePage(
+        key: ValueKey(name), button: button, held: false, shield: false, onLeave: () {}, onButton: (button, held) {},
+      ))));
+      await tester.pump();
+      await saveShot(tester, onnKey, name);
+    }
     await tester.pumpWidget(MaterialApp(home: RemotePage(
-      button: 'ok', held: true, shield: false, onLeave: () {}, onButton: (button, held) {},
+      key: const ValueKey('onn-held'), button: 'ok', held: true, shield: false, onLeave: () {}, onButton: (button, held) {},
     )));
     await tester.pump();
     expect(find.text('Hold'), findsOneWidget);

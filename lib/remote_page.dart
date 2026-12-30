@@ -211,7 +211,7 @@ class _RemotePaint extends CustomPainter {
       Paint side(bool glow) => Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = r - inner - 2
-        ..color = shield ? Colors.white : const Color(0xFF34383F)
+        ..color = shield ? Colors.white : const Color(0xFF07080A)
         ..maskFilter = glow ? const MaskFilter.blur(BlurStyle.normal, 12) : null;
       final arc = Rect.fromCircle(center: m, radius: (r + inner) / 2);
       for (final g in const [true, false]) {
@@ -228,13 +228,14 @@ class _RemotePaint extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
       ..color = const Color(0x73000000));
-    // Pressed: the button stays black, with a glowing ring around it.
+    // Pressed: the button stays black, with a glowing ring around it: white on the dark
+    // Shield wheel, black on the white onn. wheel.
     if (lit == 'ok') {
       for (final glow in const [true, false]) {
         c.drawCircle(m, inner + 2, Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = glow ? 11 : 3.5
-          ..color = Colors.white
+          ..strokeWidth = glow ? (shield ? 11 : 20) : 3.5
+          ..color = shield ? Colors.white : const Color(0xFF07080A)
           ..maskFilter = glow ? const MaskFilter.blur(BlurStyle.normal, 7) : null);
       }
     }
