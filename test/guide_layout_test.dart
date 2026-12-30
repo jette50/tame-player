@@ -431,6 +431,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
       }
     }
+    // the app ignores a second Back within a quarter second of real time
+    Future<void> back([int times = 1]) async {
+      for (var i = 0; i < times; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+        await back();
+      }
+    }
     Future<void> tiles() async {
       await press(LogicalKeyboardKey.enter); // channel details
       await press(LogicalKeyboardKey.arrowDown, 3);
@@ -448,11 +455,11 @@ void main() {
     await saveShot(tester, shotKey, 'hide-list');
     await press(LogicalKeyboardKey.enter); // open the eye again
     expect(app.hiddenCh, isEmpty);
-    await press(LogicalKeyboardKey.escape);
+    await back();
     await press(LogicalKeyboardKey.arrowLeft); // Favorites tile
     await press(LogicalKeyboardKey.enter);
     await saveShot(tester, shotKey, 'favorites-list');
-    await press(LogicalKeyboardKey.escape, 3); // back to the guide
+    await back(3); // back to the guide
     await tiles();
     await press(LogicalKeyboardKey.arrowRight, 2);
     await press(LogicalKeyboardKey.enter); // Hide
