@@ -34,7 +34,7 @@ const Color _gold = Color(0xFFE8C57A); // playlist and page headings
 // Soft charcoal for Settings, the menu and the side panels, the same on every color theme.
 // Three colors: the soft list ends blend between them.
 const LinearGradient _charcoal = LinearGradient(
-    begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFA3B3E44), Color(0xFA35383E), Color(0xFA2F3237)]);
+    begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B3E44), Color(0xFF35383E), Color(0xFF2F3237)]);
 const double _guideInset = 48;
 const double _heroTop = 30;
 // Keep the filters fixed below the preview, then leave a separate clear gap
@@ -1659,7 +1659,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             Padding(padding: const EdgeInsets.only(left: 16, bottom: 16),
                 child: Text('Settings', style: ts(30, w: FontWeight.w700, c: _gold))),
             Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SizedBox(width: 230, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(width: 230, child: Padding(padding: const EdgeInsets.only(top: 16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (var i = 0; i < _sections.length; i++) Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: row(
@@ -1672,10 +1672,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                         c: !_secFocus && i == _setSec ? _gold : ink)),
                   ),
                 ),
-              ])),
+              ]))),
               const SizedBox(width: 36),
               Expanded(child: _softEnds(.04, .94, child: SingleChildScrollView(
                 key: ValueKey('settings-section-$_setSec'),
+                padding: const EdgeInsets.only(top: 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   for (var i = 0; i < items.length; i++) if (!items[i].note) line(i),
                   const SizedBox(height: 30),
@@ -5235,6 +5236,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           itemBuilder: (context, i) => Center(child: _setRow(items, i, idx, tall: true)),
                         )
                       : SingleChildScrollView(
+                    padding: const EdgeInsets.only(top: 14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       for (var i = 0; i < items.length; i++)
                         if (items[i].note && items[i].label.startsWith('Tip: '))
