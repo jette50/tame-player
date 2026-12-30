@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'dart:io' show InternetAddress, Platform, exit;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -1443,14 +1444,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 _closeSettings();
                 _openQuickGuide();
               }, button: true, ok: 'Open', help: 'Browse what is on now across your channels without leaving playback.'),
-            _SetItem('Sound', audio.isEmpty ? 'Default' : (ai < 0 ? 'Automatic' : _trackName(audio[ai], ai + 1)), (d) {
+            _SetItem('Audio track', audio.isEmpty ? 'Default' : (ai < 0 ? 'Automatic' : _trackName(audio[ai], ai + 1)), (d) {
               if (audio.isEmpty) return;
               final n = ((ai < 0 ? 0 : ai) + (d < 0 ? audio.length - 1 : 1)) % audio.length;
               player.setAudioTrack(audio[n]);
               setState(() {});
             }),
             if (ch != null)
-              _SetItem('Match the voices', _voiceText(ch.id), (d) {
+              _SetItem('Audio sync', _voiceText(ch.id), (d) {
                 var n = _voiceStep(ch.id) + (d < 0 ? -1 : 1);
                 if (n > 10) n = -10;
                 if (n < -10) n = 10;
@@ -1567,10 +1568,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   for (var i = 1; i <= 6; i++) '-$i': _shiftName(-i),
                   if (sh.abs() > 6) '$sh': _shiftName(sh),
                 }, () => '${app.shiftHours}', (k) => app.setOpt('shift', k))),
-        _SetItem.header('If a channel won\'t play'),
+        _SetItem.header('Stream troubleshooting'),
         _choice('Stream type', 'fmt', 'auto', const {'auto': 'Auto', 'ts': 'MPEG-TS', 'hls': 'HLS'},
             reopen: true, help: 'Try MPEG-TS or HLS if channels won\'t start. Auto is best for most people.'),
-        _SetItem.header('Small choices'),
+        _SetItem.header('Guide display'),
         _choice('Channel numbers', 'nums', 'on', const {'on': 'Shown', 'off': 'Hidden'}, help: 'The numbers beside the channel names.'),
         _choice('Channel logos', 'logos', 'on', const {'on': 'Shown', 'off': 'Hidden'}, help: 'The pictures beside the channel names.'),
         _choice('Times in the boxes', 'celltimes', 'on', const {'on': 'Shown', 'off': 'Hidden'}, help: 'The start and end time under each show.'),
@@ -1586,7 +1587,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   app.setOpt('introsound', k);
                   _introSample(k);
                 })),
-        _SetItem.header('Clear'),
+        _SetItem.header('History and favorites'),
         _SetItem('Clear recent channels', app.recent.length == 1 ? '1 channel' : '${app.recent.length} channels', (d) {
           app.clearRecent();
           _toast('Recent channels cleared');
@@ -1598,7 +1599,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final exp = info?.expires;
     final hasPin = app.opt('pin', '').isNotEmpty;
     return [
-      _SetItem.header('Look'),
+      _SetItem.header('Appearance'),
       _choice('Text size', 'guidesize', _defSize, const {'small': 'Small', 'medium': 'Medium', 'large': 'Large', 'xl': 'Extra large'},
           help: 'How big the words are on the guide and in the menus.'),
       _choice('Color theme', 'guideLook', 'cocoa', {
@@ -5153,7 +5154,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                                 child: Text(items[i].label,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: ts(const {'channel', 'show', 'reorder'}.contains(setPage) ? 19 : 17, c: i == idx ? TP.selText : TP.text, h: tall ? 1.15 : null)),
+                                    style: ts(const {'channel', 'show', 'reorder', 'main', 'advanced', 'player'}.contains(setPage) ? 19 : 17, c: i == idx ? TP.selText : TP.text, h: tall ? 1.15 : null)),
                               ),
                               const SizedBox(width: 10),
                               if (items[i].number case final n?)
@@ -5205,7 +5206,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           line,
           Padding(
             padding: const EdgeInsets.fromLTRB(0, 7, 8, 3),
-            child: Text(help, style: ts(16.5, w: FontWeight.w500, c: Color.lerp(_guideLook.base, Colors.white, .14)!, h: 1.36)),
+            child: Text(help, style: ts(16.5, w: FontWeight.w500, c: const Color(0xFF536171), h: 1.36)),
           ),
         ]);
 
@@ -5281,7 +5282,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   /// The little menu only needs room for its few words.
-  double get _setW => setPage == 'quick' ? 286 : _setPanelW;
+  double get _setW => setPage == 'quick' ? 310 : const {'main', 'advanced', 'channel', 'show', 'player'}.contains(setPage) ? 510 : _setPanelW;
 
   Widget _settingsPanel() {
     final items = _settings;
@@ -5291,7 +5292,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       child: Stack(children: [
         // tap the uncovered part of the screen to close
         Positioned.fill(
-          child: GestureDetector(onTap: _closeSettings, child: Container(color: _picking ? const Color(0x33000000) : const Color(0x8C000000))),
+          child: GestureDetector(onTap: _closeSettings, child: const {'channel', 'show'}.contains(setPage) && !_picking
+              ? ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3), child: const ColoredBox(color: Color(0x55000000))))
+              : Container(color: _picking ? const Color(0x33000000) : const Color(0x71000000))),
         ),
         Positioned(
           right: 0,
@@ -5306,8 +5309,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             child: Container(
               padding: const EdgeInsets.only(top: 26),
               decoration: BoxDecoration(
-                gradient: _sideGrad,
-                boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 52, offset: Offset(-18, 0))],
+                gradient: const {'channel', 'show'}.contains(setPage)
+                    ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _sideGrad.colors.map((color) => Color.lerp(color, Colors.white, .09)!).toList())
+                    : _sideGrad,
+                boxShadow: const [BoxShadow(color: Color(0x48000000), blurRadius: 36, offset: Offset(-10, 0))],
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(
@@ -5362,7 +5367,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           Padding(
                             padding: const EdgeInsets.fromLTRB(30, 16, 30, 6),
                             child: Text(items[i].label.toUpperCase(),
-                                style: ts(15, w: FontWeight.w800, c: const Color(0xFFD8D5D1)).copyWith(letterSpacing: 1.2)),
+                                style: ts(16, w: FontWeight.w700, c: const Color(0xFFD8D5D1)).copyWith(letterSpacing: .8)),
                           )
                         else
                           _setRow(items, i, idx, key: i == idx ? _setFocusKey : null),
