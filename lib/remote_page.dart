@@ -40,7 +40,7 @@ class RemotePage extends StatelessWidget {
 
   static const _rows = [
     ('ok', 'Center', false, 'Play the selected program; press again for full screen. Future programs and the channel column open details.', 'Show controls; press again for player options', 'Pause or play'),
-    ('ok', 'Center', true, 'Channel details and options', 'Player options', 'Add a poster to My List (when browsing)'),
+    ('ok', 'Center', true, 'Details for a later show. For the channel, press Left, then OK', 'Player options', 'Add a poster to My List (when browsing)'),
     ('left', 'Left', false, 'Earlier program; at the left boundary select the channel. Press Left again for the main menu', 'Open recent channels and favorites', 'Back 10 seconds'),
     ('left', 'Left', true, 'Fast-scroll earlier programs, stop at available listings', '', ''),
     ('right', 'Right', false, 'Next program; return from a selected channel', 'Last channel', 'Ahead 10 seconds'),
@@ -105,9 +105,9 @@ class RemotePage extends StatelessWidget {
       Positioned(left: 336, top: 34, right: 54, child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Remote Guide', style: ts(38, w: FontWeight.w700, c: _ink)),
+          Text('Remote Guide', style: ts(38, w: FontWeight.w700, c: Colors.white)),
           const SizedBox(height: 5),
-          Text('Press or hold a button to see what it does', style: ts(20, c: _secondary)),
+          Text('Press or hold a button to see what it does', style: ts(20, c: const Color(0xFFD6DEE8))),
         ],
       )),
       Positioned(left: 336, top: 124, right: 54, bottom: 68, child: Container(
@@ -143,10 +143,10 @@ class RemotePage extends StatelessWidget {
       Positioned(left: 336, bottom: 24, right: 54, child: GestureDetector(
         onTap: onLeave,
         child: Text('Back twice to exit Remote Guide', textAlign: TextAlign.center,
-          style: ts(17, c: _secondary)),
+          style: ts(17, c: const Color(0xFFD6DEE8))),
       )),
     ]);
-    return ColoredBox(color: const Color(0xFFEFF1F3),
+    return ColoredBox(color: const Color(0xFF4A5666),
       child: FittedBox(child: SizedBox(width: 1280, height: 720, child: page)));
   }
 }
