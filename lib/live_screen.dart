@@ -2222,10 +2222,19 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       }
       // the closest name first, and your favorites before the rest
       hits.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.num.compareTo(b.$2.num));
-      for (final (_, c) in hits.take(40)) {
-        out.add(_Result(c, null, app.nameOf(c), 'Channel ${c.num}'));
-      }
       final now = DateTime.now();
+      final guide = app.searchableGuide;
+      for (final (_, c) in hits.take(40)) {
+        // say what is on it right now, so it's clear OK takes you there live
+        var on = '';
+        for (final p in guide[c.id] ?? const []) {
+          if (!p.placeholder && p.isLiveAt(now)) {
+            on = 'On now: ${p.title} \u00b7 ';
+            break;
+          }
+        }
+        out.add(_Result(c, null, app.nameOf(c), '${on}Ch ${c.num}'));
+      }
       final shows = <_Result>[];
       app.searchableGuide.forEach((id, progs) {
         final c = app.byId[id];
