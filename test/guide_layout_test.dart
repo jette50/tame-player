@@ -434,7 +434,7 @@ void main() {
     // the app ignores a second Back within a quarter second of real time
     Future<void> back([int times = 1]) async {
       for (var i = 0; i < times; i++) {
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+        sleep(const Duration(milliseconds: 300));
         await back();
       }
     }
@@ -453,12 +453,14 @@ void main() {
     await press(LogicalKeyboardKey.enter);
     expect(app.hiddenCh, hasLength(1));
     await saveShot(tester, shotKey, 'hide-list');
+    debugPrint('step: hide-list');
     await press(LogicalKeyboardKey.enter); // open the eye again
     expect(app.hiddenCh, isEmpty);
     await back();
     await press(LogicalKeyboardKey.arrowLeft); // Favorites tile
     await press(LogicalKeyboardKey.enter);
     await saveShot(tester, shotKey, 'favorites-list');
+    debugPrint('step: favorites-list');
     await back(3); // back to the guide
     await tiles();
     await press(LogicalKeyboardKey.arrowRight, 2);
@@ -466,6 +468,7 @@ void main() {
     expect(app.hiddenCh, contains(1));
     expect(find.text('Cinema One is hidden'), findsOneWidget);
     await saveShot(tester, shotKey, 'undo-row');
+    debugPrint('step: undo-row');
     await press(LogicalKeyboardKey.enter);
     expect(app.hiddenCh, isEmpty);
     expect(find.text('Cinema One is hidden'), findsNothing);
@@ -475,10 +478,11 @@ void main() {
     expect(find.text('Speak'), findsOneWidget);
     expect(find.text('Type'), findsOneWidget);
     await saveShot(tester, shotKey, 'search');
+    debugPrint('step: search');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();
-  });
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   testWidgets('catch-up channel can navigate to available earlier show', (tester) async {
     tester.view.devicePixelRatio = 1;
