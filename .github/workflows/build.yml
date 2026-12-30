@@ -2,7 +2,7 @@ name: Build Tame Player
 
 on:
   push:
-    branches: [main, preview/build-163-polish, preview/build-171-demo, preview/build-179, preview/build-180, preview/build-181]
+    branches: [main, preview/build-163-polish, preview/build-171-demo, preview/build-179, preview/build-180, preview/build-181, preview/build-182]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
 
 # A failed validation must not consume the intended preview build number.
 env:
-  TAME_BUILD: ${{ github.ref_name == 'preview/build-181' && '181' || github.ref_name == 'preview/build-180' && '180' || github.run_number }}
+  TAME_BUILD: ${{ github.ref_name == 'preview/build-182' && '182' || github.ref_name == 'preview/build-181' && '181' || github.ref_name == 'preview/build-180' && '180' || github.run_number }}
 
 jobs:
   guide_checks:
@@ -109,6 +109,7 @@ jobs:
           path: TamePlayer-Windows.zip
 
   release:
+    if: github.ref_name != 'preview/build-182'
     name: Publish download
     needs: [android, windows]
     runs-on: ubuntu-latest

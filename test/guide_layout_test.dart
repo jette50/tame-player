@@ -34,7 +34,7 @@ class _GuideData extends AppState {
     ];
     channels = [
       for (var i = 0; i < names.length; i++)
-        Channel(id: i + 1, num: 101 + 15 * i, name: names[i], catId: 'sample', hue: 180 + 25 * i),
+        Channel(id: i + 1, num: 101 + 15 * i, name: names[i], catId: 'sample', hue: 180 + 25 * i, catchup: i == 1),
     ];
     byId = {for (final c in channels) c.id: c};
     favs = {1, 2};
@@ -43,6 +43,7 @@ class _GuideData extends AppState {
       final b = start.add(Duration(minutes: i.isEven ? 45 : 35));
       final c = b.add(Duration(minutes: i == 3 ? 10 : 40));
       schedule[i + 1] = [
+        if (i == 1) Program(rangeStart, a, 'Earlier program', 'Catch-up listing'),
         Program(a, b, shows[i][0], 'A late-night call draws a journalist back to the town she left behind.'),
         Program(b, c, shows[i][1], 'Discover what happens next.'),
         Program(c, rangeEnd, shows[i][2], 'The evening continues.'),
@@ -115,11 +116,12 @@ void main() {
       final header = find.byKey(const ValueKey('guide-transparent-header'));
       final status = tester.getRect(find.byKey(const ValueKey('guide-program-status')));
       expect(preview.left, closeTo(48, 1));
-      expect(status.left - preview.right, greaterThanOrEqualTo(25));
+      expect(status.left - preview.right, greaterThanOrEqualTo(63));
       expect(status.top, closeTo(preview.top, 1));
       final title = tester.widget<Text>(find.byKey(const ValueKey('guide-program-title')));
       final clock = tester.widget<Text>(find.byKey(const ValueKey('guide-clock-time')));
-      expect(title.style!.fontSize, 32);
+      expect(title.style!.fontSize, 27);
+      expect(title.maxLines, 2);
       expect(clock.style!.fontSize, 30);
       final logos = find.byWidgetPredicate((w) => w is Image &&
           w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png');
@@ -127,13 +129,24 @@ void main() {
       expect(find.widgetWithText(GuideNavButton, 'Watch live'), findsNothing);
       final watch = tester.getRect(find.widgetWithText(GuideNavButton, 'Program details'));
       final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
-      expect(watch.height, lessThanOrEqualTo(34));
-      expect(watch.bottom, lessThan(preview.bottom));
+      expect(watch.height, closeTo(39, 1));
+      expect(watch.bottom, lessThanOrEqualTo(preview.bottom));
       expect(footer.left, closeTo(48, 1));
       expect(find.text('Watch or details'), findsOneWidget);
       final firstTile = tester.getRect(find.byType(GuideCell).first);
       expect(firstTile.top - preview.bottom, greaterThanOrEqualTo(65));
       expect(firstTile.height, greaterThanOrEqualTo(64));
+      final channel = tester.getRect(find.byKey(const ValueKey('guide-channel-1')));
+      expect(channel.width, closeTo(308, 1));
+      expect(channel.left, closeTo(preview.left, 1));
+      expect(firstTile.left, closeTo(channel.right, 1));
+      for (final id in ['vertical-1','vertical-2','horizontal-1','horizontal-2']) {
+        final icon = tester.widget<Icon>(find.byKey(ValueKey('guide-hint-$id')));
+        expect(icon.size, 22);
+      }
+      expect(footer.right, closeTo(1232, 1));
+      final badge = tester.widget<Container>(find.byKey(const ValueKey('guide-up-next-badge')));
+      expect((badge.decoration as BoxDecoration).color, const Color(0xFFF1EEE9));
       expect(find.byKey(const ValueKey('guide-now-triangle')), findsOneWidget);
       final rows = find.byType(GuideCell).evaluate().map((cell) {
         final render = cell.renderObject! as RenderBox;
@@ -226,12 +239,104 @@ void main() {
       button: 'ok', held: false, shield: true, onLeave: () {}, onButton: (button, held) {},
     )));
     expect(tester.takeException(), isNull);
-    expect(find.text('Single press'), findsOneWidget);
-    expect(find.text('Long press'), findsOneWidget);
-    for (final label in ['In the TV guide', 'While watching live TV', 'While watching movies & shows']) {
+    expect(find.text('Press'), findsNWidgets(3));
+    expect(find.text('Hold'), findsNWidgets(3));
+    expect(find.byType(Divider), findsNothing);
+    for (final label in ['While in the TV guide', 'While watching live TV', 'While watching movies or shows']) {
       final text = tester.widget<Text>(find.text(label));
       expect(text.style!.color, const Color(0xFFD8D5D1));
     }
+  });
+
+  testWidgets('held arrows move through programs without opening Search or Menu; channel column opens options', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final app = _GuideData('cocoa');
+    final programs = app.schedule[1]!;
+    final second = programs[1];
+    programs[1] = Program(second.start, second.end,
+      'NBA Basketball: Orlando Magic at Charlotte Hornets — extended special coverage and analysis', second.desc);
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
+      home: LiveScreen.forGuideTest(app: app, preview: const SizedBox())));
+    await tester.pump(const Duration(milliseconds: 500));
+    Text title() => tester.widget<Text>(find.byKey(const ValueKey('guide-program-title')));
+    final size = title().style!.fontSize;
+    final original = title().data;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(title().data, contains('NBA Basketball'));
+    expect(title().style!.fontSize, size);
+    expect(title().maxLines, 2);
+    final preview = tester.getRect(find.byKey(const ValueKey('guide-preview')));
+    expect(tester.getRect(find.widgetWithText(GuideNavButton, 'Program details')).bottom, lessThanOrEqualTo(preview.bottom));
+    expect(tester.takeException(), isNull);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(title().data, 'The City at Night');
+    for (var i = 0; i < 4; i++) await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('guide-menu-overlay')), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowLeft);
+    for (var i = 0; i < 6; i++) await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(title().data, original);
+    expect(find.text('Watch or details'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(find.text('Channel options'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 350));
+    for (final label in ['Remove favorite', 'Other airings', 'Multiview', 'More']) {
+      expect(find.widgetWithText(GuideNavButton, label), findsOneWidget);
+    }
+    for (final label in ['Watch', 'Details', 'Remind me']) {
+      expect(find.widgetWithText(GuideNavButton, label), findsNothing);
+    }
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.widgetWithText(GuideNavButton, 'More'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Reorder channel'), findsOneWidget);
+    expect(find.text('Show details'), findsNothing);
+    expect(find.text('Watch now'), findsNothing);
+    expect(find.text('Remind me'), findsNothing);
+    await tester.tap(find.text('Reorder channel'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Move down'), findsOneWidget);
+    await tester.tap(find.text('Move down'));
+    await tester.pump();
+    expect(app.favOrder.first, 2);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.dispose();
+  });
+
+  testWidgets('catch-up channel can navigate to available earlier show', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final app = _GuideData('slate');
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
+      home: LiveScreen.forGuideTest(app: app, preview: const SizedBox())));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const ValueKey('guide-program-title'))).data, 'Earlier program');
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byKey(const ValueKey('guide-menu-overlay')), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const ValueKey('guide-program-title'))).data, 'Wild Coast');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.dispose();
   });
 
   testWidgets('update card shows the download', (tester) async {

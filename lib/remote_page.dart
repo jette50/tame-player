@@ -42,15 +42,16 @@ class RemotePage extends StatelessWidget {
   }
 
   static const _rows = [
-    ('ok', 'Center', false, 'Watch selected channel; press again for full screen', 'Show the buttons', 'Pause or play'),
+    ('ok', 'Center', false, 'Watch selected channel; press again for full screen. Future programs open details.', 'Show controls; press again for player options', 'Pause or play'),
     ('ok', 'Center', true, 'Channel options', 'Player options', 'Add a poster to My List'),
-    ('left', 'Left', false, 'Playlists', 'Channels', 'Back 10 seconds'),
-    ('left', 'Left', true, 'Search', '', ''),
-    ('right', 'Right', false, 'Later shows', 'Last channel', 'Ahead 10 seconds'),
-    ('right', 'Right', true, 'Settings and Search', '', ''),
-    ('updown', 'Up and Down', false, 'Move through the channels', 'Previous or next channel', 'Down: captions on or off'),
-    ('back', 'Back', false, 'Top buttons, then Stay or Exit', 'Back to the guide', 'Stop and save your spot'),
-    ('back', 'Back', true, 'Full screen', '', 'Come back to Tamé'),
+    ('left', 'Left', false, 'Earlier program; at the left boundary select the channel', 'Open recent channels and favorites', 'Back 10 seconds'),
+    ('left', 'Left', true, 'Fast-scroll earlier programs, stop at available listings', '', ''),
+    ('right', 'Right', false, 'Next program; return from a selected channel', 'Last channel', 'Ahead 10 seconds'),
+    ('right', 'Right', true, 'Fast-scroll future programs', '', ''),
+    ('updown', 'Up and Down', false, 'Move through channels; Up from first row reaches top controls', 'Previous / next channel; switch rows in channel shelf', 'Down: captions on or off'),
+    ('updown', 'Up and Down', true, 'Scroll channels quickly', '', ''),
+    ('back', 'Back', false, 'Back to now, then top controls', 'Hide controls or return to guide', 'Stop and save your spot'),
+    ('back', 'Back', true, 'Full screen', '', ''),
   ];
 
   static const _soft = Color(0xB3FFFFFF);
@@ -90,20 +91,20 @@ class RemotePage extends StatelessWidget {
     final long = longAt < 0 ? null : _rows[longAt];
     const heading = Color(0xFFD8D5D1);
     const instruction = Color(0xFFBFC2C7);
-    Widget action(String value) => Text(value.isEmpty ? '—' : value,
-      style: ts(20, w: FontWeight.w500, c: instruction, h: 1.22));
+    Widget action(String label, String value) => Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: 88, child: Text(label, style: ts(18, w: FontWeight.w600, c: instruction))),
+        Expanded(child: Text(value, style: ts(20, w: FontWeight.w500, c: Colors.white, h: 1.14))),
+      ]),
+    );
     Widget does(String where, String once, String hold) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.only(bottom: 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(where, style: ts(22, w: FontWeight.w700, c: heading)),
-        const SizedBox(height: 7),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: action(once)),
-          const SizedBox(width: 24),
-          Expanded(child: action(hold)),
-        ]),
-        const SizedBox(height: 10),
-        const Divider(height: 1, thickness: 1, color: Color(0x30FFFFFF)),
+        const SizedBox(height: 4),
+        action('Press', once),
+        if (hold.isNotEmpty && hold != once) action('Hold', hold),
       ]),
     );
     final page = Stack(children: [
@@ -118,31 +119,25 @@ class RemotePage extends StatelessWidget {
         ),
       ),
       Positioned(left: 400, top: 34, child: Text('Remote guide', style: ts(34, w: FontWeight.w700, c: Colors.white))),
-      Positioned(left: 400, top: 80, child: Text('Press a remote button to see both actions', style: ts(16.5, c: _soft))),
+      Positioned(left: 400, top: 80, child: Text('Press a remote button to see what it does', style: ts(16.5, c: _soft))),
       Positioned(left: 400, top: 126, right: 64,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(shield ? 'NVIDIA Shield remote' : 'onn. remote', style: ts(17, c: _soft)),
           const SizedBox(height: 14),
           Text(now.$2, style: ts(36, w: FontWeight.w700, c: Colors.white)),
           const SizedBox(height: 16),
-          Row(children: [
-            Expanded(child: Text('Single press', style: ts(19, w: FontWeight.w700, c: heading))),
-            const SizedBox(width: 24),
-            Expanded(child: Text('Long press', style: ts(19, w: FontWeight.w700, c: heading))),
-          ]),
-          const SizedBox(height: 10),
-          does('In the TV guide', single.$4, long?.$4 ?? ''),
+          does('While in the TV guide', single.$4, long?.$4 ?? ''),
           does('While watching live TV', single.$5, long?.$5 ?? ''),
-          does('While watching movies & shows', single.$6, now.$1 == 'back' ? '' : long?.$6 ?? ''),
+          does('While watching movies or shows', single.$6, now.$1 == 'back' ? '' : long?.$6 ?? ''),
           if (now.$1 == 'back') Text('In other apps: long press Back to return to Tamé.',
             style: ts(16, c: instruction)),
         ]),
       ),
-      Positioned(left: 400, bottom: 27, child: GestureDetector(onTap: onLeave, child: const ClearHint('BACK', 'twice to exit remote guide'))),
+      Positioned(left: 400, bottom: 27, child: GestureDetector(onTap: onLeave, child: const ClearHint('Back', 'twice to close remote guide'))),
     ]);
     return DecoratedBox(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF272A30), Color(0xFF14161A)]),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF20252F), Color(0xFF101318)]),
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(

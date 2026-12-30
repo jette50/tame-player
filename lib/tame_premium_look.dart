@@ -57,10 +57,10 @@ class TameLook {
   /// Cocoa with a warm glow and burnt orange.
   static const cocoa = TameLook(
     'Cocoa & burnt orange',
-    Color(0xFF322218),
-    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF523725), Color(0xFF322218), Color(0xFF190F09)], stops: [0, 0.46, 1]),
+    Color(0xFF28190F),
+    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF402619), Color(0xFF28190F), Color(0xFF130B07)], stops: [0, 0.46, 1]),
     Color(0xFFF2C14E),
-    glow: Color(0xFF966039),
+    glow: Color(0xFF52301A),
     edge: Color(0xFFC8551B),
     dot: Color(0xFFD2601F),
     tag: Color(0xFFE07A3C),
@@ -94,9 +94,9 @@ class TameLook {
   // The original picks from the color demo (exact demo colors). On TVs, tvCorrected() is applied so the
   // screen shows these colors instead of brightening them into electric blue.
   static const sapphire = TameLook(
-    'Sapphire',
+    'Royal blue',
     Color(0xFF0D1D49),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF214D9A), Color(0xFF152E68), Color(0xFF0D1D49), Color(0xFF080F27)], stops: [0, 0.3, 0.68, 1]),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1F3676), Color(0xFF162657), Color(0xFF0D1D49), Color(0xFF080F27)], stops: [0, 0.3, 0.68, 1]),
     Color(0xFFF2C14E),
     edge: Color(0xFF2F7BE0),
     watching: Color(0xFFA8CAFF),
@@ -114,7 +114,7 @@ class TameLook {
   static const duskBlue = TameLook(
     'Dusk blue',
     Color(0xFF2C4057),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF405D78), Color(0xFF2C4057), Color(0xFF182A3B)], stops: [0, 0.55, 1]),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF344E62), Color(0xFF2C4057), Color(0xFF182A3B)], stops: [0, 0.55, 1]),
     Color(0xFFE08A2C),
     edge: Color(0xFF5B8AD4),
     watching: Color(0xFFC2CEFF),
@@ -141,12 +141,44 @@ class TameLook {
     watching: Color(0xFFE1E7EE),
   );
 
+  static const indigo = TameLook(
+    'Royal indigo', Color(0xFF171A40),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF303472), Color(0xFF171A40), Color(0xFF0D1024)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
+  static const amethyst = TameLook(
+    'Amethyst', Color(0xFF291C3B),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF503761), Color(0xFF291C3B), Color(0xFF160F23)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
+  static const emerald = TameLook(
+    'Emerald', Color(0xFF102D28),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF225146), Color(0xFF102D28), Color(0xFF081A17)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
+  static const burgundy = TameLook(
+    'Burgundy', Color(0xFF321A25),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF603140), Color(0xFF321A25), Color(0xFF180C13)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
   static const byId = {
     'cocoa': cocoa,
     'charcoal': charcoal,
     'sapphire': sapphire,
     'slate': slateNavy,
     'dusk': duskBlue,
+    'indigo': indigo,
+    'amethyst': amethyst,
+    'emerald': emerald,
+    'burgundy': burgundy,
   };
 
   /// Colors that are gone go to the one that looks the most like them.
@@ -178,7 +210,7 @@ class TameLook {
       selected: selected, selectedSub: selectedSub,
       lit: down([mix(top, .10), mix(core, .12), mix(core, .06)]),
       later: down([mix(core, .065), mix(core, .04), mix(bottom, .05)]),
-      panel: down([mix(top, .075), mix(core, .12), mix(bottom, .10)]),
+      panel: down([mix(top, .045).withValues(alpha: .985), mix(core, .06).withValues(alpha: .98), mix(bottom, .04).withValues(alpha: .98)]),
       strip: down([mix(top, .18), mix(core, .10)]));
   }
 
@@ -672,10 +704,11 @@ class GuideNavButton extends StatelessWidget {
           alignment: Alignment.center,
           padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
           decoration: BoxDecoration(
-            color: white ? Colors.white : active ? const Color(0x25FFFFFF) : Colors.transparent,
+            color: white ? Colors.white : active || outlined ? const Color(0x20FFFFFF) : Colors.transparent,
+            gradient: focused ? const LinearGradient(colors: [Color(0xFFC8551B), Color(0xFFC8551B), Colors.white, Colors.white], stops: [0, .025, .025, 1]) : null,
             borderRadius: BorderRadius.circular(8),
             border: focused && primary ? Border.all(color: TameLook.end, width: 2)
-                : outlined && !white ? Border.all(color: const Color(0x29FFFFFF)) : null,
+                : null,
             boxShadow: focused ? const [BoxShadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 3))] : null,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
