@@ -93,32 +93,8 @@ class TameLook {
 
   // The original picks from the color demo (exact demo colors). On TVs, tvCorrected() is applied so the
   // screen shows these colors instead of brightening them into electric blue.
-  static const sapphire = TameLook(
-    'Royal blue',
-    Color(0xFF0D1D49),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1F3676), Color(0xFF162657), Color(0xFF0D1D49), Color(0xFF080F27)], stops: [0, 0.3, 0.68, 1]),
-    Color(0xFFF2C14E),
-    edge: Color(0xFF2F7BE0),
-    watching: Color(0xFFA8CAFF),
-  );
 
-  static const slateNavy = TameLook(
-    'Slate navy',
-    Color(0xFF111D30),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1A2A42), Color(0xFF111D30), Color(0xFF0B1422)], stops: [0, 0.55, 1]),
-    Color(0xFFE08A2C),
-    edge: Color(0xFF4A82C4),
-    watching: Color(0xFFB9D1F2),
-  );
 
-  static const duskBlue = TameLook(
-    'Dusk blue',
-    Color(0xFF2C4057),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF344E62), Color(0xFF2C4057), Color(0xFF182A3B)], stops: [0, 0.55, 1]),
-    Color(0xFFE08A2C),
-    edge: Color(0xFF5B8AD4),
-    watching: Color(0xFFC2CEFF),
-  );
 
   static const twilight = TameLook(
     'Twilight',
@@ -129,45 +105,10 @@ class TameLook {
     watching: Color(0xFFEDB8FB),
   );
 
-  /// For people who don't want a color: a soft dark gray, never flat black.
-  static const charcoal = TameLook(
-    'Charcoal',
-    Color(0xFF24272C),
-    LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [Color(0xFF3A3E45), Color(0xFF24272C), Color(0xFF14161A)], stops: [0, 0.48, 1]),
-    Color(0xFFF2C14E),
-    time: Color(0xFFC4C8CF),
-    about: Color(0xFFB9BEC6),
-    edge: Color(0xFF9AA0AA),
-    watching: Color(0xFFE1E7EE),
-  );
 
-  static const indigo = TameLook(
-    'Royal indigo', Color(0xFF171A40),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-      colors: [Color(0xFF303472), Color(0xFF171A40), Color(0xFF0D1024)], stops: [0, .55, 1]),
-    Color(0xFFE08A2C),
-  );
 
-  static const amethyst = TameLook(
-    'Amethyst', Color(0xFF291C3B),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-      colors: [Color(0xFF503761), Color(0xFF291C3B), Color(0xFF160F23)], stops: [0, .55, 1]),
-    Color(0xFFE08A2C),
-  );
 
-  static const emerald = TameLook(
-    'Emerald', Color(0xFF102D28),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-      colors: [Color(0xFF225146), Color(0xFF102D28), Color(0xFF081A17)], stops: [0, .55, 1]),
-    Color(0xFFE08A2C),
-  );
 
-  static const burgundy = TameLook(
-    'Burgundy', Color(0xFF321A25),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-      colors: [Color(0xFF603140), Color(0xFF321A25), Color(0xFF180C13)], stops: [0, .55, 1]),
-    Color(0xFFE08A2C),
-  );
 
   static const espresso = TameLook(
     'Espresso', Color(0xFF1A1614),
@@ -202,19 +143,15 @@ class TameLook {
     'graphite': graphite,
     'midnight': midnight,
     'slateblue': slateBlue,
-    'cocoa': cocoa,
-    'charcoal': charcoal,
-    'sapphire': sapphire,
-    'slate': slateNavy,
-    'dusk': duskBlue,
-    'indigo': indigo,
-    'amethyst': amethyst,
-    'emerald': emerald,
-    'burgundy': burgundy,
+    'cocoa': cocoa, // stays until Espresso looks right on the TV
   };
 
   /// Colors that are gone go to the one that looks the most like them.
-  static const _was = {'bronze': 'cocoa', 'sapgold': 'sapphire', 'sapviolet': 'sapphire', 'royalnight': 'slate', 'storm': 'dusk', 'plum': 'slate', 'twilight': 'sapphire'};
+  static const _was = {
+    'bronze': 'cocoa', 'charcoal': 'graphite', 'sapphire': 'midnight', 'slate': 'midnight', 'dusk': 'slateblue',
+    'indigo': 'midnight', 'amethyst': 'espresso', 'emerald': 'espresso', 'burgundy': 'espresso', 'sapgold': 'midnight',
+    'sapviolet': 'midnight', 'royalnight': 'midnight', 'storm': 'slateblue', 'plum': 'midnight', 'twilight': 'midnight',
+  };
   static String idOf(String saved) => byId.containsKey(saved) ? saved : _was[saved] ?? 'espresso';
 
   /// Every theme sits on the same quiet, near-black with a hint of its own color (cocoa becomes espresso).
@@ -244,6 +181,27 @@ class TameLook {
       later: down([mix(core, .065), mix(core, .04), mix(bottom, .05)]),
       panel: down([mix(top, .045).withValues(alpha: .985), mix(core, .06).withValues(alpha: .98), mix(bottom, .04).withValues(alpha: .98)]),
       strip: down([mix(top, .18), mix(core, .10)]));
+  }
+
+  /// Color warmth, for TVs that show the same color differently: [w] -1 is cooler, 0 as designed, 1 warmer.
+  static Color warmColor(Color c, int w) => w == 0 ? c : Color.from(
+    alpha: c.a,
+    red: (c.r * (1 + .14 * w)).clamp(0.0, 1.0),
+    green: (c.g * (1 + .02 * w)).clamp(0.0, 1.0),
+    blue: (c.b * (1 - .16 * w)).clamp(0.0, 1.0),
+  );
+
+  static LinearGradient warmGradient(LinearGradient g, int w) => w == 0 ? g
+      : LinearGradient(begin: g.begin, end: g.end, stops: g.stops, colors: [for (final c in g.colors) warmColor(c, w)]);
+
+  TameLook warmed(int w) {
+    if (w == 0) return this;
+    LinearGradient? at(LinearGradient? g) => g == null ? null : warmGradient(g, w);
+    return TameLook(name, warmColor(base, w), warmGradient(background as LinearGradient, w), accent,
+      glow: glow == null ? null : warmColor(glow!, w),
+      edge: edge, dot: dot, tag: tag, watching: watching, bar: bar, time: time, about: about,
+      selected: selected, selectedSub: selectedSub,
+      lit: at(lit), later: at(later), panel: at(panel), strip: at(strip));
   }
 
   /// Pre-darken and calm the colors for TVs that boost brightness and saturation (Samsung "vivid"),

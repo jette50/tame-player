@@ -76,16 +76,16 @@ class Kbd extends StatelessWidget {
       ]);
 }
 
-/// Unboxed playback hints over the video; the shadow keeps them readable.
+/// Unboxed button hints: the button name bright and bold, what it does quieter beside it.
 class ClearHint extends StatelessWidget {
   final String keyName, label;
   const ClearHint(this.keyName, this.label, {super.key});
+  static const _shade = [Shadow(color: Colors.black, blurRadius: 5)];
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-    KeyCap(keyName),
-    const SizedBox(width: 9),
-    Text(label, style: ts(18, w: FontWeight.w500, c: Colors.white).copyWith(
-      shadows: const [Shadow(color: Colors.black, blurRadius: 5)])),
+    Text(keyName == 'BACK' ? 'Back' : keyName, style: ts(18, w: FontWeight.w700, c: Colors.white).copyWith(shadows: _shade)),
+    const SizedBox(width: 8),
+    Text(label, style: ts(17, w: FontWeight.w500, c: const Color(0xFFB9C0CA)).copyWith(shadows: _shade)),
   ]);
 }
 

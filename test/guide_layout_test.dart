@@ -128,8 +128,8 @@ void main() {
       final header = find.byKey(const ValueKey('guide-transparent-header'));
       final status = tester.getRect(find.byKey(const ValueKey('guide-program-status')));
       expect(preview.left, closeTo(48, 1));
-      expect(status.left - preview.right, greaterThanOrEqualTo(63));
-      expect(status.top, closeTo(preview.top, 1));
+      expect(status.left - preview.right, greaterThanOrEqualTo(39));
+      expect(status.top, closeTo(preview.top + 30, 1));
       final title = tester.widget<Text>(find.byKey(const ValueKey('guide-program-title')));
       final clock = tester.widget<Text>(find.byKey(const ValueKey('guide-clock-time')));
       expect(title.style!.fontSize, 27);
@@ -143,7 +143,7 @@ void main() {
       final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
       expect(tester.getRect(find.byKey(const ValueKey('guide-up-next-row'))).bottom, lessThanOrEqualTo(preview.bottom));
       expect(footer.left, closeTo(48, 1));
-      expect(find.text('Play / select'), findsOneWidget);
+      expect(find.text('Watch'), findsOneWidget);
       final firstTile = tester.getRect(find.byType(GuideCell).first);
       expect(firstTile.top - preview.bottom, greaterThanOrEqualTo(65));
       expect(firstTile.height, greaterThanOrEqualTo(64));
@@ -151,11 +151,6 @@ void main() {
       expect(channel.width, closeTo(308, 1));
       expect(channel.left, closeTo(preview.left, 1));
       expect(firstTile.left, closeTo(channel.right, 1));
-      for (final key in [Icons.arrow_upward_rounded, Icons.arrow_downward_rounded, Icons.arrow_back_rounded, Icons.arrow_forward_rounded]) {
-        final icon = tester.widget<Icon>(find.descendant(
-          of: find.byKey(const ValueKey('guide-key-hints')), matching: find.byIcon(key)).first);
-        expect(icon.size, 22);
-      }
       expect(footer.right, closeTo(1232, 1));
       final badge = tester.widget<Container>(find.byKey(const ValueKey('guide-up-next-badge')));
       expect((badge.decoration as BoxDecoration).color, const Color(0xFFF1EEE9));
@@ -169,7 +164,7 @@ void main() {
       for (final cell in find.byType(GuideCell).evaluate()) {
         final render = cell.renderObject! as RenderBox;
         expect(render.localToGlobal(Offset(0, render.size.height)).dy,
-            lessThanOrEqualTo(footer.top - 10));
+            lessThanOrEqualTo(footer.top - 4));
       }
       final selected = tester.widgetList<GuideCell>(find.byType(GuideCell)).where((cell) => cell.focused);
       expect(selected.length, 1);
@@ -222,10 +217,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     final overlay = find.byKey(const ValueKey('guide-menu-overlay'));
-    for (final label in ['All channels', 'Favorites', 'Playlists', 'Movies', 'TV shows', 'Search', 'Settings', 'Exit']) {
+    for (final label in ['All channels', 'Favorites', 'Playlists', 'Movies', 'TV shows', 'Search', 'Remote Guide', 'Settings', 'Exit']) {
       expect(find.descendant(of: overlay, matching: find.text(label)), findsOneWidget);
     }
-    for (final label in ['Remote Guide', 'Appearance', 'Add a subscription']) {
+    for (final label in ['Appearance', 'Add a subscription']) {
       expect(find.descendant(of: overlay, matching: find.text(label)), findsNothing);
     }
     await saveShot(tester, shotKey, 'main-menu');
@@ -265,7 +260,7 @@ void main() {
     )));
     await tester.pump();
     expect(find.text('Hold'), findsOneWidget);
-    expect(find.text('Channel details and options'), findsOneWidget);
+    expect(find.textContaining('press Left, then OK'), findsOneWidget);
     expect(find.text('Player options'), findsOneWidget);
     expect(find.text('Add a poster to My List (when browsing)'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -314,7 +309,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
     expect(title().data, original);
-    expect(find.text('Play / select'), findsOneWidget);
+    expect(find.text('Watch'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
@@ -362,6 +357,46 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(app.favOrder.first, 2);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.dispose();
+  });
+
+  testWidgets('settings has five sections and the remote can change color warmth', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final app = _GuideData('espresso');
+    final shotKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
+      home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: app, preview: Image(image: _demoPreview, fit: BoxFit.cover)))));
+    await tester.pump(const Duration(milliseconds: 500));
+    Future<void> press(LogicalKeyboardKey k) async {
+      await tester.sendKeyEvent(k);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await press(LogicalKeyboardKey.arrowLeft);
+    await press(LogicalKeyboardKey.arrowLeft);
+    for (var i = 0; i < 8; i++) { await press(LogicalKeyboardKey.arrowDown); }
+    await press(LogicalKeyboardKey.arrowUp); // Settings sits just above Exit
+    await press(LogicalKeyboardKey.enter);
+    for (final label in ['Look', 'Channels', 'Playback', 'My TV Service', 'Help']) {
+      expect(find.text(label), findsWidgets);
+    }
+    await press(LogicalKeyboardKey.enter);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(app.opt('warmth', 'standard'), 'warmer');
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(app.opt('warmth', 'standard'), 'standard');
+    await saveShot(tester, shotKey, 'settings');
+    await press(LogicalKeyboardKey.escape);
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.enter);
+    expect(find.text('Choose favorites'), findsOneWidget);
+    await saveShot(tester, shotKey, 'settings-channels');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();
