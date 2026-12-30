@@ -201,7 +201,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                         child: look.glow == null ? null : LookGlow(look.glow!),
                       ),
                     ),
-                    Positioned(left: 48, top: 34, child: Text('Apps', style: ts(42, w: FontWeight.w800))),
+                    Positioned(left: 48, top: 34, child: Text('Apps', style: ts(39, w: FontWeight.w700))),
                     Positioned(
                       right: 48,
                       top: 34,
@@ -221,7 +221,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                         right: 48,
                         bottom: 16,
                         height: 34,
-                        child: HintRow([Kbd('OK', 'Open'), Kbd('BACK', 'Close')]),
+                        child: HintRow([ClearHint('OK', 'Open'), ClearHint('Back', 'Close')]),
                       ),
                     if (_asking != null)
                       Positioned.fill(
@@ -281,9 +281,13 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
         SizedBox(
           width: 284,
           height: 160,
-          child: Lift3D(
-            focused: f,
-            radius: 18,
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: f ? Colors.white : const Color(0x30FFFFFF), width: f ? 4 : 1),
+              boxShadow: f ? const [BoxShadow(color: Color(0x55000000), blurRadius: 16, offset: Offset(0, 6))] : null,
+            ),
             child: DecoratedBox(
               decoration: const BoxDecoration(gradient: kCharcoal),
               // the app's own picture from this box; its name when there isn't one
@@ -297,16 +301,15 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
           ),
         ),
         const SizedBox(height: 18),
-        // the name shows under the one you're on; an app you don't have always says so
+        // Keep every app identifiable even when it is not focused.
         SizedBox(
           height: 34,
-          child: f || (ready && !here)
-              ? FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(here || !ready ? _want[i].name : 'Get ${_want[i].name}',
-                      style: ts(f ? 26 : 19, w: f ? FontWeight.w800 : FontWeight.w600, c: f ? Colors.white : TameText.about)),
-                )
-              : null,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(here || !ready ? _want[i].name : 'Get ${_want[i].name}',
+              style: ts(22, w: f ? FontWeight.w700 : FontWeight.w500,
+                c: f ? Colors.white : TameText.about)),
+          ),
         ),
       ]),
     );
