@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tame_player/live_screen.dart';
+import 'package:tame_player/apps_screen.dart';
 import 'package:tame_player/remote_page.dart';
 import 'package:tame_player/state.dart';
 import 'package:tame_player/tame_premium_look.dart';
@@ -120,7 +121,7 @@ void main() {
       });
       await tester.pump(const Duration(milliseconds: 500));
       expect(tester.takeException(), isNull);
-      expect(find.widgetWithText(GuideNavButton, 'Menu'), findsOneWidget);
+      expect(find.widgetWithText(GuideNavButton, 'Menu'), findsNothing);
       expect(find.widgetWithText(GuideNavButton, 'TV Guide'), findsNothing);
       expect(find.text('After the Rain'), findsWidgets);
       final preview = tester.getRect(find.byKey(const ValueKey('guide-preview')));
@@ -138,12 +139,11 @@ void main() {
           w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png');
       expect(find.descendant(of: header, matching: logos), findsOneWidget);
       expect(find.widgetWithText(GuideNavButton, 'Watch live'), findsNothing);
-      final watch = tester.getRect(find.widgetWithText(GuideNavButton, 'Program details'));
+      expect(find.widgetWithText(GuideNavButton, 'Program details'), findsNothing);
       final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
-      expect(watch.height, closeTo(39, 1));
-      expect(watch.bottom, lessThanOrEqualTo(preview.bottom));
+      expect(tester.getRect(find.byKey(const ValueKey('guide-up-next-row'))).bottom, lessThanOrEqualTo(preview.bottom));
       expect(footer.left, closeTo(48, 1));
-      expect(find.text('Watch or details'), findsOneWidget);
+      expect(find.text('Play / select'), findsOneWidget);
       final firstTile = tester.getRect(find.byType(GuideCell).first);
       expect(firstTile.top - preview.bottom, greaterThanOrEqualTo(65));
       expect(firstTile.height, greaterThanOrEqualTo(64));
@@ -151,8 +151,9 @@ void main() {
       expect(channel.width, closeTo(308, 1));
       expect(channel.left, closeTo(preview.left, 1));
       expect(firstTile.left, closeTo(channel.right, 1));
-      for (final id in ['vertical-1','vertical-2','horizontal-1','horizontal-2']) {
-        final icon = tester.widget<Icon>(find.byKey(ValueKey('guide-hint-$id')));
+      for (final key in [Icons.arrow_upward_rounded, Icons.arrow_downward_rounded, Icons.arrow_back_rounded, Icons.arrow_forward_rounded]) {
+        final icon = tester.widget<Icon>(find.descendant(
+          of: find.byKey(const ValueKey('guide-key-hints')), matching: find.byIcon(key)).first);
         expect(icon.size, 22);
       }
       expect(footer.right, closeTo(1232, 1));
@@ -180,13 +181,10 @@ void main() {
         File('guide-screenshots/guide-$theme.png').writeAsBytesSync(bytes!.buffer.asUint8List());
         image.dispose();
       });
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.pump();
-      expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Program details')).focused, isTrue);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump();
-      expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Menu')).focused, isTrue);
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(find.byKey(const ValueKey('guide-menu-overlay')), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.pump();
       expect(find.descendant(of: find.byKey(const ValueKey('guide-menu-overlay')), matching: find.text('Favorites')), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -200,40 +198,39 @@ void main() {
     });
   }
 
-  testWidgets('Back reaches the top buttons from deep in the list, Down returns to the same channel', (tester) async {
+  testWidgets('Left from a deep row opens menu; Back restores the same channel and focus', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 720);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final app = _GuideData('cocoa');
-    await tester.pumpWidget(MaterialApp(
-      theme: ThemeData.dark(),
-      home: LiveScreen.forGuideTest(app: app, preview: const SizedBox()),
-    ));
+    final shotKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
+      home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: app, preview: const SizedBox()))));
     await tester.pump(const Duration(milliseconds: 500));
-    bool lit(String label) => tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, label)).focused;
     String chosen() => tester.widgetList<GuideCell>(find.byType(GuideCell)).singleWhere((c) => c.focused).title;
     for (var i = 0; i < 5; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     }
     await tester.pump();
     final before = chosen();
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    expect(lit('Menu'), isTrue);
+    final title = tester.widget<Text>(find.byKey(const ValueKey('guide-program-title'))).data;
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
-    expect(lit('Program details'), isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(find.byKey(const ValueKey('guide-menu-overlay')), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    final overlay = find.byKey(const ValueKey('guide-menu-overlay'));
     for (final label in ['All channels', 'Favorites', 'Playlists', 'Movies', 'TV shows', 'Search', 'Remote Guide', 'Appearance', 'Settings']) {
-      expect(find.text(label), findsWidgets);
+      expect(find.descendant(of: overlay, matching: find.text(label)), findsOneWidget);
     }
+    await saveShot(tester, shotKey, 'main-menu');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
-    expect(lit('Menu'), isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    expect(overlay, findsNothing);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('guide-program-title'))).data, title);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     expect(chosen(), before);
     expect(tester.takeException(), isNull);
@@ -265,9 +262,9 @@ void main() {
     )));
     await tester.pump();
     expect(find.text('Hold'), findsOneWidget);
-    expect(find.text('Channel options'), findsOneWidget);
+    expect(find.text('Channel details and options'), findsOneWidget);
     expect(find.text('Player options'), findsOneWidget);
-    expect(find.text('Add a poster to My List'), findsOneWidget);
+    expect(find.text('Add a poster to My List (when browsing)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -299,7 +296,7 @@ void main() {
     expect(title().style!.fontSize, size);
     expect(title().maxLines, 2);
     final preview = tester.getRect(find.byKey(const ValueKey('guide-preview')));
-    expect(tester.getRect(find.widgetWithText(GuideNavButton, 'Program details')).bottom, lessThanOrEqualTo(preview.bottom));
+    expect(tester.getRect(find.byKey(const ValueKey('guide-up-next-row'))).bottom, lessThanOrEqualTo(preview.bottom));
     expect(tester.takeException(), isNull);
     await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
@@ -314,38 +311,38 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
     expect(title().data, original);
-    expect(find.text('Watch or details'), findsOneWidget);
+    expect(find.text('Play / select'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
-    expect(find.text('Channel options'), findsOneWidget);
+    expect(find.text('Details'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
     expect(find.byKey(const ValueKey('guide-menu-overlay')), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await tester.pump();
-    expect(find.text('Channel options'), findsOneWidget);
+    // Back has restored the channel column, not an invisible header button.
+    expect(find.text('Details'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump(); // start the sheet's entrance animation
     await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const ValueKey('channel-summary-title')), findsOneWidget);
     for (final label in ['Remove favorite', 'Other airings', 'Multiview', 'More']) {
-      expect(find.widgetWithText(GuideNavButton, label), findsOneWidget);
+      expect(find.text(label), findsOneWidget);
     }
-    for (final label in ['Watch', 'Details', 'Remind me']) {
-      expect(find.widgetWithText(GuideNavButton, label), findsNothing);
+    for (final label in ['Watch now', 'Show details', 'Remind me']) {
+      expect(find.text(label), findsNothing);
     }
     expect(tester.takeException(), isNull);
     await saveShot(tester, shotKey, 'channel-actions');
-    final more = find.widgetWithText(GuideNavButton, 'More');
-    expect(tester.getRect(more).bottom, lessThanOrEqualTo(720));
+    final more = find.text('More');
     // Navigate the sheet with the TV remote, rather than relying on pointer input.
-    for (var i = 0; i < 3; i++) await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pump();
-    expect(tester.widget<GuideNavButton>(more).focused, isTrue);
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(tester.getRect(more).bottom, lessThanOrEqualTo(720));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -388,6 +385,81 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();
+  });
+
+  testWidgets('full screen player options and transactional picture fit', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final app = _GuideData('cocoa');
+    final key = GlobalKey();
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
+      home: RepaintBoundary(key: key, child: LiveScreen.forGuideTest(app: app, preview: Image(image: _demoPreview, fit: BoxFit.cover)))));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const ValueKey('guide-key-hints')), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Options'), findsOneWidget);
+    await saveShot(tester, key, 'full-screen');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    for (final label in ['Quick Guide', 'Sleep timer', 'Captions', 'Picture fit', 'Channel options', 'Audio settings', 'Reconnect this channel']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await saveShot(tester, key, 'player-options');
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    final panel = find.byKey(const ValueKey('picture-fit-panel'));
+    expect(panel, findsOneWidget);
+    expect(tester.getRect(panel).height, lessThan(235));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Fill')).focused, isTrue);
+    expect(app.opt('fsfit', 'fit'), 'fit');
+    await saveShot(tester, key, 'picture-fit');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(app.opt('fsfit', 'fit'), 'fit');
+    expect(panel, findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(app.opt('fsfit', 'fit'), 'fill');
+    expect(panel, findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.dispose();
+  });
+
+  testWidgets('Apps focus lifts in place and moves horizontally and vertically', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(home: AppsScreen(look: TameLook.cocoa)));
+    await tester.pump(const Duration(milliseconds: 400));
+    double scale(int i) => tester.widget<AnimatedScale>(find.byKey(ValueKey('app-tile-scale-$i'))).scale;
+    expect(scale(0), greaterThan(1));
+    expect(scale(1), 1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(scale(0), 1);
+    expect(scale(1), greaterThan(1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(scale(1), 1);
+    expect(scale(5), greaterThan(1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('update card shows the download', (tester) async {

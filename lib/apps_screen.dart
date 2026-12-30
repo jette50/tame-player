@@ -209,9 +209,9 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                     ),
                     for (var i = 0; i < _want.length; i++)
                       Positioned(
-                        left: 48 + (i % 4) * 300,
+                        left: 56 + (i % 4) * 300,
                         top: 124 + (i ~/ 4) * 246,
-                        width: 284,
+                        width: 268,
                         child: _tile(i),
                       ),
                     NoteSpot(note),
@@ -279,14 +279,19 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
       },
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         SizedBox(
-          width: 284,
-          height: 160,
-          child: Container(
+          width: 268,
+          height: 151,
+          child: AnimatedScale(
+            key: ValueKey('app-tile-scale-$i'),
+            scale: f ? 1.075 : 1,
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            child: Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: f ? Colors.white : const Color(0x30FFFFFF), width: f ? 4 : 1),
-              boxShadow: f ? const [BoxShadow(color: Color(0x55000000), blurRadius: 16, offset: Offset(0, 6))] : null,
+              border: Border.all(color: f ? Colors.white : const Color(0x30FFFFFF), width: f ? 2 : 1),
+              boxShadow: f ? const [BoxShadow(color: Color(0x55000000), blurRadius: 25, offset: Offset(0, 14))] : null,
             ),
             child: DecoratedBox(
               decoration: const BoxDecoration(gradient: kCharcoal),
@@ -298,9 +303,10 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                           style: ts(26, w: FontWeight.w700, c: here || !ready ? Colors.white : const Color(0x99FFFFFF))),
                     ),
             ),
+            ),
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 23),
         // Keep every app identifiable even when it is not focused.
         SizedBox(
           height: 34,

@@ -34,29 +34,29 @@ class ShelfCard extends StatelessWidget {
       radius: 13,
       grow: app.fx == 'off' ? 1 : 1.05,
       child: ColoredBox(
-        color: f ? Colors.white : const Color(0xB82A2D33),
+        color: f ? Colors.white : const Color(0xE6272B31),
         child: Container(
-          foregroundDecoration: f ? BoxDecoration(border: Border(left: BorderSide(color: TameLook.end, width: 7))) : null,
+          foregroundDecoration: f ? BoxDecoration(border: Border(left: BorderSide(color: kNowLine, width: 6))) : null,
           padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
           child: Row(children: [
-            ChannelBadge(ch: ch, w: 66, h: 46, fontSize: 15),
+            ChannelBadge(ch: ch, w: 77, h: 54, fontSize: 18),
             const SizedBox(width: 13),
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Text('$number', style: ts(13.5, w: FontWeight.w700, c: f ? soft : TameText.gold)),
+                  Text('$number', style: ts(16, w: FontWeight.w700, c: f ? soft : TameText.gold)),
                   const SizedBox(width: 7),
-                  Expanded(child: Text(stationName(app.nameOf(ch)).$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, c: soft))),
+                  Expanded(child: Text(stationName(app.nameOf(ch)).$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, c: soft))),
                   if (playing) PlayMark(size: 21, color: f ? TameText.playingOnWhite : TameText.playing),
                   if (app.favs.contains(ch.id))
                     Padding(padding: const EdgeInsets.only(left: 5), child: FavMark(size: 15, color: f ? ink : null)),
                 ]),
                 const SizedBox(height: 2),
                 Text(noInfo ? 'No guide info' : splitTag(p.title).$1,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(17.5, w: FontWeight.w700, c: ink, h: 1.2)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(20, w: FontWeight.w700, c: ink, h: 1.2)),
                 const SizedBox(height: 6),
                 SizedBox(
-                  height: 15,
+                  height: 19,
                   child: noInfo
                       ? null
                       : Row(children: [
@@ -77,7 +77,7 @@ class ShelfCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 9),
-                          Text(left, style: ts(12.5, c: soft)),
+                          Text(left, style: ts(15, c: soft)),
                         ]),
                 ),
               ]),

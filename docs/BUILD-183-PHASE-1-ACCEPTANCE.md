@@ -23,3 +23,15 @@ This branch is based on Build 182's preview. Do not publish until every applicab
 
 ## Settings review notes
 The current Advanced Settings sound language and caption choices set playback defaults; current-player track and caption settings affect the active stream. They are not automatically duplicates. Picture fit appears in both contexts and may share a preference; verify scope before removing either access point. Subscription management appears in both quick menu and Settings; keep access until the owner approves consolidation. No unsupported sound modes added.
+
+## Resumed implementation — 2026-12-30
+This candidate removes the invisible header focus band and the visible Menu / Program Details controls.
+- Main menu: fresh Left from the schedule boundary selects the channel column; another fresh Left opens the menu on the left. Held Left/Right scroll programs without opening a menu. Back at the current time is an additional menu shortcut; Back from the menu restores selection. The menu retains Apps, playlists, appearance, search, remote guide, settings, subscription and exit access.
+- Channel column OK and hold OK on programs now open the right-hand program summary; the summary has favorites, Other airings, Multiview and More. Future programs also have Remind me and Watch now. More retains reorder, batch favorites/hide, rename, hide and playlist lock. No second "Details" control.
+- Guide layout: preserved the width, five-row Large guide, preview position, white/orange focus and timeline; removed redundant hero controls and gave metadata more vertical room. Shared vector keycaps and labels replace the inconsistent hints, without a solid footer strip.
+- Apps: animated focus lift within stable tile positions; launch/install behavior is unchanged.
+- Playback: expanded lower-third typography with short progress, stronger translucent contrast, clearer carousel and larger cards. Quick Guide is accessed through player options rather than an invented remote key. Player options keep captions, sleep timer, picture fit, channel options, reconnect and separate audio settings; only actual tracks are offered. Picture fit previews arrow changes without saving until OK. Back cancels the preview. No new audio-processing modes are claimed.
+- Connection status: neutral charcoal, clear status, actual retry/guide/next-channel hints; no unsupported claim that an outage is the provider's fault.
+- Settings: Advanced settings moved near appearance; global audio/caption defaults distinguished from stream controls; subscription, backup, channel and troubleshooting functions retained.
+- Remote Guide: updated descriptions for actual menu and details behavior, neutral visual hierarchy; retains device-specific remote drawing and button highlight.
+- Verification: new widget tests cover menu navigation, focus restoration, channel summary and deeper options, picture fit preview/commit/cancel, Apps focus and existing catch-up. CI and physical-device results must be recorded before releasing. The release job remains disabled.

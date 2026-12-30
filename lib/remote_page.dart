@@ -39,15 +39,15 @@ class RemotePage extends StatelessWidget {
   }
 
   static const _rows = [
-    ('ok', 'Center', false, 'Watch selected channel; press again for full screen. Future programs open details.', 'Show controls; press again for player options', 'Pause or play'),
-    ('ok', 'Center', true, 'Channel options', 'Player options', 'Add a poster to My List'),
+    ('ok', 'Center', false, 'Play the selected program; press again for full screen. Future programs and the channel column open details.', 'Show controls; press again for player options', 'Pause or play'),
+    ('ok', 'Center', true, 'Channel details and options', 'Player options', 'Add a poster to My List (when browsing)'),
     ('left', 'Left', false, 'Earlier program; at the left boundary select the channel. Press Left again for the main menu', 'Open recent channels and favorites', 'Back 10 seconds'),
     ('left', 'Left', true, 'Fast-scroll earlier programs, stop at available listings', '', ''),
     ('right', 'Right', false, 'Next program; return from a selected channel', 'Last channel', 'Ahead 10 seconds'),
     ('right', 'Right', true, 'Fast-scroll future programs', '', ''),
-    ('updown', 'Up and Down', false, 'Move through channels; Up from first row reaches top controls', 'Previous / next channel; switch rows in channel shelf', 'Down: captions on or off'),
+    ('updown', 'Up and Down', false, 'Move through channels', 'Previous / next channel; switch rows in channel shelf', 'Down: captions on or off'),
     ('updown', 'Up and Down', true, 'Scroll channels quickly', '', ''),
-    ('back', 'Back', false, 'Back to now, then top controls', 'Hide controls or return to guide', 'Stop and save your spot'),
+    ('back', 'Back', false, 'Back to now; press again for the menu', 'Hide controls or return to guide', 'Stop and save your spot'),
     ('back', 'Back', true, 'Full screen', '', ''),
   ];
 
@@ -73,7 +73,6 @@ class RemotePage extends StatelessWidget {
     Widget detail(IconData symbol, String heading, String value) => Expanded(
       child: Container(
         alignment: Alignment.centerLeft,
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFD5DBE2)))),
         child: Row(children: [
           Container(
             width: 60, height: 60,
@@ -132,6 +131,7 @@ class RemotePage extends StatelessWidget {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: ts(34, w: FontWeight.w700, c: _ink)),
               Text(now.$3 ? 'Hold' : 'One press', style: ts(20, c: _secondary)),
+              Text(shield ? 'NVIDIA Shield remote' : 'onn. remote', style: ts(15, c: _secondary)),
             ])),
           ]),
           const SizedBox(height: 14),

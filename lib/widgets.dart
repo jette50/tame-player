@@ -80,9 +80,9 @@ class ClearHint extends StatelessWidget {
   const ClearHint(this.keyName, this.label, {super.key});
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-    Text(keyName, style: ts(17, w: FontWeight.w700, c: Colors.white)),
-    const SizedBox(width: 8),
-    Text(label, style: ts(16, w: FontWeight.w500, c: Colors.white).copyWith(
+    KeyCap(keyName),
+    const SizedBox(width: 9),
+    Text(label, style: ts(18, w: FontWeight.w500, c: Colors.white).copyWith(
       shadows: const [Shadow(color: Colors.black, blurRadius: 5)])),
   ]);
 }
@@ -566,41 +566,38 @@ VideoControllerConfiguration videoConfig({bool compat = false}) {
 }
 
 
-/// A remote button drawn as a thin glowing-blue outline with a white arrow or label inside.
+/// Compact translucent remote keycaps. Symbols are vector icons, not font-dependent arrows or emoji.
 class KeyCap extends StatelessWidget {
   final String k;
   const KeyCap(this.k, {super.key});
   @override
   Widget build(BuildContext context) {
-    const wheel = {
-      '◀': {'left'},
-      '▶': {'right'},
-      '◀▶': {'left', 'right'},
-      '▲▼': {'up', 'down'},
-      '▲': {'up'},
-      '▼': {'down'},
-      'OK': {'ok'},
+    final name = k.toLowerCase() == 'back' ? 'Back' : k;
+    final icons = switch (name) {
+      '◀' || '←' => const [Icons.arrow_back_rounded],
+      '▶' || '→' => const [Icons.arrow_forward_rounded],
+      '◀▶' || '←→' => const [Icons.arrow_back_rounded, Icons.arrow_forward_rounded],
+      '▲▼' || '↑↓' => const [Icons.arrow_upward_rounded, Icons.arrow_downward_rounded],
+      '▲' || '↑' => const [Icons.arrow_upward_rounded],
+      '▼' || '↓' => const [Icons.arrow_downward_rounded],
+      'Back' => const [Icons.reply_rounded],
+      _ => const <IconData>[],
     };
-    final held = k.startsWith('Hold ');
-    final name = held ? k.substring(5) : k;
-    final lit = wheel[name];
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      if (held) ...[
-        Text('Hold', style: ts(18, w: FontWeight.w700, c: Colors.white)),
-        const SizedBox(width: 7),
-      ],
-      if (lit != null)
-        WheelKey(lit)
-      else
-        // a real button with a name on it, like BACK
-        Container(
-          height: 26,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: const Color(0xE60E0E10), borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.white, width: 2)),
-          child: Text(name, style: ts(14.5, w: FontWeight.w700, c: Colors.white)),
-        ),
-    ]);
+    return Container(
+      height: 30,
+      constraints: const BoxConstraints(minWidth: 43),
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0x38FFFFFF), borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0x35FFFFFF)),
+      ),
+      child: icons.isEmpty
+          ? Text(name, style: ts(17, w: FontWeight.w700, c: Colors.white))
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              for (final icon in icons) Icon(icon, size: 22, color: Colors.white),
+            ]),
+    );
   }
 }
 
