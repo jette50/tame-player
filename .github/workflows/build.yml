@@ -14,6 +14,8 @@ env:
 
 jobs:
   guide_checks:
+    # One-time promotion of the exact previously verified Build 183 artifacts.
+    if: github.ref_name != 'preview/build-183-phase1' || github.event_name != 'push' || github.event.before != 'f3faa6ebb266afcdfbeba15f3616cfc872a1e0de' || github.event.head_commit.message != 'Publish verified Build 183'
     name: Flutter guide verification
     runs-on: ubuntu-latest
     steps:
@@ -133,3 +135,62 @@ jobs:
           files: |
             TamePlayer.apk
             TamePlayer-Windows.zip
+
+
+  publish_verified_183:
+    name: Publish verified Build 183
+    if: github.ref_name == 'preview/build-183-phase1' && github.event_name == 'push' && github.event.before == 'f3faa6ebb266afcdfbeba15f3616cfc872a1e0de' && github.event.head_commit.message == 'Publish verified Build 183'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERIFIED_RUN: '52748031663'
+      VERIFIED_SHA: '48f125488d56e1109118f835d886a94e71dfe39b'
+    steps:
+      - name: Confirm exact successful candidate and artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/$VERIFIED_RUN" | jq -e --arg sha "$VERIFIED_SHA" '.head_sha == $sha and .head_branch == "preview/build-183-phase1" and .status == "completed" and .conclusion == "success"'
+          gh api "repos/$GH_REPO/actions/runs/$VERIFIED_RUN/jobs" | jq -e '
+            ([.jobs[] | select(.conclusion == "success") | .name] | sort) ==
+            (["Flutter guide verification", "Android (Onn, Shield, phones)", "Windows laptop"] | sort)'
+          gh api "repos/$GH_REPO/actions/runs/$VERIFIED_RUN/artifacts" | jq -e '
+            any(.artifacts[]; .id == 18239792206 and .name == "TamePlayer-Android" and .expired == false and .digest == "sha256:dfc1f03af1278e0f552144ff9269dd940d1a8bf791be2eadd8ed6f9b9f569c21") and
+            any(.artifacts[]; .id == 18240985101 and .name == "TamePlayer-Windows" and .expired == false and .digest == "sha256:53b1250df828e4e88cc88b009b521889c8c870ae5361ce8e2b069e5a57a9c860")'
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name')" = 'build-182'
+      - name: Download verified Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: TamePlayer-Android
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 52748031663
+          path: verified
+      - name: Download verified Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: TamePlayer-Windows
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 52748031663
+          path: verified
+      - name: Publish only after both files are attached
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s verified/TamePlayer.apk
+          test -s verified/TamePlayer-Windows.zip
+          if gh release view build-183 >/dev/null 2>&1; then
+            echo "Build 183 already exists; refusing to overwrite it."
+            exit 1
+          fi
+          gh release create build-183 --target "$VERIFIED_SHA" --title 'Tame Player (build 183)' --draft \
+            --notes 'Phase 1: refreshed guide, navigation, channel details, menus, app tiles, remote hints, Remote Guide and playback controls. Automated verification: 17 tests passed, Android signing verified and Windows package built. Actual TV testing remains pending. Android / Google TV: install TamePlayer.apk. Windows: download and unzip TamePlayer-Windows.zip.' \
+            verified/TamePlayer.apk verified/TamePlayer-Windows.zip
+          gh release view build-183 --json isDraft,assets | jq -e '.isDraft and ([.assets[].name] | sort) == ["TamePlayer-Windows.zip", "TamePlayer.apk"]'
+          gh release edit build-183 --draft=false --latest
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name')" = 'build-183'
