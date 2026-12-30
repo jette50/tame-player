@@ -1841,7 +1841,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         ),
       if (app.acc != null)
         _SetItem('Change my login or web address', '›', (d) {
-          _closeSettings();
+          // Settings stays open underneath, so Back comes back here and not to the guide.
           Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => LoginScreen(app: app, editIndex: app.active)))
               .then((_) => _focus.requestFocus());
