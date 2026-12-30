@@ -27,11 +27,13 @@ jobs:
           cache: true
       - run: flutter create --org com.tameplayer --project-name tame_player --platforms=android,windows .
       - run: flutter pub get
+      # flutter create adds a sample test that doesn't match this app; remove it
+      - run: rm -f test/widget_test.dart
       # Reports problems; only real errors fail the check, warnings are listed
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Run tests (if any)
         run: |
-          if ls test/*_test.dart >/dev/null 2>&1 && ! [ -f test/widget_test.dart -a "$(ls test | wc -l)" = 1 ]; then flutter test; else echo "no tests yet"; fi
+          if ls test/*_test.dart >/dev/null 2>&1; then flutter test; else echo "no tests yet"; fi
 
   android:
     name: Test build - Android
