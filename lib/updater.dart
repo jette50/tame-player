@@ -11,7 +11,7 @@ import 'tv_bridge.dart';
 /// Build number baked in by GitHub when it builds the app (0 = built by hand).
 const int kBuild = int.fromEnvironment('BUILD', defaultValue: 0);
 
-const _latestUrl = 'https://api.github.com/repos/majettet4888/tame-player/releases/latest';
+const _latestUrl = 'https://api.github.com/repos/jette50/tame-player/releases/latest';
 
 class UpdateInfo {
   final int build;

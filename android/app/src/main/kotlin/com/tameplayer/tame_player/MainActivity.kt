@@ -86,6 +86,7 @@ class MainActivity : FlutterActivity() {
                 "sleep" -> result.success(BackService.sleep())
                 "backSettings" -> result.success(start(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
                 "cacheDir" -> result.success(cacheDir.path)
+                "canInstall" -> result.success(android.os.Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls())
                 "mayInstall" -> result.success(mayInstall())
                 "install" -> result.success(install(call.arguments as String))
                 "saveBackup" -> background(result) { saveBackup(call.arguments as String) }

@@ -49,6 +49,8 @@ class ChannelBadge extends StatelessWidget {
             : Image.network(
                 icon,
                 fit: BoxFit.contain,
+                // decode logos small: full-size art wastes memory on small TV boxes
+                cacheWidth: 320,
                 filterQuality: FilterQuality.medium,
                 errorBuilder: (ctx, err, st) => initials,
               ),
@@ -72,6 +74,19 @@ class Kbd extends StatelessWidget {
                 ? ts(18, w: FontWeight.w700, c: Colors.white).copyWith(shadows: const [Shadow(color: Color(0xFF000000), offset: Offset(0, 1), blurRadius: 2), Shadow(color: Color(0xB3000000), blurRadius: 6)])
                 : ts(18, w: FontWeight.w600, c: labelColor)),
       ]);
+}
+
+/// Unboxed playback hints over the video; the shadow keeps them readable.
+class ClearHint extends StatelessWidget {
+  final String keyName, label;
+  const ClearHint(this.keyName, this.label, {super.key});
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+    KeyCap(keyName),
+    const SizedBox(width: 9),
+    Text(label, style: ts(18, w: FontWeight.w500, c: Colors.white).copyWith(
+      shadows: const [Shadow(color: Colors.black, blurRadius: 5)])),
+  ]);
 }
 
 /// A row of button hints, in the middle of the screen.
@@ -140,23 +155,24 @@ class LitBox extends StatelessWidget {
   final Widget child;
   final double radius;
   final EdgeInsets padding;
-  const LitBox({super.key, required this.child, this.radius = 18, this.padding = EdgeInsets.zero});
+  final Gradient? surface;
+  const LitBox({super.key, required this.child, this.radius = 18, this.padding = EdgeInsets.zero, this.surface});
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .3, .75, 1], colors: [Color(0xFFD5D8DE), Color(0xFF62666F), Color(0xFF3C3F46), Color(0xFF6A6E77)]),
+          gradient: surface ?? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .3, .75, 1], colors: [Color(0xFFD5D8DE), Color(0xFF62666F), Color(0xFF3C3F46), Color(0xFF6A6E77)]),
           boxShadow: const [
             BoxShadow(color: Color(0xCC000000), blurRadius: 46, offset: Offset(0, 24)),
             BoxShadow(color: Color(0x80000000), blurRadius: 12, offset: Offset(0, 5)),
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.all(1.3),
+          padding: EdgeInsets.all(surface == null ? 1.3 : 0),
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(radius - 1.3),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, 1], colors: [Color(0xFF41454E), Color(0xFF26282D), Color(0xFF17181B)]),
+              gradient: surface ?? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, 1], colors: [Color(0xFF41454E), Color(0xFF26282D), Color(0xFF17181B)]),
             ),
             child: Padding(padding: padding, child: child),
           ),
@@ -204,7 +220,7 @@ class _AnswerButton extends StatelessWidget {
               end: Alignment.bottomCenter,
               colors: on ? const [Colors.white, Color(0xFFE3E5E9)] : const [Color(0xFF50545D), Color(0xFF34373D)],
             ),
-            border: Border.all(color: on ? Colors.white : const Color(0x4DFFFFFF)),
+            border: on ? Border.all(color: Colors.white) : null,
             boxShadow: on
                 ? const [BoxShadow(color: Color(0x99000000), blurRadius: 18, offset: Offset(0, 9)), BoxShadow(color: Color(0x40FFFFFF), blurRadius: 22)]
                 : const [BoxShadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 5))],
@@ -358,17 +374,22 @@ class LiftItem extends StatelessWidget {
 }
 
 
-/// The favorites mark: a tiny Tamé logo, with a little pop when a channel becomes a favorite.
+/// A bookmark ribbon, filled when the channel is saved.
 class FavMark extends StatelessWidget {
   final double size;
-  final bool filled; // false = just removed from Favorites: faded
-  const FavMark({super.key, this.size = 18, this.filled = true});
+  final bool filled;
+  final Color? color;
+  const FavMark({super.key, this.size = 18, this.filled = true, this.color});
 
   @override
   Widget build(BuildContext context) {
-    final mark = Image.asset('assets/fav.png', // the logo's shield in gold
-        width: size, height: size, fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'Favorite');
-    if (!filled) return Opacity(opacity: 0.4, child: mark);
+    final mark = Icon(
+      filled ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+      semanticLabel: filled ? 'Favorite' : 'Not saved to Favorites',
+      size: size,
+      color: color ?? (filled ? TameText.gold : TameText.secondary),
+    );
+    if (!filled) return mark;
     return TweenAnimationBuilder<double>(
       key: const ValueKey('fav-on'),
       tween: Tween(begin: 0, end: 1),
@@ -547,41 +568,38 @@ VideoControllerConfiguration videoConfig({bool compat = false}) {
 }
 
 
-/// A remote button drawn as a thin glowing-blue outline with a white arrow or label inside.
+/// Compact translucent remote keycaps. Symbols are vector icons, not font-dependent arrows or emoji.
 class KeyCap extends StatelessWidget {
   final String k;
   const KeyCap(this.k, {super.key});
   @override
   Widget build(BuildContext context) {
-    const wheel = {
-      '◀': {'left'},
-      '▶': {'right'},
-      '◀▶': {'left', 'right'},
-      '▲▼': {'up', 'down'},
-      '▲': {'up'},
-      '▼': {'down'},
-      'OK': {'ok'},
+    final name = k.toLowerCase() == 'back' ? 'Back' : k;
+    final icons = switch (name) {
+      '◀' || '←' => const [Icons.arrow_back_rounded],
+      '▶' || '→' => const [Icons.arrow_forward_rounded],
+      '◀▶' || '←→' => const [Icons.arrow_back_rounded, Icons.arrow_forward_rounded],
+      '▲▼' || '↑↓' => const [Icons.arrow_upward_rounded, Icons.arrow_downward_rounded],
+      '▲' || '↑' => const [Icons.arrow_upward_rounded],
+      '▼' || '↓' => const [Icons.arrow_downward_rounded],
+      'Back' => const [Icons.reply_rounded],
+      _ => const <IconData>[],
     };
-    final held = k.startsWith('Hold ');
-    final name = held ? k.substring(5) : k;
-    final lit = wheel[name];
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      if (held) ...[
-        Text('Hold', style: ts(18, w: FontWeight.w700, c: Colors.white)),
-        const SizedBox(width: 7),
-      ],
-      if (lit != null)
-        WheelKey(lit)
-      else
-        // a real button with a name on it, like BACK
-        Container(
-          height: 26,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: const Color(0xE60E0E10), borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.white, width: 2)),
-          child: Text(name, style: ts(14.5, w: FontWeight.w700, c: Colors.white)),
-        ),
-    ]);
+    return Container(
+      height: 30,
+      constraints: const BoxConstraints(minWidth: 43),
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0x38FFFFFF), borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0x35FFFFFF)),
+      ),
+      child: icons.isEmpty
+          ? Text(name, style: ts(17, w: FontWeight.w700, c: Colors.white))
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              for (final icon in icons) Icon(icon, size: 22, color: Colors.white),
+            ]),
+    );
   }
 }
 
@@ -833,7 +851,8 @@ class AskBox extends StatelessWidget {
   final int at;
   final bool ends; // the last answer ends something: a hint of orange
   final void Function(int) onTap;
-  AskBox({super.key, required this.title, required this.sub, String no = '', String yes = '', List<String>? options, required this.at, required this.onTap, this.ends = true})
+  final Gradient? surface;
+  AskBox({super.key, required this.title, required this.sub, this.surface, String no = '', String yes = '', List<String>? options, required this.at, required this.onTap, this.ends = true})
       : options = options ?? [no, yes];
 
   @override
@@ -853,6 +872,7 @@ class AskBox extends StatelessWidget {
             width: many ? 390 : steps ? 560 : 450,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
               LitBox(
+                surface: surface,
                 radius: 26,
                 padding: const EdgeInsets.fromLTRB(28, 54, 28, 28),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -871,6 +891,44 @@ class AskBox extends StatelessWidget {
               Positioned(top: -38, child: SilverTile(size: 76, child: Image.asset('assets/logo.png', width: 49, filterQuality: FilterQuality.medium))),
             ]),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The update while it downloads: the same box as the questions, with the progress in it and nothing to press.
+class UpdateCard extends StatelessWidget {
+  final double progress;
+  final Gradient? surface;
+  const UpdateCard(this.progress, {super.key, this.surface});
+
+  @override
+  Widget build(BuildContext context) {
+    final done = progress >= 1;
+    return ColoredBox(
+      color: const Color(0xB3050608),
+      child: Center(
+        child: SizedBox(
+          width: 450,
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+            LitBox(
+              surface: surface,
+              radius: 26,
+              padding: const EdgeInsets.fromLTRB(34, 54, 34, 32),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(done ? 'Installing the update' : 'Downloading the update', textAlign: TextAlign.center, style: ts(27, w: FontWeight.w700, c: Colors.white)),
+                const SizedBox(height: 22),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(value: progress.clamp(0, 1).toDouble(), minHeight: 8, color: TameText.progress, backgroundColor: const Color(0x33FFFFFF)),
+                ),
+                const SizedBox(height: 12),
+                Text(done ? 'Almost done' : '${(progress * 100).round()}%', textAlign: TextAlign.center, style: ts(18, w: FontWeight.w600, c: const Color(0xD9FFFFFF))),
+              ]),
+            ),
+            Positioned(top: -38, child: SilverTile(size: 76, child: Image.asset('assets/logo.png', width: 49, filterQuality: FilterQuality.medium))),
+          ]),
         ),
       ),
     );

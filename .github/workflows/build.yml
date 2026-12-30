@@ -2,15 +2,40 @@ name: Build Tame Player
 
 on:
   push:
-    branches: [main]
+    branches: [main, preview/build-163-polish, preview/build-171-demo, preview/build-179, preview/build-180, preview/build-181, preview/build-182, preview/build-183-phase1]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# A failed validation must not consume the intended preview build number.
+env:
+  TAME_BUILD: ${{ github.ref_name == 'preview/build-183-phase1' && '183' || github.ref_name == 'preview/build-182' && '182' || github.ref_name == 'preview/build-181' && '181' || github.ref_name == 'preview/build-180' && '180' || github.run_number }}
+
 jobs:
+  guide_checks:
+    name: Flutter guide verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create --org com.tameplayer --project-name tame_player --platforms=android,windows .
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib test/guide_layout_test.dart
+      - run: flutter test --dart-define=TVC=on test/guide_layout_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TamePlayer-Guide-Screenshots
+          path: guide-screenshots/*.png
+          if-no-files-found: warn
+
   android:
     name: Android (Onn, Shield, phones)
+    needs: guide_checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,9 +55,30 @@ jobs:
         env:
           KEY: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
-          if [ -n "$KEY" ]; then mkdir -p ~/.android && echo "$KEY" | base64 -d > ~/.android/debug.keystore && echo "permanent key in use"; else echo "no permanent key yet"; fi
-      - run: flutter build apk --release --dart-define=BUILD=${{ github.run_number }}
+          if [ -n "$KEY" ]; then mkdir -p ~/.android && echo "$KEY" | base64 -d > ~/.android/debug.keystore && echo "permanent key in use"; else echo "Permanent signing key missing; refusing to publish an incompatible APK"; exit 1; fi
+      - run: flutter build apk --release --dart-define=BUILD=${{ env.TAME_BUILD }}
       - run: cp build/app/outputs/flutter-apk/app-release.apk TamePlayer.apk
+      - name: Verify package, signing key and rollback version code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tools="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          tools="$(dirname "$tools")"
+          test -x "$tools/apksigner"
+          test -x "$tools/aapt"
+          mkdir -p /tmp/tame-rollback
+          gh release download build-163 --repo "${{ github.repository }}" --pattern TamePlayer.apk --dir /tmp/tame-rollback
+          mv /tmp/tame-rollback/TamePlayer.apk /tmp/tame-rollback/build-163.apk
+          gh release download build-170 --repo "${{ github.repository }}" --pattern TamePlayer.apk --dir /tmp/tame-rollback
+          mv /tmp/tame-rollback/TamePlayer.apk /tmp/tame-rollback/build-170.apk
+          cert() { "$tools/apksigner" verify --print-certs "$1" | grep 'certificate SHA-256 digest:'; }
+          package() { "$tools/aapt" dump badging "$1" | grep '^package:' | sed -E "s/^(package: name='[^']+' versionCode='[^']+').*/\1/"; }
+          for previous in /tmp/tame-rollback/*.apk; do
+            test "$(cert "$previous")" = "$(cert TamePlayer.apk)"
+            test "$(package "$previous")" = "$(package TamePlayer.apk)"
+          done
+          echo "Package, version code and signing certificate match builds 163 and 170."
       - uses: actions/upload-artifact@v4
         with:
           name: TamePlayer-Android
@@ -40,6 +86,7 @@ jobs:
 
   windows:
     name: Windows laptop
+    needs: guide_checks
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,7 +99,7 @@ jobs:
           cache: true
       - run: flutter create --org com.tameplayer --project-name tame_player --platforms=android,windows .
       - run: flutter pub get
-      - run: flutter build windows --release --dart-define=BUILD=${{ github.run_number }}
+      - run: flutter build windows --release --dart-define=BUILD=${{ env.TAME_BUILD }}
       - name: Zip the app
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath TamePlayer-Windows.zip
@@ -62,17 +109,24 @@ jobs:
           path: TamePlayer-Windows.zip
 
   release:
+    if: github.ref_name != 'preview/build-182' && github.ref_name != 'preview/build-183-phase1'
     name: Publish download
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          merge-multiple: true
+          name: TamePlayer-Android
+      - uses: actions/download-artifact@v4
+        with:
+          name: TamePlayer-Windows
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: Tame Player (build ${{ github.run_number }})
+          prerelease: ${{ github.ref_name != 'main' && github.ref_name != 'preview/build-180' && github.ref_name != 'preview/build-181' }}
+          make_latest: ${{ github.ref_name == 'main' || github.ref_name == 'preview/build-180' || github.ref_name == 'preview/build-181' }}
+          target_commitish: ${{ github.sha }}
+          tag_name: build-${{ env.TAME_BUILD }}
+          name: Tame Player (build ${{ env.TAME_BUILD }})
           body: |
             Windows: download TamePlayer-Windows.zip, unzip it, and open tame_player.exe.
             Android / Google TV: install TamePlayer.apk.

@@ -57,10 +57,10 @@ class TameLook {
   /// Cocoa with a warm glow and burnt orange.
   static const cocoa = TameLook(
     'Cocoa & burnt orange',
-    Color(0xFF33201A),
-    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5A3826), Color(0xFF33201A), Color(0xFF160C09)], stops: [0, 0.46, 1]),
+    Color(0xFF28190F),
+    LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF402619), Color(0xFF28190F), Color(0xFF130B07)], stops: [0, 0.46, 1]),
     Color(0xFFF2C14E),
-    glow: Color(0xFFA8683A),
+    glow: Color(0xFF52301A),
     edge: Color(0xFFC8551B),
     dot: Color(0xFFD2601F),
     tag: Color(0xFFE07A3C),
@@ -72,14 +72,34 @@ class TameLook {
     selectedSub: Color(0xFF5D4A42),
   );
 
-  // The six picks from the color demo (exact demo colors). On TVs, tvCorrected() is applied so the
+  /// The purple tone from the browser demo, alongside the original warm Cocoa.
+  static const plum = TameLook(
+    'Plum',
+    Color(0xFF241522),
+    LinearGradient(
+      begin: Alignment.topRight,
+      end: Alignment.bottomLeft,
+      colors: [Color(0xFF683E51), Color(0xFF2D1929), Color(0xFF130D18)],
+      stops: [0, .55, 1],
+    ),
+    Color(0xFFF3B1D2),
+    glow: Color(0xFF683E51),
+    edge: Color(0xFFAA577F),
+    tag: Color(0xFFF3B1D2),
+    watching: Color(0xFFF3B1D2),
+    time: Color(0xFFE2CDD8),
+    about: Color(0xFFE0CAD7),
+  );
+
+  // The original picks from the color demo (exact demo colors). On TVs, tvCorrected() is applied so the
   // screen shows these colors instead of brightening them into electric blue.
   static const sapphire = TameLook(
-    'Sapphire',
-    Color(0xFF0A1D3A),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1A447A), Color(0xFF12315A), Color(0xFF0A1D3A), Color(0xFF07152B)], stops: [0, 0.3, 0.68, 1]),
+    'Royal blue',
+    Color(0xFF0D1D49),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1F3676), Color(0xFF162657), Color(0xFF0D1D49), Color(0xFF080F27)], stops: [0, 0.3, 0.68, 1]),
     Color(0xFFF2C14E),
     edge: Color(0xFF2F7BE0),
+    watching: Color(0xFFA8CAFF),
   );
 
   static const slateNavy = TameLook(
@@ -88,14 +108,16 @@ class TameLook {
     LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1A2A42), Color(0xFF111D30), Color(0xFF0B1422)], stops: [0, 0.55, 1]),
     Color(0xFFE08A2C),
     edge: Color(0xFF4A82C4),
+    watching: Color(0xFFB9D1F2),
   );
 
   static const duskBlue = TameLook(
     'Dusk blue',
-    Color(0xFF26385A),
-    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF33476A), Color(0xFF26385A), Color(0xFF1A2944)], stops: [0, 0.55, 1]),
+    Color(0xFF2C4057),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF344E62), Color(0xFF2C4057), Color(0xFF182A3B)], stops: [0, 0.55, 1]),
     Color(0xFFE08A2C),
     edge: Color(0xFF5B8AD4),
+    watching: Color(0xFFC2CEFF),
   );
 
   static const twilight = TameLook(
@@ -104,6 +126,7 @@ class TameLook {
     LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0B1A4F), Color(0xFF1E1F55), Color(0xFF4A2A55), Color(0xFF6A3550)], stops: [0, 0.45, 0.8, 1]),
     Color(0xFFFFB07A),
     edge: Color(0xFFB4548F),
+    watching: Color(0xFFEDB8FB),
   );
 
   /// For people who don't want a color: a soft dark gray, never flat black.
@@ -115,6 +138,35 @@ class TameLook {
     time: Color(0xFFC4C8CF),
     about: Color(0xFFB9BEC6),
     edge: Color(0xFF9AA0AA),
+    watching: Color(0xFFE1E7EE),
+  );
+
+  static const indigo = TameLook(
+    'Royal indigo', Color(0xFF171A40),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF303472), Color(0xFF171A40), Color(0xFF0D1024)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
+  static const amethyst = TameLook(
+    'Amethyst', Color(0xFF291C3B),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF503761), Color(0xFF291C3B), Color(0xFF160F23)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
+  static const emerald = TameLook(
+    'Emerald', Color(0xFF102D28),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF225146), Color(0xFF102D28), Color(0xFF081A17)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
+  static const burgundy = TameLook(
+    'Burgundy', Color(0xFF321A25),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF603140), Color(0xFF321A25), Color(0xFF180C13)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
   );
 
   static const byId = {
@@ -123,11 +175,14 @@ class TameLook {
     'sapphire': sapphire,
     'slate': slateNavy,
     'dusk': duskBlue,
-    'twilight': twilight,
+    'indigo': indigo,
+    'amethyst': amethyst,
+    'emerald': emerald,
+    'burgundy': burgundy,
   };
 
   /// Colors that are gone go to the one that looks the most like them.
-  static const _was = {'bronze': 'cocoa', 'sapgold': 'sapphire', 'sapviolet': 'sapphire', 'royalnight': 'slate', 'storm': 'dusk'};
+  static const _was = {'bronze': 'cocoa', 'sapgold': 'sapphire', 'sapviolet': 'sapphire', 'royalnight': 'slate', 'storm': 'dusk', 'plum': 'slate', 'twilight': 'sapphire'};
   static String idOf(String saved) => byId.containsKey(saved) ? saved : _was[saved] ?? 'cocoa';
 
   /// Every theme sits on the same quiet, near-black with a hint of its own color (cocoa becomes espresso).
@@ -135,41 +190,28 @@ class TameLook {
   /// [k] brightens or darkens it a little. [tv]: a TV shows these colors much lighter and grayer than a laptop
   /// (measured on hers), so there they're darker and richer. The page itself is the same near-black everywhere.
   TameLook deep(double k, {bool tv = false}) {
-    var c = HSLColor.fromColor(base);
-    for (final x in (background as LinearGradient).colors.take(2)) {
-      final h = HSLColor.fromColor(x);
-      if (h.lightness > c.lightness) c = h;
+    final g = background as LinearGradient;
+    Color corrected(Color color) {
+      final h = HSLColor.fromColor(color);
+      return h.withLightness((h.lightness * k * (tv ? (name == cocoa.name ? .70 : .90) : 1.0)).clamp(0.0, 1.0))
+          .withSaturation((h.saturation * (tv ? (name == cocoa.name ? 1.18 : 1.06) : 1.0)).clamp(0.0, 1.0)).toColor();
     }
-    final warm = glow != null;
-    Color at(double s, double l) => HSLColor.fromAHSL(1, c.hue, s < c.saturation ? s : c.saturation, l * k).toColor();
-    Color on(double s, double l) {
-      if (!tv) return at(s, l);
-      final more = warm ? 1.4 : 1.12;
-      return HSLColor.fromAHSL(1, c.hue, (s < c.saturation ? s : c.saturation) * more, l * (warm ? .6 : .68)).toColor();
-    }
-
-    LinearGradient down(List<Color> l) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l, stops: const [0, .5, 1]);
-    final page = HSLColor.fromAHSL(1, c.hue, c.saturation < .26 ? c.saturation : .26, .038).toColor();
-    return TameLook(
-      name,
-      at(.33, .12),
-      down([page, page, page]),
-      accent,
-      glow: at(.48, tv ? .22 : .32),
-      edge: edge,
-      dot: dot,
-      tag: tag,
-      watching: watching,
-      bar: bar,
-      time: time,
-      about: about,
-      selected: selected,
-      selectedSub: selectedSub,
-      lit: down([on(.36, .36), on(.36, .272), on(.38, .216)]),
-      later: down([on(.29, .172), on(.3, .132), on(.32, .102)]),
-      panel: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [on(.24, .3), on(.25, .22), on(.26, .172)], stops: const [0, .45, 1]),
-      strip: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [on(.21, .35), on(.27, .225)]),
-    );
+    final top = corrected(g.colors.first);
+    final core = corrected(base);
+    final bottom = corrected(g.colors.last);
+    Color mix(Color c, double a) => Color.alphaBlend(Colors.white.withValues(alpha: a), c);
+    LinearGradient down(List<Color> colors) => LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors);
+    return TameLook(name, core,
+      LinearGradient(begin: g.begin, end: g.end, colors: [for (final c in g.colors) corrected(c)], stops: g.stops),
+      accent, glow: glow == null ? null : corrected(glow!),
+      edge: const Color(0xFFC8551B), dot: dot, tag: tag, watching: watching,
+      bar: bar, time: const Color(0xFFE3E8F0), about: const Color(0xFFD1D9E4),
+      selected: selected, selectedSub: selectedSub,
+      lit: down([mix(top, .10), mix(core, .12), mix(core, .06)]),
+      later: down([mix(core, .065), mix(core, .04), mix(bottom, .05)]),
+      panel: down([mix(top, .045).withValues(alpha: .985), mix(core, .06).withValues(alpha: .98), mix(bottom, .04).withValues(alpha: .98)]),
+      strip: down([mix(top, .18), mix(core, .10)]));
   }
 
   /// Pre-darken and calm the colors for TVs that boost brightness and saturation (Samsung "vivid"),
@@ -220,7 +262,7 @@ class LookGlow extends StatelessWidget {
       gradient: RadialGradient(
         center: const Alignment(0.48, -1.16),
         radius: 1.055,
-        colors: [color.withValues(alpha: 0.63), color.withValues(alpha: 0.26), color.withValues(alpha: 0)],
+        colors: [color.withValues(alpha: 0.38), color.withValues(alpha: 0.14), color.withValues(alpha: 0)],
         stops: const [0, 0.55, 1],
         transform: const _Flatten(0.33, -1.16),
       ),
@@ -619,24 +661,65 @@ class SoftEdges extends StatelessWidget {
       );
 }
 
-/// Marks what's playing: a small gold play triangle with a soft glow.
+/// A restrained, high-contrast play indicator with no colored halo.
 class PlayMark extends StatelessWidget {
   final double size;
   final Color color;
   const PlayMark({super.key, this.size = 20, this.color = TameText.playing});
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: size * .72,
-        height: size, // without this it had no height in a column, and wasn't drawn at all
-        child: OverflowBox(
-          maxWidth: size * 1.4,
-          maxHeight: size * 1.4,
-          child: Icon(Icons.play_arrow_rounded, size: size, color: color, shadows: [
-            Shadow(color: color.withValues(alpha: .85), blurRadius: size * .32),
-            Shadow(color: color.withValues(alpha: .55), blurRadius: size * .75),
+    width: size * .8,
+    height: size,
+    child: Icon(Icons.play_arrow_rounded, size: size, color: color),
+  );
+}
+
+/// Visible TV controls use the same focus treatment as the program grid.
+/// Focus is owned by LiveScreen rather than separate Flutter focus nodes,
+/// so the existing remote hold and shortcut handling stays intact.
+class GuideNavButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final bool focused, active, primary;
+  final double fontSize, height, horizontalPadding;
+  final bool outlined;
+  final VoidCallback onTap;
+  const GuideNavButton({
+    super.key, required this.label, required this.onTap,
+    this.icon, this.focused = false, this.active = false,
+    this.primary = false, this.fontSize = 16,
+    this.height = 34, this.horizontalPadding = 12, this.outlined = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final white = focused || primary;
+    final ink = white ? TameText.onSelected : Colors.white;
+    return Semantics(
+      button: true, selected: focused || active, label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque, onTap: onTap,
+        child: Container(
+          height: height,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+          decoration: BoxDecoration(
+            color: white ? Colors.white : active || outlined ? const Color(0x20FFFFFF) : Colors.transparent,
+            gradient: focused ? const LinearGradient(colors: [Color(0xFFC8551B), Color(0xFFC8551B), Colors.white, Colors.white], stops: [0, .025, .025, 1]) : null,
+            borderRadius: BorderRadius.circular(8),
+            border: focused && primary ? Border.all(color: TameLook.end, width: 2)
+                : null,
+            boxShadow: focused ? const [BoxShadow(color: Color(0x59000000), blurRadius: 10, offset: Offset(0, 3))] : null,
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) ...[Icon(icon, size: fontSize + 1, color: ink), const SizedBox(width: 6)],
+            Text(label, style: TextStyle(fontFamily: 'Inter', fontSize: fontSize, color: ink,
+              fontWeight: white || active ? FontWeight.w600 : FontWeight.w500)),
           ]),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// A show in the guide: words on one smooth surface, with a thin line before the next one. No box, except the white
@@ -675,92 +758,76 @@ class GuideCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = focused ? TameText.onSelected : TameText.primary;
     final x = lineX;
-    return Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
-      if (fill != null) ...[
-        DecoratedBox(decoration: BoxDecoration(gradient: fill)),
-        const Positioned(left: 0, right: 0, top: 0, height: 1, child: ColoredBox(color: Color(0x2EFFFFFF))),
-        if (melt > 0)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: -melt,
-            height: melt,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [fill!.colors.last, fill!.colors.last.withValues(alpha: 0)],
+    return LayoutBuilder(builder: (context, box) {
+      // Keep EPG width/time accurate. Even very brief shows must never
+      // overflow their allocated width or obscure the next program.
+      final slim = compact || box.maxWidth < 72 * scale;
+      final inset = box.maxWidth < 25 ? 1.0 : 2.0;
+      final textPad = (slim ? 5.0 : pad).clamp(0.0, box.maxWidth / 5).toDouble();
+      final rightPad = textPad;
+      final edgeWidth = box.maxWidth < 36 ? 3.0 : 6.0;
+      return Stack(fit: StackFit.expand, clipBehavior: Clip.hardEdge, children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(first ? 1 : inset, 2, inset, 2),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(focused ? 9 : 8),
+            child: Stack(fit: StackFit.expand, children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: focused ? const Color(0xFFFAFBFD) : null,
+                  gradient: focused ? null : fill,
+                  border: null,
                 ),
               ),
-            ),
-          )
-        else
-          const Positioned(left: 0, right: 0, bottom: 0, height: 1.5, child: ColoredBox(color: Color(0x61000000))),
-      ],
-      // a thin line cut in between two shows: dark, then light
-      if (!first) ...[
-        const Positioned(left: 0, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x73000000))),
-        const Positioned(left: 1, top: 0, bottom: 0, width: 1, child: ColoredBox(color: Color(0x1FFFFFFF))),
-      ] else
-        // the shows start in the shade of the channel side
-        const Positioned(
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: 15,
-          child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x80000000), Color(0x00000000)]))),
-        ),
-      if (focused || outlined)
-        Padding(
-          padding: EdgeInsets.fromLTRB(focused ? 1 : 3, focused ? 1 : 3, 3, focused ? 1 : 3),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: focused ? Colors.white : const Color(0x1AFFFFFF),
-              borderRadius: BorderRadius.circular(11),
-              border: focused ? null : Border.all(color: Colors.white, width: 2),
-              boxShadow: focused
-                  ? const [BoxShadow(color: Color(0x80000000), blurRadius: 20, offset: Offset(0, 6)), BoxShadow(color: Color(0x33FFFFFF), blurRadius: 14)]
-                  : null,
-            ),
-            child: focused
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(11),
-                    child: Align(alignment: Alignment.centerLeft, child: SizedBox(width: 7, height: double.infinity, child: ColoredBox(color: edge))),
-                  )
-                : null,
+              // One understated top highlight and a dark foot give the
+              // tile depth without a hard outline or large empty gaps.
+              if (!focused) ...[
+                const Positioned(left: 0, right: 0, top: 0, height: 1,
+                  child: ColoredBox(color: Color(0x20FFFFFF))),
+                const Positioned(left: 0, right: 0, bottom: 0, height: 1,
+                  child: ColoredBox(color: Color(0x52000000))),
+              ],
+              if (outlined && !focused)
+                DecoratedBox(decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: const Color(0x78FFFFFF)),
+                )),
+              if (focused)
+                Positioned(left: 0, top: 0, bottom: 0, width: edgeWidth, child: ColoredBox(color: edge)),
+              // the same 2 px as the line behind the row, moved back by this tile's own margin so they meet
+              if (x != null && x >= 0 && x < box.maxWidth)
+                Positioned(left: x - 1 - (first ? 1 : inset), top: 0, bottom: 0, width: 2, child: ColoredBox(color: line)),
+              Padding(
+                padding: EdgeInsets.only(left: textPad + (focused ? edgeWidth : 0), right: rightPad),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      if (leading != null && !slim) leading!,
+                      Expanded(child: Text(title, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontFamily: 'Inter', fontSize: (slim ? 13 : 16.0) * scale,
+                          height: 1.2, fontWeight: FontWeight.w600, color: ink))),
+                    ]),
+                    if (times != null && !slim) ...[
+                      SizedBox(height: 3 * scale),
+                      Text(times!, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontFamily: 'Inter', fontSize: 13.0 * scale, height: 1.2,
+                          fontWeight: FontWeight.w500, color: focused ? TameText.onSelectedSub : const Color(0xD9FFFFFF))),
+                    ],
+                  ],
+                ),
+              ),
+            ]),
           ),
         ),
-      if (x != null) Positioned(left: x - 1, top: -1, bottom: -1, width: 2, child: ColoredBox(color: line)),
-      Padding(
-        padding: EdgeInsets.fromLTRB((compact ? 7 : pad) + (focused ? 5 : 0), 0, shut ? 8 : 24, 0),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            if (leading != null) leading!,
-            Expanded(
-              child: Text(title,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontFamily: 'Inter', fontSize: (compact ? 12.5 : 14.6) * scale, height: 1.2, fontWeight: FontWeight.w600, color: ink)),
-            ),
-          ]),
-          if (times != null) ...[
-            SizedBox(height: 2 * scale),
-            Text(times!,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontFamily: 'Inter', fontSize: 11.6 * scale, height: 1.2, fontWeight: FontWeight.w400, color: focused ? TameText.onSelectedSub : const Color(0xBFFFFFFF))),
-          ],
-        ]),
-      ),
-    ]);
+      ]);
+    });
   }
 }
 
-/// The time line: one even, see-through strip from the dot all the way down.
-const kNowLine = Color(0x5CFF9A5C);
+/// The time line: one even strip from the dot all the way down.
+const kNowLine = Color(0xFFE07A3C); // burnt orange, solid
 
 /// Behind words over a show: dark at the bottom, clear at the top, and light enough to see the picture through it.
 const kSeeThrough = LinearGradient(
