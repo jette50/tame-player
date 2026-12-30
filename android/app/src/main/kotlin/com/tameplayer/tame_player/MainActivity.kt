@@ -64,6 +64,9 @@ class MainActivity : FlutterActivity() {
     }
     private var recognizer: SpeechRecognizer? = null
     private var soFar = ""
+    private var startedAt = 0L
+    private var retried = false
+    private val again = Runnable { if (heard != null) direct() }
     private val enough = Runnable {
         val r = recognizer ?: return@Runnable
         try { r.stopListening() } catch (e: Exception) { }
@@ -249,6 +252,7 @@ class MainActivity : FlutterActivity() {
         heard = result
         prompt = p
         heardAny = false
+        retried = false
         if (!SpeechRecognizer.isRecognitionAvailable(this)) return boxScreen()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) direct()
         else requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), micCode)
@@ -271,10 +275,20 @@ class MainActivity : FlutterActivity() {
         soFar = ""
         main.removeCallbacks(tooLong)
         main.postDelayed(tooLong, 12000)
+        startedAt = android.os.SystemClock.elapsedRealtime()
         r.setRecognitionListener(object : RecognitionListener {
             override fun onResults(b: Bundle?) = done(words(b))
             override fun onError(e: Int) {
                 if (recognizer !== r) return
+                if (soFar.isNotBlank()) return done(soFar)
+                // the first try often fails at once while the box's voice service wakes up: try once more
+                if (!retried && android.os.SystemClock.elapsedRealtime() - startedAt < 3000) {
+                    retried = true
+                    recognizer = null
+                    try { r.destroy() } catch (x: Exception) { }
+                    main.postDelayed(again, 400)
+                    return
+                }
                 // it ran, but nobody said anything it knew
                 if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) return done(null)
                 recognizer = null
@@ -311,6 +325,7 @@ class MainActivity : FlutterActivity() {
     private fun done(text: String?) {
         main.removeCallbacks(tooLong)
         main.removeCallbacks(enough)
+        main.removeCallbacks(again)
         val r = heard
         heard = null
         r?.success(text)

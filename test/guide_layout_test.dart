@@ -255,8 +255,16 @@ void main() {
       final text = tester.widget<Text>(find.text(label));
       expect(text.style!.color, const Color(0xFF26303D));
     }
+    for (final (button, name) in const [('right', 'remote-onn-right'), ('ok', 'remote-onn-ok')]) {
+      final onnKey = GlobalKey();
+      await tester.pumpWidget(MaterialApp(home: RepaintBoundary(key: onnKey, child: RemotePage(
+        key: ValueKey(name), button: button, held: false, shield: false, onLeave: () {}, onButton: (button, held) {},
+      ))));
+      await tester.pump();
+      await saveShot(tester, onnKey, name);
+    }
     await tester.pumpWidget(MaterialApp(home: RemotePage(
-      button: 'ok', held: true, shield: false, onLeave: () {}, onButton: (button, held) {},
+      key: const ValueKey('onn-held'), button: 'ok', held: true, shield: false, onLeave: () {}, onButton: (button, held) {},
     )));
     await tester.pump();
     expect(find.text('Hold'), findsOneWidget);
@@ -344,7 +352,9 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Reorder channel'), findsOneWidget);
+    for (final label in ['Move', 'Rename', 'Hide', 'Favorites', 'Hide several', 'Hidden list']) {
+      expect(find.text(label), findsWidgets);
+    }
     await saveShot(tester, shotKey, 'channel-options');
     expect(find.text('Show details'), findsNothing);
     expect(find.text('Watch now'), findsNothing);
@@ -381,7 +391,7 @@ void main() {
     for (var i = 0; i < 8; i++) { await press(LogicalKeyboardKey.arrowDown); }
     await press(LogicalKeyboardKey.arrowUp); // Settings sits just above Exit
     await press(LogicalKeyboardKey.enter);
-    for (final label in ['Look', 'Channels', 'Playback', 'My TV Service', 'Help']) {
+    for (final label in ['Appearance', 'Channels', 'Playback', 'My TV Service', 'Help']) {
       expect(find.text(label), findsWidgets);
     }
     await press(LogicalKeyboardKey.enter);
@@ -401,6 +411,78 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     app.dispose();
   });
+
+  testWidgets('channel tiles lead to the eye list, favorites ticks, an Undo row and a narrow search', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const tv = MethodChannel('tame/tv');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(tv, (c) async => c.method == 'canListen' ? true : null);
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(tv, null));
+    final app = _GuideData('espresso');
+    final shotKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
+      home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: app, preview: Image(image: _demoPreview, fit: BoxFit.cover)))));
+    await tester.pump(const Duration(milliseconds: 500));
+    Future<void> press(LogicalKeyboardKey k, [int times = 1]) async {
+      for (var i = 0; i < times; i++) {
+        await tester.sendKeyEvent(k);
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+    // the app ignores a second Back within a quarter second of real time
+    Future<void> back([int times = 1]) async {
+      for (var i = 0; i < times; i++) {
+        sleep(const Duration(milliseconds: 300));
+        await press(LogicalKeyboardKey.escape);
+      }
+    }
+    Future<void> tiles() async {
+      await press(LogicalKeyboardKey.enter); // channel details
+      await press(LogicalKeyboardKey.arrowDown, 3);
+      await press(LogicalKeyboardKey.enter); // More
+      expect(find.text('Hidden list'), findsOneWidget);
+    }
+    await press(LogicalKeyboardKey.arrowLeft); // the channel column
+    await tiles();
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowRight);
+    await press(LogicalKeyboardKey.enter); // Hide several
+    await press(LogicalKeyboardKey.arrowDown, 3);
+    await press(LogicalKeyboardKey.enter);
+    expect(app.hiddenCh, hasLength(1));
+    await saveShot(tester, shotKey, 'hide-list');
+    debugPrint('step: hide-list');
+    await press(LogicalKeyboardKey.enter); // open the eye again
+    expect(app.hiddenCh, isEmpty);
+    await back();
+    await press(LogicalKeyboardKey.arrowLeft); // Favorites tile
+    await press(LogicalKeyboardKey.enter);
+    await saveShot(tester, shotKey, 'favorites-list');
+    debugPrint('step: favorites-list');
+    await back(3); // back to the guide
+    await tiles();
+    await press(LogicalKeyboardKey.arrowRight, 2);
+    await press(LogicalKeyboardKey.enter); // Hide
+    expect(app.hiddenCh, contains(1));
+    expect(find.text('Cinema One is hidden'), findsOneWidget);
+    await saveShot(tester, shotKey, 'undo-row');
+    debugPrint('step: undo-row');
+    await press(LogicalKeyboardKey.enter);
+    expect(app.hiddenCh, isEmpty);
+    expect(find.text('Cinema One is hidden'), findsNothing);
+    await press(LogicalKeyboardKey.arrowLeft); // the menu
+    await press(LogicalKeyboardKey.arrowDown, 5);
+    await press(LogicalKeyboardKey.enter); // Search
+    expect(find.text('Speak'), findsOneWidget);
+    expect(find.text('Type'), findsOneWidget);
+    await saveShot(tester, shotKey, 'search');
+    debugPrint('step: search');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.dispose();
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   testWidgets('catch-up channel can navigate to available earlier show', (tester) async {
     tester.view.devicePixelRatio = 1;
