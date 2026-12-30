@@ -20,7 +20,7 @@ class TvBridge {
     if (_wired) return;
     _wired = true;
     _ch.setMethodCallHandler((c) async {
-      if (c.method == 'voice') onVoice?.call('${c.arguments}');
+      if (c.method == 'voice') onVoice?.call(joinLetters('${c.arguments}'));
     });
   }
 
@@ -48,7 +48,33 @@ class TvBridge {
   /// Opens the listening screen and gives back what was said. null = nothing heard or not available.
   static Future<String?> listen(String prompt) {
     _wire();
-    return _call<String>('listen', prompt);
+    return _call<String>('listen', prompt).then((t) => t == null ? null : joinLetters(t));
+  }
+
+  /// Spelled-out call letters come back spaced ("w r a l"): make them one word ("WRAL").
+  static String joinLetters(String said) {
+    final letter = RegExp(r'^[A-Za-z]\.?$');
+    final dashed = RegExp(r'^(?:[A-Za-z][-.])+[A-Za-z]\.?$');
+    final out = <String>[], run = <String>[];
+    void flush() {
+      if (run.length > 1) {
+        out.add(run.join().replaceAll('.', '').toUpperCase());
+      } else {
+        out.addAll(run);
+      }
+      run.clear();
+    }
+
+    for (final w in said.split(' ')) {
+      if (letter.hasMatch(w)) {
+        run.add(w);
+      } else {
+        flush();
+        out.add(dashed.hasMatch(w) ? w.replaceAll(RegExp(r'[-.]'), '').toUpperCase() : w);
+      }
+    }
+    flush();
+    return out.join(' ');
   }
   /// Holding BACK in another app brings you back here, once you've turned it on in the box's settings.
   static Future<bool> backOn() async => await _call<bool>('backOn') ?? false;
