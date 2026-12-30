@@ -49,6 +49,8 @@ class ChannelBadge extends StatelessWidget {
             : Image.network(
                 icon,
                 fit: BoxFit.contain,
+                // decode logos small: full-size art wastes memory on small TV boxes
+                cacheWidth: 320,
                 filterQuality: FilterQuality.medium,
                 errorBuilder: (ctx, err, st) => initials,
               ),
