@@ -280,6 +280,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
+    TvBridge.canListen().then((v) => _canListen = v);
     if (widget.previewForTesting != null) {
       _boot = false;
       _opened = true;
@@ -309,7 +310,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     });
     app.addListener(_onApp);
     WidgetsBinding.instance.addObserver(this);
-    TvBridge.canListen().then((v) => _canListen = v);
     TvBridge.maker().then((v) {
       if (!mounted) return;
       if (area == Area.settings && setPage == 'remote') {
@@ -2424,6 +2424,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         final keepPast = _past;
         final keepChannelFocus = _channelFocused;
         final i = allCats.indexWhere((c) => c.id == _catId);
+        final gone = _justHidden; // switching groups forgets it, so hold on to it first
         _setCategory(i < 0 ? 0 : i);
         if (i >= 0 && list.isNotEmpty) {
           final newRow = list.indexWhere((c) => c.id == keepChannel);
@@ -2437,8 +2438,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           }
           _fixTop();
         }
-        final gone = _justHidden;
         if (gone != null && app.hiddenCh.contains(gone.id) && !list.any((c) => c.id == gone.id)) {
+          _justHidden = gone;
           final at = clampI(keepRow, 0, list.length);
           list = [...list]..insert(at, gone);
           row = at;
@@ -5649,10 +5650,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   height: 34,
                   child: HintRow(gap: _asking ? 14 : 24, _inputMode == 'search'
                       ? const [
-                          Kbd('OK', 'Select'),
-                          Kbd('BACK', 'Close'),
+                          ClearHint('OK', 'Select'),
+                          ClearHint('Back', 'Close'),
                         ]
-                      : const [Kbd('OK', 'Save'), Kbd('BACK', 'Cancel')]),
+                      : const [ClearHint('OK', 'Save'), ClearHint('Back', 'Cancel')]),
                 ),
               ),
             ]),

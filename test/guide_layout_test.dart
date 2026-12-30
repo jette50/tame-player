@@ -435,7 +435,7 @@ void main() {
     Future<void> back([int times = 1]) async {
       for (var i = 0; i < times; i++) {
         sleep(const Duration(milliseconds: 300));
-        await back();
+        await press(LogicalKeyboardKey.escape);
       }
     }
     Future<void> tiles() async {
@@ -473,8 +473,8 @@ void main() {
     expect(app.hiddenCh, isEmpty);
     expect(find.text('Cinema One is hidden'), findsNothing);
     await press(LogicalKeyboardKey.arrowLeft); // the menu
-    await tester.tap(find.text('Search').last);
-    await tester.pump(const Duration(milliseconds: 500));
+    await press(LogicalKeyboardKey.arrowDown, 5);
+    await press(LogicalKeyboardKey.enter); // Search
     expect(find.text('Speak'), findsOneWidget);
     expect(find.text('Type'), findsOneWidget);
     await saveShot(tester, shotKey, 'search');
