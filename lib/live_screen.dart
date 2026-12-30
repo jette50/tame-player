@@ -34,7 +34,8 @@ const Color _gold = Color(0xFFE8C57A); // playlist and page headings
 // Soft charcoal for Settings, the menu and the side panels, the same on every color theme.
 // Three colors: the soft list ends blend between them.
 const LinearGradient _charcoal = LinearGradient(
-    begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B3E44), Color(0xFF35383E), Color(0xFF2F3237)]);
+    begin: Alignment.topCenter, end: Alignment.bottomCenter,
+    colors: [Color(0xFF3B3E44), Color(0xFF35383E), Color(0xFF2F3237)], stops: [0, .45, 1]);
 const double _guideInset = 48;
 const double _heroTop = 30;
 // Keep the filters fixed below the preview, then leave a separate clear gap
@@ -1674,7 +1675,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 ),
               ]))),
               const SizedBox(width: 36),
-              Expanded(child: _softEnds(.04, .94, child: SingleChildScrollView(
+              Expanded(child: _softEnds(.125, .895, child: SingleChildScrollView(
                 key: ValueKey('settings-section-$_setSec'),
                 padding: const EdgeInsets.only(top: 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
