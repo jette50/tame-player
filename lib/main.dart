@@ -73,7 +73,7 @@ class IntroGate extends StatefulWidget {
 }
 
 class _IntroGateState extends State<IntroGate> with TickerProviderStateMixin {
-  // 0 → 0.7 : lights, logo pop, name (about 3.5 s)   ·   0.7 → 1 : one pulse, then it fades
+  // 0 → 0.7 : lights, logo pop, name (about 2 s)   ·   0.7 → 1 : one pulse, then it fades
   late final AnimationController c;
   late final AnimationController lights;
   bool done = false;
@@ -82,7 +82,7 @@ class _IntroGateState extends State<IntroGate> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    c = AnimationController(vsync: this, duration: const Duration(milliseconds: 8000));
+    c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3000));
     lights = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
     _run();
     _playSound();
