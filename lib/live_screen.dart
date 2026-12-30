@@ -275,7 +275,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       playingId = list.isEmpty ? null : list.first.id;
       return;
     }
-    final look = app.opt('guideLook', 'cocoa');
+    final look = app.opt('guideLook', 'espresso');
     if (TameLook.idOf(look) != look) app.setOpt('guideLook', TameLook.idOf(look));
     FocusManager.instance.addEarlyKeyEventHandler(_remKey);
     _startPlayer();
@@ -1646,7 +1646,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _SetItem.header('Appearance'),
       _choice('Text size', 'guidesize', _defSize, const {'small': 'Small', 'medium': 'Medium', 'large': 'Large', 'xl': 'Extra large'},
           help: 'How big the words are on the guide and in the menus.'),
-      _choice('Color theme', 'guideLook', 'cocoa', {
+      _choice('Color theme', 'guideLook', 'espresso', {
         for (final entry in TameLook.byId.entries) entry.key: entry.value.name,
       }, help: 'The colors of the guide and the menus.'),
       _SetItem('Advanced settings', '', (d) => _openPage('advanced'), button: true, card: true, help: 'Picture, sound, captions and guide preferences.'),
@@ -3719,7 +3719,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Color _shade(double white) => Color.alphaBlend(Colors.white.withValues(alpha: white), _guideLook.base);
 
   TameLook get _guideLook {
-    final l = _deepLook(TameLook.idOf(app.opt('guideLook', 'cocoa')));
+    final l = _deepLook(TameLook.idOf(app.opt('guideLook', 'espresso')));
     TameLook.end = l.edge;
     return l;
   }
