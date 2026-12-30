@@ -241,7 +241,7 @@ void main() {
     app.dispose();
   });
 
-  testWidgets('remote guide shows both press modes and neutral headings', (tester) async {
+  testWidgets('remote guide shows the selected press mode and light neutral headings', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 720);
     addTearDown(tester.view.resetPhysicalSize);
@@ -253,13 +253,22 @@ void main() {
     await tester.pump();
     await saveShot(tester, shotKey, 'remote-guide');
     expect(tester.takeException(), isNull);
-    expect(find.text('Press'), findsNWidgets(3));
-    expect(find.text('Hold'), findsNWidgets(3));
+    expect(find.text('One press'), findsOneWidget);
+    expect(find.text('Hold'), findsNothing);
     expect(find.byType(Divider), findsNothing);
-    for (final label in ['While in the TV guide', 'While watching live TV', 'While watching movies or shows']) {
+    for (final label in ['On the guide', 'In full screen', 'Movies and shows']) {
       final text = tester.widget<Text>(find.text(label));
-      expect(text.style!.color, const Color(0xFFD8D5D1));
+      expect(text.style!.color, const Color(0xFF26303D));
     }
+    await tester.pumpWidget(MaterialApp(home: RemotePage(
+      button: 'ok', held: true, shield: false, onLeave: () {}, onButton: (button, held) {},
+    )));
+    await tester.pump();
+    expect(find.text('Hold'), findsOneWidget);
+    expect(find.text('Channel options'), findsOneWidget);
+    expect(find.text('Player options'), findsOneWidget);
+    expect(find.text('Add a poster to My List'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('held arrows move through programs without opening Search or Menu; channel column opens options', (tester) async {
@@ -307,6 +316,16 @@ void main() {
     expect(title().data, original);
     expect(find.text('Watch or details'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(find.text('Channel options'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('guide-menu-overlay')), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
     expect(find.text('Channel options'), findsOneWidget);
