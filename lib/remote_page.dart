@@ -2,12 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'tame_premium_look.dart';
 import 'theme.dart';
-import 'widgets.dart';
 
-/// The Remote guide: a big remote on the left, every button in one line, and what the one you press does.
-/// The same charcoal on every color theme.
+/// Device-specific remote and contextual instructions on a neutral light surface.
 class RemotePage extends StatelessWidget {
   final String button; // ok, left, right, up, down, back or nothing yet
   final bool held;
@@ -44,7 +41,7 @@ class RemotePage extends StatelessWidget {
   static const _rows = [
     ('ok', 'Center', false, 'Watch selected channel; press again for full screen. Future programs open details.', 'Show controls; press again for player options', 'Pause or play'),
     ('ok', 'Center', true, 'Channel options', 'Player options', 'Add a poster to My List'),
-    ('left', 'Left', false, 'Earlier program; at the left boundary select the channel', 'Open recent channels and favorites', 'Back 10 seconds'),
+    ('left', 'Left', false, 'Earlier program; at the left boundary select the channel. Press Left again for the main menu', 'Open recent channels and favorites', 'Back 10 seconds'),
     ('left', 'Left', true, 'Fast-scroll earlier programs, stop at available listings', '', ''),
     ('right', 'Right', false, 'Next program; return from a selected channel', 'Last channel', 'Ahead 10 seconds'),
     ('right', 'Right', true, 'Fast-scroll future programs', '', ''),
@@ -54,98 +51,103 @@ class RemotePage extends StatelessWidget {
     ('back', 'Back', true, 'Full screen', '', ''),
   ];
 
-  static const _soft = Color(0xB3FFFFFF);
-
-  Widget _icon(String b, double size) => b == 'back'
-      ? SizedBox.square(
-          dimension: size,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5A5E67), Color(0xFF2C2E34)]),
-              border: Border.all(color: const Color(0xB3FFFFFF), width: size * .042),
-            ),
-            child: Icon(Icons.arrow_back_rounded, size: size * .58, color: Colors.white),
-          ),
-        )
-      : Stack(children: [
-          Container(
-            width: size,
-            height: size,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5A5E67), Color(0xFF2C2E34)]),
-            ),
-          ),
-          WheelKey(b == 'updown' ? const {'up', 'down'} : {b}, size: size),
-        ]);
+  static const _ink = Color(0xFF26303D);
+  static const _secondary = Color(0xFF526070);
+  static const _accent = Color(0xFFE6ECF2);
 
   @override
   Widget build(BuildContext context) {
     final b = button == 'up' || button == 'down' ? 'updown' : button;
-    var at = _rows.indexWhere((r) => r.$1 == b && r.$3 == held);
-    if (at < 0) at = _rows.indexWhere((r) => r.$1 == b);
-    final now = _rows[at < 0 ? 0 : at];
-    final single = _rows.firstWhere((r) => r.$1 == now.$1 && !r.$3);
-    final longAt = _rows.indexWhere((r) => r.$1 == now.$1 && r.$3);
-    final long = longAt < 0 ? null : _rows[longAt];
-    const heading = Color(0xFFD8D5D1);
-    const instruction = Color(0xFFBFC2C7);
-    Widget action(String label, String value) => Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 88, child: Text(label, style: ts(18, w: FontWeight.w600, c: instruction))),
-        Expanded(child: Text(value, style: ts(20, w: FontWeight.w500, c: Colors.white, h: 1.14))),
-      ]),
-    );
-    Widget does(String where, String once, String hold) => Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(where, style: ts(22, w: FontWeight.w700, c: heading)),
-        const SizedBox(height: 4),
-        action('Press', once),
-        if (hold.isNotEmpty && hold != once) action('Hold', hold),
-      ]),
+    final at = _rows.indexWhere((r) => r.$1 == b && r.$3 == held);
+    final singleAt = _rows.indexWhere((r) => r.$1 == b && !r.$3);
+    final now = _rows[at >= 0 ? at : singleAt >= 0 ? singleAt : 0];
+    final label = button == 'up' ? 'Up' : button == 'down' ? 'Down' : now.$2;
+    final icon = switch (button) {
+      'up' => Icons.keyboard_arrow_up_rounded,
+      'down' => Icons.keyboard_arrow_down_rounded,
+      'left' => Icons.keyboard_arrow_left_rounded,
+      'right' => Icons.keyboard_arrow_right_rounded,
+      'back' => Icons.arrow_back_rounded,
+      _ => Icons.circle_outlined,
+    };
+    Widget detail(IconData symbol, String heading, String value) => Expanded(
+      child: Container(
+        alignment: Alignment.centerLeft,
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFD5DBE2)))),
+        child: Row(children: [
+          Container(
+            width: 60, height: 60,
+            decoration: BoxDecoration(color: _accent, borderRadius: BorderRadius.circular(12)),
+            child: Icon(symbol, color: _ink, size: 32),
+          ),
+          const SizedBox(width: 22),
+          Expanded(child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(heading, style: ts(24, w: FontWeight.w700, c: _ink)),
+              const SizedBox(height: 7),
+              Text(value.isEmpty ? 'No additional action' : value,
+                style: ts(22, w: FontWeight.w500, c: _secondary, h: 1.2)),
+            ],
+          )),
+        ]),
+      ),
     );
     final page = Stack(children: [
-      Positioned(
-        left: 78,
-        top: 44,
+      Positioned(left: 55, top: 43,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapUp: (details) => _tapDrawing(details.localPosition, false),
-          onLongPressStart: (details) => _tapDrawing(details.localPosition, true),
+          onTapUp: (d) => _tapDrawing(d.localPosition, false),
+          onLongPressStart: (d) => _tapDrawing(d.localPosition, true),
           child: CustomPaint(size: const Size(236, 640), painter: _RemotePaint(button, shield)),
         ),
       ),
-      Positioned(left: 400, top: 34, child: Text('Remote guide', style: ts(34, w: FontWeight.w700, c: Colors.white))),
-      Positioned(left: 400, top: 80, child: Text('Press a remote button to see what it does', style: ts(16.5, c: _soft))),
-      Positioned(left: 400, top: 126, right: 64,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(shield ? 'NVIDIA Shield remote' : 'onn. remote', style: ts(17, c: _soft)),
-          const SizedBox(height: 14),
-          Text(now.$2, style: ts(36, w: FontWeight.w700, c: Colors.white)),
-          const SizedBox(height: 16),
-          does('While in the TV guide', single.$4, long?.$4 ?? ''),
-          does('While watching live TV', single.$5, long?.$5 ?? ''),
-          does('While watching movies or shows', single.$6, now.$1 == 'back' ? '' : long?.$6 ?? ''),
-          if (now.$1 == 'back') Text('In other apps: long press Back to return to Tamé.',
-            style: ts(16, c: instruction)),
-        ]),
-      ),
-      Positioned(left: 400, bottom: 27, child: GestureDetector(onTap: onLeave, child: const ClearHint('Back', 'twice to close remote guide'))),
-    ]);
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF20252F), Color(0xFF101318)]),
-      ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(center: Alignment(-.7, -.28), radius: .72, colors: [Color(0x403B3F46), Color(0x003B3F46)]),
+      Positioned(left: 336, top: 34, right: 54, child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Remote Guide', style: ts(38, w: FontWeight.w700, c: _ink)),
+          const SizedBox(height: 5),
+          Text('Press or hold a button to see what it does', style: ts(20, c: _secondary)),
+        ],
+      )),
+      Positioned(left: 336, top: 124, right: 54, bottom: 68, child: Container(
+        padding: const EdgeInsets.fromLTRB(30, 22, 30, 8),
+        decoration: BoxDecoration(
+          color: Colors.white, borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFDCE0E4)),
+          boxShadow: const [BoxShadow(color: Color(0x120F172A), blurRadius: 18, offset: Offset(0, 6))],
         ),
-        child: FittedBox(child: SizedBox(width: 1280, height: 720, child: page)),
-      ),
-    );
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(
+              width: 72, height: 72,
+              decoration: BoxDecoration(shape: BoxShape.circle,
+                border: Border.all(color: _ink, width: 2)),
+              alignment: Alignment.center,
+              child: now.$1 == 'ok' ? Text('OK', style: ts(25, w: FontWeight.w700, c: _ink))
+                : Icon(icon, color: _ink, size: 42),
+            ),
+            const SizedBox(width: 24),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: ts(34, w: FontWeight.w700, c: _ink)),
+              Text(now.$3 ? 'Hold' : 'One press', style: ts(20, c: _secondary)),
+            ])),
+          ]),
+          const SizedBox(height: 14),
+          detail(Icons.live_tv_outlined, 'On the guide', now.$4),
+          detail(Icons.fullscreen_rounded, 'In full screen', now.$5),
+          detail(Icons.play_circle_outline_rounded, 'Movies and shows', now.$6),
+        ]),
+      )),
+      Positioned(left: 336, bottom: 24, right: 54, child: GestureDetector(
+        onTap: onLeave,
+        child: Text('Back twice to exit Remote Guide', textAlign: TextAlign.center,
+          style: ts(17, c: _secondary)),
+      )),
+    ]);
+    return ColoredBox(color: const Color(0xFFEFF1F3),
+      child: FittedBox(child: SizedBox(width: 1280, height: 720, child: page)));
   }
 }
 
@@ -202,14 +204,14 @@ class _RemotePaint extends CustomPainter {
         r,
         shield
             ? _down(all, const [Color(0xFF5E626B), Color(0xFF2A2C31)])
-            : (Paint()..shader = const RadialGradient(center: Alignment(-.2, -.45), radius: 1, colors: [Color(0xFF8F9299), Color(0xFF72757C), Color(0xFF53565D)], stops: [0, .6, 1]).createShader(all)));
+            : (Paint()..shader = const RadialGradient(center: Alignment(-.2, -.45), radius: 1, colors: [Color(0xFFFFFFFF), Color(0xFFF0F1F2), Color(0xFFC6C9CD)], stops: [0, .6, 1]).createShader(all)));
     const from = {'right': -.24, 'down': .26, 'left': .76, 'up': 1.26};
     final inner = r * .4;
     if (from[lit] case final f?) {
       Paint side(bool glow) => Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = r - inner - 2
-        ..color = Colors.white
+        ..color = shield ? Colors.white : const Color(0xFF34383F)
         ..maskFilter = glow ? const MaskFilter.blur(BlurStyle.normal, 12) : null;
       final arc = Rect.fromCircle(center: m, radius: (r + inner) / 2);
       for (final g in const [true, false]) {
@@ -237,7 +239,7 @@ class _RemotePaint extends CustomPainter {
     final box = Rect.fromLTWH(0, 0, w, s.height);
     final body = RRect.fromRectAndRadius(box, Radius.circular(shield ? 24 : 46));
     c.drawRRect(body.shift(const Offset(8, 20)), Paint()
-      ..color = const Color(0xB3000000)
+      ..color = const Color(0x55000000)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20));
     c.drawRRect(
         body,
@@ -273,6 +275,7 @@ class _RemotePaint extends CustomPainter {
       _dot(c, 184, 42, 16, Icons.star_rounded);
       _dot(c, 52, 100, 21, Icons.person_outline_rounded);
       _dot(c, 118, 88, 22, Icons.mic_none_rounded, light: true);
+      _icon(c, const Offset(118, 88), Icons.mic_rounded, 23, const Color(0xFF347BC9));
       _dot(c, 184, 100, 21, Icons.settings_outlined);
       _wheel(c, const Offset(118, 214), 82);
       _dot(c, 52, 330, 21, Icons.arrow_back_rounded, on: back);
