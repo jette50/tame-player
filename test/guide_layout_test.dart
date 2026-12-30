@@ -398,11 +398,17 @@ void main() {
       home: RepaintBoundary(key: key, child: LiveScreen.forGuideTest(app: app, preview: Image(image: _demoPreview, fit: BoxFit.cover)))));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('guide-key-hints')), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Options'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await saveShot(tester, key, 'full-screen');
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
@@ -410,6 +416,7 @@ void main() {
     for (final label in ['Quick Guide', 'Sleep timer', 'Captions', 'Picture fit', 'Channel options', 'Audio settings', 'Reconnect this channel']) {
       expect(find.text(label), findsOneWidget);
     }
+    expect(tester.takeException(), isNull);
     await saveShot(tester, key, 'player-options');
     for (var i = 0; i < 3; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -424,6 +431,7 @@ void main() {
     await tester.pump();
     expect(tester.widget<GuideNavButton>(find.widgetWithText(GuideNavButton, 'Fill')).focused, isTrue);
     expect(app.opt('fsfit', 'fit'), 'fit');
+    expect(tester.takeException(), isNull);
     await saveShot(tester, key, 'picture-fit');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();

@@ -4541,7 +4541,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                     child: Icon(Icons.pause_rounded, size: full ? 76 : 44, color: Colors.white),
                   ),
                 ),
-              if (full && area == Area.full && osd && !showSignalNotice) _osd(),
+              if (full && area == Area.full && osd && !showSignalNotice)
+                Positioned.fill(child: LayoutBuilder(builder: (_, box) {
+                  // The preview animates from its guide rect into full screen.
+                  // Do not lay out full-size controls in the transitional rect.
+                  if (box.maxWidth < 850 || box.maxHeight < 440) return const SizedBox.shrink();
+                  return _osd();
+                })),
             ]),
           ),
         ),
@@ -4558,8 +4564,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final live = p.isLiveAt(now) && !p.placeholder && !nothingOn(p.title);
     final prev = _prevCh;
     const inside = 48.0;
-    return Positioned.fill(
-      child: Stack(children: [
+    return Stack(children: [
         Positioned(
           left: 0,
           right: 0,
@@ -4626,7 +4631,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                                       if (live) const SizedBox(width: 12),
                                       _guideProgress(progress(p, now), width: 124),
                                       const SizedBox(width: 14),
-                                      Text('${fmtRange(p.start, p.end)}  ·  ${leftText(p, now)}', style: ts(20, c: Colors.white)),
+                                      Flexible(child: Text('${fmtRange(p.start, p.end)}  ·  ${leftText(p, now)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(20, c: Colors.white))),
                                     ]),
                         ),
                       ]),
@@ -4652,8 +4657,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             ),
           ),
         ),
-      ]),
-    );
+      ]);
   }
 
   String _wideFor = '';
