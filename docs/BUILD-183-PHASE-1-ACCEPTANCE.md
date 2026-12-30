@@ -35,3 +35,22 @@ This candidate removes the invisible header focus band and the visible Menu / Pr
 - Settings: Advanced settings moved near appearance; global audio/caption defaults distinguished from stream controls; subscription, backup, channel and troubleshooting functions retained.
 - Remote Guide: updated descriptions for actual menu and details behavior, neutral visual hierarchy; retains device-specific remote drawing and button highlight.
 - Verification: new widget tests cover menu navigation, focus restoration, channel summary and deeper options, picture fit preview/commit/cancel, Apps focus and existing catch-up. CI and physical-device results must be recorded before releasing. The release job remains disabled.
+
+## Candidate verification — 2026-12-30
+Application candidate: `48f125488d56e1109118f835d886a94e71dfe39b`.
+[GitHub Actions run 52748031663](https://github.com/jette50/tame-player/actions/runs/52748031663).
+
+- [x] Flutter analyzer completed with no fatal errors (21 non-fatal warnings/information diagnostics).
+- [x] All 17 widget tests passed, including nine guide themes, deep-row menu navigation and selection restoration, remote instruction hierarchy, held-arrow scrolling, earlier catch-up listing, channel details/reorder, fullscreen controls, transactional picture fit, Apps focus, update card and short program bounds.
+- [x] Reviewed rendered guide, main menu, channel details/options, fullscreen controls, player options, picture fit and Remote Guide screenshots. The initial fullscreen transition overflow was corrected and tested at intermediate animation frames.
+- [x] Signed Android release APK built; CI confirmed package name, version code and signing certificate match protected builds 163 and 170.
+- [x] Windows release package built.
+- [ ] Owner review on actual onn. and Shield hardware: device detection, remote key behavior, final readability, live playback, source-dependent audio/captions/catch-up, external app launches and picture changes.
+- [ ] Owner decision on release before or after physical-device testing.
+
+Candidate artifacts:
+- [Android package](https://github.com/jette50/tame-player/actions/runs/52748031663/artifacts/18239792206)
+- [Windows package](https://github.com/jette50/tame-player/actions/runs/52748031663/artifacts/18240985101)
+- [Rendered screenshots](https://github.com/jette50/tame-player/actions/runs/52748031663/artifacts/18240630282)
+
+The release job was intentionally skipped. The latest public update was verified as Build 182. No older build, release or rollback tag was changed.
