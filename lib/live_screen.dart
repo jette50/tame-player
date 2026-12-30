@@ -31,8 +31,10 @@ enum Area { guide, menu, full, settings, dialog, input, side }
 
 const double kChW = 308;
 const Color _gold = Color(0xFFE8C57A); // playlist and page headings
-const LinearGradient _slate = LinearGradient(
-    begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFA4F5D71), Color(0xFA3D495A)]);
+// Soft charcoal for Settings, the menu and the side panels, the same on every color theme.
+// Three colors: the soft list ends blend between them.
+const LinearGradient _charcoal = LinearGradient(
+    begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFA3B3E44), Color(0xFA35383E), Color(0xFA2F3237)]);
 const double _guideInset = 48;
 const double _heroTop = 30;
 // Keep the filters fixed below the preview, then leave a separate clear gap
@@ -1650,7 +1652,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final help = _secFocus || items.isEmpty ? '' : items[idx].help;
     return Positioned.fill(
       child: DecoratedBox(
-        decoration: BoxDecoration(gradient: _guideLook.background),
+        decoration: BoxDecoration(gradient: _sideGrad),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(40, 28, 40, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3846,9 +3848,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     return LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: g.colors, stops: g.stops);
   }
 
-  /// The side panels: a shade lighter than the page under them, so they float on top.
-  LinearGradient get _sideGrad => _guideLook.panel!;
-
   /// The colors of the shows: what's on now, and what comes later.
   (LinearGradient, LinearGradient) get _tones => (_guideLook.lit!, _guideLook.later!);
 
@@ -3867,7 +3866,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   int get _warmth => const {'cooler': -1, 'warmer': 1}[app.opt('warmth', 'standard')] ?? 0;
-  LinearGradient get _slateNow => TameLook.warmGradient(_slate, _warmth);
+  LinearGradient get _sideGrad => TameLook.warmGradient(_charcoal, _warmth);
 
   static final Map<String, TameLook> _looks = {}; // worked out once, not on every frame
   // a TV gets its own, darker and richer colors
@@ -3954,7 +3953,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         child: ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3), child: const ColoredBox(color: Color(0x66000000)))))),
       Positioned(left: 0, top: 0, bottom: 0, width: 320,
         child: DecoratedBox(
-          decoration: BoxDecoration(gradient: _slateNow),
+          decoration: BoxDecoration(gradient: _sideGrad),
           child: Padding(padding: const EdgeInsets.fromLTRB(20, 26, 20, 16), child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: Row(children: [
@@ -4874,7 +4873,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       width: wide,
       child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [if (open) _panelShade(left: true), Container(
         decoration: BoxDecoration(
-          gradient: _slateNow,
+          gradient: _sideGrad,
 
         ),
         padding: const EdgeInsets.only(top: 22, bottom: 14),
@@ -5198,9 +5197,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             child: Container(
               padding: const EdgeInsets.only(top: 26),
               decoration: BoxDecoration(
-                gradient: const {'channel', 'show', 'reorder', 'player', 'audio'}.contains(setPage)
-                    ? _slateNow
-                    : _sideGrad,
+                gradient: _sideGrad,
                 boxShadow: const [BoxShadow(color: Color(0x48000000), blurRadius: 36, offset: Offset(-10, 0))],
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
