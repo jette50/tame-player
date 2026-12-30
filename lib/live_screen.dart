@@ -2176,17 +2176,31 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (_results.length == 1 || resIdx > 0) return _openResult(_results[clampI(resIdx, 0, _results.length - 1)]);
     _inputFocus.unfocus();
     setState(() {
+      resIdx = clampI(resIdx, 0, _results.length - 1);
       _asking = false;
       _noKbd = true;
     });
     _focus.requestFocus();
   }
 
+  void _showKeyboard() {
+    // letting go of the box and taking it again opens the keyboard even after it was closed
+    _kbdUp = false;
+    _inputFocus.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && area == Area.input) _inputFocus.requestFocus();
+    });
+  }
+
   KeyEventResult _onInputKey(FocusNode n, KeyEvent e) {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
     final k = e.logicalKey;
-    // Up at the top: back to choosing between saying it and typing it
-    if (k == LogicalKeyboardKey.arrowUp && _canListen && _inputMode == 'search' && (_results.isEmpty || resIdx == 0)) {
+    // Up from the first result selects the box itself; up again goes back to saying it or typing it
+    if (k == LogicalKeyboardKey.arrowUp && _inputMode == 'search' && _results.isNotEmpty && resIdx == 0) {
+      if (e is KeyDownEvent) setState(() => resIdx = -1);
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.arrowUp && _canListen && _inputMode == 'search' && (_results.isEmpty || resIdx < 0)) {
       if (e is KeyDownEvent) _askSearch();
       return KeyEventResult.handled;
     }
@@ -2200,6 +2214,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.goBack || k == LogicalKeyboardKey.browserBack) {
       _backKeyAt = _lastBack = DateTime.now();
       _closeInput(back: true);
+      return KeyEventResult.handled;
+    }
+    // the center button on the box (not the keyboard's own Enter) brings the keyboard back
+    if (_inputMode == 'search' &&
+        (k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.gameButtonA) &&
+        (_results.isEmpty || resIdx < 0)) {
+      if (e is KeyDownEvent) _showKeyboard();
       return KeyEventResult.handled;
     }
     if (_isOkKey(k)) {
@@ -2702,8 +2723,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         // Other airings: pick from the list with the remote; press up at the top to type instead
         if ((a == 'up' || a == 'down') && _results.isNotEmpty) {
           if (a == 'up' && resIdx == 0) {
-            if (_canListen && _inputMode == 'search') return _askSearch();
-            setState(() => _noKbd = false);
+            setState(() {
+              _noKbd = false;
+              if (_inputMode == 'search') resIdx = -1;
+            });
             _inputFocus.requestFocus();
             return;
           }
@@ -5385,7 +5408,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: _guideLook.tag.withValues(alpha: .7), width: 1.5),
+                      borderSide: resIdx < 0 ? const BorderSide(color: Colors.white, width: 2.5) : BorderSide(color: _guideLook.tag.withValues(alpha: .7), width: 1.5),
                     ),
                   ),
                 ),
