@@ -412,6 +412,67 @@ void main() {
     app.dispose();
   });
 
+  testWidgets('channel tiles lead to the eye list, favorites ticks, an Undo row and a narrow search', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const tv = MethodChannel('tame/tv');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(tv, (c) async => c.method == 'canListen' ? true : null);
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(tv, null));
+    final app = _GuideData('espresso');
+    final shotKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
+      home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: app, preview: Image(image: _demoPreview, fit: BoxFit.cover)))));
+    await tester.pump(const Duration(milliseconds: 500));
+    Future<void> press(LogicalKeyboardKey k, [int times = 1]) async {
+      for (var i = 0; i < times; i++) {
+        await tester.sendKeyEvent(k);
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+    Future<void> tiles() async {
+      await press(LogicalKeyboardKey.enter); // channel details
+      await press(LogicalKeyboardKey.arrowDown, 3);
+      await press(LogicalKeyboardKey.enter); // More
+      expect(find.text('Hidden list'), findsOneWidget);
+    }
+    await press(LogicalKeyboardKey.arrowLeft); // the channel column
+    await tiles();
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowRight);
+    await press(LogicalKeyboardKey.enter); // Hide several
+    await press(LogicalKeyboardKey.arrowDown, 3);
+    await press(LogicalKeyboardKey.enter);
+    expect(app.hiddenCh, hasLength(1));
+    await saveShot(tester, shotKey, 'hide-list');
+    await press(LogicalKeyboardKey.enter); // open the eye again
+    expect(app.hiddenCh, isEmpty);
+    await press(LogicalKeyboardKey.escape);
+    await press(LogicalKeyboardKey.arrowDown); // Favorites
+    await press(LogicalKeyboardKey.enter);
+    await saveShot(tester, shotKey, 'favorites-list');
+    await press(LogicalKeyboardKey.escape, 3); // back to the guide
+    await tiles();
+    await press(LogicalKeyboardKey.arrowRight, 2);
+    await press(LogicalKeyboardKey.enter); // Hide
+    expect(app.hiddenCh, contains(1));
+    expect(find.text('Cinema One is hidden'), findsOneWidget);
+    await saveShot(tester, shotKey, 'undo-row');
+    await press(LogicalKeyboardKey.enter);
+    expect(app.hiddenCh, isEmpty);
+    expect(find.text('Cinema One is hidden'), findsNothing);
+    await press(LogicalKeyboardKey.arrowLeft); // the menu
+    await tester.tap(find.text('Search').last);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Speak'), findsOneWidget);
+    expect(find.text('Type'), findsOneWidget);
+    await saveShot(tester, shotKey, 'search');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.dispose();
+  });
+
   testWidgets('catch-up channel can navigate to available earlier show', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 720);

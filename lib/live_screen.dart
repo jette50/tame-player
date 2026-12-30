@@ -5299,7 +5299,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         const SizedBox(height: 12),
         Text(app.nameOf(ch), maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(26, w: FontWeight.w700, c: Colors.white, h: 1.15)),
         const SizedBox(height: 6),
-        Text('Channel ${ch.num} · $group', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, c: const Color(0xFFDCE3EC))),
+        Text(group.isEmpty ? 'Channel ${ch.num}' : 'Channel ${ch.num} · $group', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, c: const Color(0xFFDCE3EC))),
       ]),
     );
   }
