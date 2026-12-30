@@ -1615,8 +1615,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           : 'Tip: Hold OK or right-click a channel for options like Favorites, Rename, Hide and Lock.'),
       _SetItem.header('Help'),
       _SetItem('Remote guide', '›', (d) => _openPage('remote', idx: 0), button: true, help: 'See what every button on your remote does.'),
-      _choice('Remote picture', 'remotePic', 'auto', const {'auto': 'Automatic', 'onn': 'Onn', 'shield': 'Shield'},
-          help: 'Tamé picks the remote that came with your box. Change it here if the picture is the wrong one.'),
       _SetItem.header('Reminders'),
       _SetItem('My reminders', '${app.reminders.length}  ›', (d) => _openPage('reminders'), button: true, help: 'See your reminders or cancel one.'),
       _SetItem.header('Parental lock'),
@@ -2589,7 +2587,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         _leavePastIfNoCatchup();
       case 'left':
         {
-          if (ch == null || _channelFocused) return;
+          if (ch == null) return;
+          if (_channelFocused) {
+            if (!repeated) _openGuideMenu();
+            return;
+          }
           final p = app.progAt(ch, cursor);
           final pr = app.progAt(ch, p.start.subtract(const Duration(seconds: 1)));
           // A fresh press at the available left boundary selects the channel.
@@ -3127,7 +3129,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         child: RemotePage(
           button: _remBtn,
           held: _remHeld,
-          shield: switch (app.opt('remotePic', 'auto')) { 'shield' => true, 'onn' => false, _ => _maker.contains('nvidia') },
+          shield: _maker.toLowerCase().contains('nvidia'),
           onLeave: () => _act('back'),
           onButton: (button, held) => setState(() {
             _remBtn = button;
@@ -3783,7 +3785,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     return Positioned.fill(key: const ValueKey('guide-menu-overlay'), child: Stack(children: [
       Positioned.fill(child: GestureDetector(onTap: _closeGuideMenu,
         child: const ColoredBox(color: Color(0x44000000)))),
-      Positioned(right: 0, top: 0, bottom: 0, width: 392,
+      Positioned(left: 0, top: 0, bottom: 0, width: 392,
         child: DecoratedBox(
           decoration: BoxDecoration(gradient: _sideGrad),
           child: Padding(padding: const EdgeInsets.fromLTRB(22, 28, 22, 18), child: Column(
@@ -4609,7 +4611,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         ? [hint('vertical', 'Move channel'), hint('OK', 'Done'), hint('Back', 'Cancel')]
         : _chromeFocused
         ? [hint('horizontal', 'Left / right'), hint('vertical', 'Up / down'), hint('OK', 'Open'), hint('Back', _guideMenuOpen ? 'Close' : _lost ? 'Your channel' : 'Exit')]
-        : [hint('vertical', 'Channels'), hint('horizontal', 'Programs'),
+        : [hint('vertical', 'Channels'), hint('horizontal', _channelFocused ? 'Left menu / Right guide' : 'Programs'),
            hint('OK', _channelFocused ? 'Channel options' : 'Watch or details'),
            hint('Hold OK', 'Options'), hint('Back', later ? 'Back to now' : 'Menu')];
     return Positioned(
