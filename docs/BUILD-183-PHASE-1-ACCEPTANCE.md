@@ -54,3 +54,13 @@ Candidate artifacts:
 - [Rendered screenshots](https://github.com/jette50/tame-player/actions/runs/52748031663/artifacts/18240630282)
 
 The release job was intentionally skipped. The latest public update was verified as Build 182. No older build, release or rollback tag was changed.
+
+## Publication — owner approved
+The owner approved publication through the normal updater, with actual TV verification still pending. The first attempt to publish from the preview branch was denied by the release integration and made no release. The established dedicated release branch workflow succeeded instead, promoting the same previously verified artifacts without recompiling.
+- [x] Published as the latest non-draft, non-prerelease Build 183.
+- [x] Release tag points to the exact verified candidate `48f125488d56e1109118f835d886a94e71dfe39b`.
+- [x] Both nonempty release assets uploaded; prior Build 163 and Build 182 releases confirmed intact.
+- [x] Confirmed actual latest-release API points to Build 183.
+- [ ] Owner confirms physical-device navigation, playback, visual readability and hardware-dependent functionality.
+
+[Release](https://github.com/jette50/tame-player/releases/tag/build-183) · [Successful publication run](https://github.com/jette50/tame-player/actions/runs/52762207185).
