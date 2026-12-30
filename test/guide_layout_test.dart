@@ -222,8 +222,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     final overlay = find.byKey(const ValueKey('guide-menu-overlay'));
-    for (final label in ['All channels', 'Favorites', 'Playlists', 'Movies', 'TV shows', 'Search', 'Remote Guide', 'Appearance', 'Settings']) {
+    for (final label in ['All channels', 'Favorites', 'Playlists', 'Movies', 'TV shows', 'Search', 'Settings', 'Exit']) {
       expect(find.descendant(of: overlay, matching: find.text(label)), findsOneWidget);
+    }
+    for (final label in ['Remote Guide', 'Appearance', 'Add a subscription']) {
+      expect(find.descendant(of: overlay, matching: find.text(label)), findsNothing);
     }
     await saveShot(tester, shotKey, 'main-menu');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

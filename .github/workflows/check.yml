@@ -34,6 +34,12 @@ jobs:
       - name: Run tests (if any)
         run: |
           if ls test/*_test.dart >/dev/null 2>&1; then flutter test --dart-define=TVC=on; else echo "no tests yet"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TamePlayer-Screenshots
+          path: guide-screenshots/*.png
+          if-no-files-found: warn
 
   android:
     name: Test build - Android

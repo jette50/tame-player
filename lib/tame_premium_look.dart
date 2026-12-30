@@ -169,7 +169,39 @@ class TameLook {
     Color(0xFFE08A2C),
   );
 
+  static const espresso = TameLook(
+    'Espresso', Color(0xFF1A1614),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF2B221E), Color(0xFF1A1614), Color(0xFF0E0D0C)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
+  static const graphite = TameLook(
+    'Graphite', Color(0xFF17181B),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF26282C), Color(0xFF17181B), Color(0xFF0B0C0E)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
+  static const midnight = TameLook(
+    'Midnight navy', Color(0xFF111A2E),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF1C2A46), Color(0xFF111A2E), Color(0xFF090E1A)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
+  static const slateBlue = TameLook(
+    'Slate blue', Color(0xFF202B37),
+    LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF30404F), Color(0xFF202B37), Color(0xFF121922)], stops: [0, .55, 1]),
+    Color(0xFFE08A2C),
+  );
+
   static const byId = {
+    'espresso': espresso,
+    'graphite': graphite,
+    'midnight': midnight,
+    'slateblue': slateBlue,
     'cocoa': cocoa,
     'charcoal': charcoal,
     'sapphire': sapphire,
@@ -183,7 +215,7 @@ class TameLook {
 
   /// Colors that are gone go to the one that looks the most like them.
   static const _was = {'bronze': 'cocoa', 'sapgold': 'sapphire', 'sapviolet': 'sapphire', 'royalnight': 'slate', 'storm': 'dusk', 'plum': 'slate', 'twilight': 'sapphire'};
-  static String idOf(String saved) => byId.containsKey(saved) ? saved : _was[saved] ?? 'cocoa';
+  static String idOf(String saved) => byId.containsKey(saved) ? saved : _was[saved] ?? 'espresso';
 
   /// Every theme sits on the same quiet, near-black with a hint of its own color (cocoa becomes espresso).
   /// What lies on top is a shade lighter, and the shows that are on right now are the lightest.
