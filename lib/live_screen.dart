@@ -1559,7 +1559,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               }
             }, button: true, icon: locked ? Icons.lock_open_rounded : Icons.lock_outline_rounded),
           _SetItem.header('Several channels'),
-          _SetItem('Favorites', '', (d) => _openMany(false, group: ch.catId), button: true, icon: Icons.star_outline_rounded),
+          _SetItem('Favorites', '', (d) => _openMany(false, group: ch.catId), button: true, icon: Icons.bookmark_border_rounded),
           _SetItem('Hide several', '', (d) => _openMany(true, group: ch.catId), button: true, icon: Icons.library_add_check_outlined),
           _SetItem('Hidden list', '', (d) => _openHidden(), button: true, icon: Icons.inventory_2_outlined),
         ];
