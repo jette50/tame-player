@@ -1,4 +1,5 @@
-import 'dart:math' as math;
+import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -63,10 +64,13 @@ class TameApp extends StatelessWidget {
 /// Becomes true when the intro has finished (the guide waits for it before playing a channel).
 final introDone = ValueNotifier<bool>(false);
 
+/// True while the opening is on screen, so the press that skips it doesn't reach the guide underneath.
+bool introUp = false;
+
 double _c01(double v) => v < 0 ? 0 : (v > 1 ? 1 : v);
 
-/// The opening: soft orange and blue lights drift behind the logo, the logo pops in,
-/// the name fades in, it waits until the channels are ready, then the logo pulses once and fades before the guide shows.
+/// The opening: the shield eases in on a silver screen, the name follows, one shine passes,
+/// and it gives way to the guide. About three seconds; any button skips it.
 class IntroGate extends StatefulWidget {
   final Widget child;
   final AppState app;
@@ -76,37 +80,49 @@ class IntroGate extends StatefulWidget {
   State<IntroGate> createState() => _IntroGateState();
 }
 
-class _IntroGateState extends State<IntroGate> with TickerProviderStateMixin {
-  // 0 → 0.7 : lights, logo pop, name (about 2 s)   ·   0.7 → 1 : one pulse, then it fades
+class _IntroGateState extends State<IntroGate> with SingleTickerProviderStateMixin {
   late final AnimationController c;
-  late final AnimationController lights;
   bool done = false;
   Player? _sound;
 
   @override
   void initState() {
     super.initState();
+    introUp = true;
+    HardwareKeyboard.instance.addHandler(_skip);
     c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3000));
-    lights = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
     _run();
     _playSound();
   }
 
+  bool _skip(KeyEvent e) {
+    if (e is! KeyDownEvent || done) return false;
+    _sound?.dispose();
+    _sound = null;
+    _finish();
+    return true;
+  }
+
+  void _finish() {
+    if (done || !mounted) return;
+    HardwareKeyboard.instance.removeHandler(_skip);
+    c.stop();
+    introDone.value = true;
+    setState(() => done = true);
+    // a moment's grace, so the same press isn't also taken by the guide
+    Timer(const Duration(milliseconds: 250), () => introUp = false);
+  }
+
   Future<void> _run() async {
-    await c.animateTo(0.86);
+    await c.animateTo(0.88);
     // wait on the logo only briefly for the channels; the guide shows its own loading after that
     final until = DateTime.now().add(const Duration(seconds: 2));
-    while (mounted && (!widget.app.ready || widget.app.loading) && DateTime.now().isBefore(until)) {
+    while (mounted && !done && (!widget.app.ready || widget.app.loading) && DateTime.now().isBefore(until)) {
       await Future.delayed(const Duration(milliseconds: 150));
     }
-    if (!mounted) return;
-    await c.animateTo(0.92); // the logo leaves
-    await Future.delayed(const Duration(milliseconds: 160)); // an empty silver screen, even on a slow box
-    if (!mounted) return;
-    await c.animateTo(1); // and only then the guide shows
-    introDone.value = true;
-    if (mounted) setState(() => done = true);
-    lights.stop();
+    if (!mounted || done) return;
+    await c.animateTo(1);
+    _finish();
   }
 
   Future<void> _playSound() async {
@@ -115,40 +131,25 @@ class _IntroGateState extends State<IntroGate> with TickerProviderStateMixin {
       var which = prefs.getString('opt_introsound') ?? 'cinematic';
       if (which == 'off') return;
       if (which != 'streaming') which = 'cinematic';
+      if (!mounted || done) return; // already skipped
       final p = Player();
       _sound = p;
       await p.setVolume(80);
       await p.open(Media('asset:///assets/intro_$which.wav'));
       Future.delayed(const Duration(seconds: 6), () {
+        if (!identical(_sound, p)) return; // skipped, so it's already gone
         p.dispose();
-        if (identical(_sound, p)) _sound = null;
+        _sound = null;
       });
     } catch (_) {}
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_skip);
     c.dispose();
-    lights.dispose();
     super.dispose();
   }
-
-  Widget _glow(Color color, double size, Offset at, double strength) => Positioned(
-        left: at.dx - size / 2,
-        top: at.dy - size / 2,
-        width: size,
-        height: size,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [
-              color.withAlpha((strength * 200).round().clamp(0, 255)),
-              color.withAlpha((strength * 70).round().clamp(0, 255)),
-              color.withAlpha(0),
-            ], stops: const [0, 0.4, 1]),
-          ),
-        ),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -156,127 +157,97 @@ class _IntroGateState extends State<IntroGate> with TickerProviderStateMixin {
       widget.child,
       if (!done)
         Positioned.fill(
-          child: AnimatedBuilder(
-            animation: Listenable.merge([c, lights]),
-            builder: (context, _) {
-              final t = c.value;
-              final l = lights.value * 2 * math.pi;
-              // brushed silver stage, the logo rises out of a blur, a line opens, light sweeps across,
-              // one soft pulse, the logo fades away completely, and only then the guide fades in
-              final inT = Curves.easeOut.transform(_c01(t / 0.1));
-              final pop = Curves.easeOutCubic.transform(_c01((t - 0.05) / 0.12));
-              final blur = 18 * (1 - pop);
-              final lineIn = Curves.easeOutCubic.transform(_c01((t - 0.15) / 0.1));
-              final nameIn = Curves.easeOut.transform(_c01((t - 0.18) / 0.08));
-              final sweep = _c01((t - 0.28) / 0.16); // light passes across the logo and name
-              final sweep2 = _c01((t - 0.5) / 0.16);
-              final beat = math.sin(math.pi * Curves.easeInOut.transform(_c01((t - 0.7) / 0.14)));
-              final gone = Curves.easeInOut.transform(_c01((t - 0.86) / 0.06));
-              final out = Curves.easeInOut.transform(_c01((t - 0.925) / 0.075));
-              final scale = 0.82 + 0.18 * pop + 0.07 * beat;
-              final s = sweep2 > 0 ? sweep2 : sweep;
-              Widget sheen(Widget child) => ShaderMask(
-                    blendMode: BlendMode.srcATop,
-                    shaderCallback: (r) => LinearGradient(
-                      begin: Alignment(-1 + 4 * s - 1.5, -0.4),
-                      end: Alignment(-1 + 4 * s - 0.5, 0.4),
-                      colors: const [Color(0x00FFFFFF), Color(0xB3FFFFFF), Color(0x00FFFFFF)],
-                      stops: const [0, 0.5, 1],
-                    ).createShader(r),
-                    child: child,
-                  );
-              return IgnorePointer(
-                child: Opacity(
-                  opacity: 1 - out,
-                  child: LayoutBuilder(builder: (context, box) {
-                    final cx = box.maxWidth / 2, cy = box.maxHeight / 2 - 40;
-                    final r = math.min(box.maxWidth, box.maxHeight);
-                    final strength = inT * (0.85 + 0.15 * math.sin(l * 2));
-                    return Container(
-                      decoration: const BoxDecoration(
-                        gradient: RadialGradient(
-                          center: Alignment(0, -0.15),
-                          radius: 1.15,
-                          colors: [Color(0xFFDDE2E6), Color(0xFFB3BCC5), Color(0xFF737E8A)],
-                          stops: [0, 0.5, 1],
-                        ),
-                      ),
-                      child: Stack(children: [
-                        // slow rays turning behind the logo
-                        Positioned.fill(
-                          child: Opacity(
-                            opacity: 0.22 * inT,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: SweepGradient(
-                                  center: Alignment(0, (cy / box.maxHeight) * 2 - 1),
-                                  transform: GradientRotation(l / 3),
-                                  colors: const [
-                                    Color(0x00FFFFFF), Color(0xCCFFFFFF), Color(0x00FFFFFF), Color(0x99FFFFFF),
-                                    Color(0x00FFFFFF), Color(0xCCFFFFFF), Color(0x00FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        // soft white light behind the logo
-                        if (gone < 1) _glow(Colors.white, r * 1.1, Offset(cx + r * 0.05 * math.cos(l), cy - 20), strength * 0.9 * pop),
-                        if (gone < 1) Center(
-                          // the logo and name fill most of the screen, whatever its size
-                          child: SizedBox(
-                            height: box.maxHeight * .82,
-                            child: FittedBox(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                              Opacity(
-                                opacity: pop * (1 - gone),
-                                child: Transform.scale(
-                                  scale: scale,
-                                  child: ImageFiltered(
-                                    imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(48),
-                                        boxShadow: [
-                                          const BoxShadow(color: Color(0x4D1B2430), blurRadius: 44, offset: Offset(0, 22)),
-                                        ],
-                                      ),
-                                      child: sheen(Image.asset('assets/logo.png', width: 210)),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 26),
-                              Opacity(
-                                opacity: nameIn * (1 - gone),
-                                child: Transform.translate(
-                                  offset: Offset(0, 16 * (1 - nameIn)),
-                                  child: sheen(const Wordmark(size: 96, onWhite: true, align: CrossAxisAlignment.center)),
-                                ),
-                              ),
-                              const SizedBox(height: 22),
-                              // gold line opens from the center
-                              Opacity(
-                                opacity: lineIn * (1 - gone),
-                                child: Container(
-                                  width: 360 * lineIn,
-                                  height: 3,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(2),
-                                    gradient: const LinearGradient(colors: [Color(0x00DD6B1C), Color(0xFFDD6B1C), Color(0xFFDD6B1C), Color(0x00DD6B1C)]),
-                                  ),
-                                ),
-                              ),
-                            ])),
-                          ),
-                        ),
-                      ]),
-                    );
-                  }),
-                ),
-              );
-            },
+          child: GestureDetector(
+            onTap: _finish,
+            child: AnimatedBuilder(animation: c, builder: (context, _) => IntroScreen(t: c.value)),
           ),
         ),
     ]);
+  }
+}
+
+/// One frame of the opening; [t] runs from 0 to 1.
+class IntroScreen extends StatelessWidget {
+  final double t;
+  const IntroScreen({super.key, required this.t});
+
+  @override
+  Widget build(BuildContext context) {
+    double step(double from, double length) => Curves.easeOutCubic.transform(_c01((t - from) / length));
+    final pop = step(0, .25);
+    final name = step(.18, .22);
+    final shine = _c01((t - .42) / .26);
+    final gone = Curves.easeInOut.transform(_c01((t - .89) / .05));
+    final out = Curves.easeInOut.transform(_c01((t - .93) / .07));
+    Widget sheen(Widget child) => ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (r) => LinearGradient(
+            begin: Alignment(-1 + 4 * shine - 1.5, -0.4),
+            end: Alignment(-1 + 4 * shine - 0.5, 0.4),
+            colors: const [Color(0x00FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)],
+          ).createShader(r),
+          child: child,
+        );
+    Text word(String text, double size, FontWeight weight, Color color, double spacing) => Text(text,
+        style: TextStyle(fontFamily: 'Montserrat', fontWeight: weight, fontSize: size, height: 1,
+            letterSpacing: spacing, color: color, decoration: TextDecoration.none));
+    return Opacity(
+      opacity: 1 - out,
+      child: DecoratedBox(
+        // satin silver, deeper toward the bottom
+        decoration: const BoxDecoration(gradient: LinearGradient(
+          begin: Alignment(-.35, -1), end: Alignment(.35, 1),
+          colors: [Color(0xFFBCC3CC), Color(0xFFD6DBE1), Color(0xFFA8B0BB), Color(0xFF808996)],
+          stops: [0, .4, .68, 1],
+        )),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(gradient: RadialGradient(
+            center: Alignment(0, -.2), radius: .75,
+            colors: [Color(0x73FFFFFF), Color(0x00FFFFFF)],
+          )),
+          child: FittedBox(
+            child: SizedBox(
+              width: 1280,
+              height: 720,
+              child: Opacity(
+                opacity: 1 - gone,
+                child: Column(children: [
+                  const SizedBox(height: 100),
+                  Opacity(
+                    opacity: pop,
+                    child: Transform.scale(
+                      scale: .92 + .08 * pop,
+                      child: Stack(children: [
+                        // a soft shadow in the shield's own shape
+                        Transform.translate(
+                          offset: const Offset(0, 20),
+                          child: ImageFiltered(
+                            imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                            child: Image.asset('assets/logo_large.png', height: 273, color: const Color(0x520A1624)),
+                          ),
+                        ),
+                        sheen(Image.asset('assets/logo_large.png', height: 273, filterQuality: FilterQuality.high)),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 46),
+                  Opacity(
+                    opacity: name,
+                    child: Transform.translate(
+                      offset: Offset(0, 14 * (1 - name)),
+                      child: sheen(Column(children: [
+                        word('TAMÉ', 107, FontWeight.w800, const Color(0xFF052B47), 8),
+                        const SizedBox(height: 22),
+                        word('PLAYER', 32, FontWeight.w700, const Color(0xFFA84608), 17),
+                      ])),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

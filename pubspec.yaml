@@ -58,6 +58,7 @@ flutter:
         - asset: assets/fonts/BebasNeue-Regular.ttf
   assets:
     - assets/logo.png
+    - assets/logo_large.png
     - assets/fav.png
     - assets/intro_cinematic.wav
     - assets/intro_streaming.wav

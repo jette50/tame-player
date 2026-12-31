@@ -1,3 +1,4 @@
+import 'package:tame_player/main.dart' show IntroScreen;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -603,7 +604,23 @@ void main() {
     app.dispose();
   });
 
+  testWidgets('the opening draws on a silver screen', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final key = GlobalKey();
+    await tester.pumpWidget(MaterialApp(home: RepaintBoundary(key: key, child: const IntroScreen(t: .8))));
+    await tester.runAsync(() async {
+      await precacheImage(const AssetImage('assets/logo_large.png'), tester.element(find.byType(IntroScreen)));
+    });
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await saveShot(tester, key, 'intro');
+  });
+
   testWidgets('full screen player options and transactional picture fit', (tester) async {
+    debugDisableShadows = false;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 720);
     addTearDown(tester.view.resetPhysicalSize);
@@ -621,11 +638,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('guide-key-hints')), findsNothing);
+    if (find.byKey(const ValueKey('channel-panel')).evaluate().isEmpty) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.byKey(const ValueKey('channel-panel')), findsOneWidget);
+    expect(find.text('Options'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(() => precacheImage(_demoPreview, tester.element(find.byType(LiveScreen))));
+    await tester.pump();
+    await saveShot(tester, key, 'full-screen');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(milliseconds: 500));
+    await saveShot(tester, key, 'recent-favorites');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Options'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await saveShot(tester, key, 'full-screen');
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -662,6 +693,7 @@ void main() {
     expect(panel, findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
+    debugDisableShadows = true;
     app.dispose();
   });
 
