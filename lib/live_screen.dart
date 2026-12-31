@@ -4283,6 +4283,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       top: _heroTop,
       width: _clockWidth,
       child: Column(key: const ValueKey('guide-transparent-header'), crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Image.asset('assets/logo.png', key: const ValueKey('guide-logo'), height: 96, filterQuality: FilterQuality.medium),
+        const SizedBox(height: 16),
         FittedBox(fit: BoxFit.scaleDown, child: Text(fmt(n), key: const ValueKey('guide-clock-time'), maxLines: 1, style: _guideText(30, weight: FontWeight.w600, color: Colors.white))),
         const SizedBox(height: 5),
         Builder(builder: (context) {

@@ -141,7 +141,7 @@ void main() {
       expect(clock.style!.fontSize, 30);
       final logos = find.byWidgetPredicate((w) => w is Image &&
           w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png');
-      expect(find.descendant(of: header, matching: logos), findsNothing);
+      expect(find.descendant(of: header, matching: logos), findsOneWidget);
       expect(find.widgetWithText(GuideNavButton, 'Watch live'), findsNothing);
       expect(find.widgetWithText(GuideNavButton, 'Program details'), findsNothing);
       final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
