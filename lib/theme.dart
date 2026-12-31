@@ -113,25 +113,25 @@ class GradientText extends StatelessWidget {
       );
 }
 
-/// TAMÉ over PLAYER (Montserrat). Silver TAMÉ on blue backgrounds, royal blue on white.
+/// GATE CITY over TV (Montserrat). Silver name on blue backgrounds, royal blue on white.
 class Wordmark extends StatelessWidget {
   final double size;
   final bool onWhite;
   final CrossAxisAlignment align;
-  const Wordmark({super.key, this.size = 34, this.onWhite = false, this.align = CrossAxisAlignment.start});
+  const Wordmark({super.key, this.size = 34, this.onWhite = false, this.align = CrossAxisAlignment.center});
   @override
   Widget build(BuildContext context) {
     final t1 = TextStyle(
         fontFamily: 'Montserrat', fontWeight: FontWeight.w800, fontSize: size, height: 1, letterSpacing: size * 0.03, color: Colors.white,
         decoration: TextDecoration.none);
     final t2 = TextStyle(
-        fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: size * (onWhite ? 0.49 : 0.42), letterSpacing: size * (onWhite ? 0.12 : 0.16),
+        fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: size * (onWhite ? 0.49 : 0.42), letterSpacing: size * 0.45,
         color: onWhite ? const Color(0xFFC9560E) : const Color(0xFFF2B544), decoration: TextDecoration.none);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align, children: [
       onWhite
-          ? Text('TAMÉ', style: t1.copyWith(color: const Color(0xFF144A96)))
+          ? Text('GATE CITY', style: t1.copyWith(color: const Color(0xFF144A96)))
           : GradientText(
-              Text('TAMÉ', style: t1),
+              Text('GATE CITY', style: t1),
               const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -140,18 +140,18 @@ class Wordmark extends StatelessWidget {
               ),
             ),
       SizedBox(height: size * 0.1),
-      Text('PLAYER', style: t2),
+      Text('TV', style: t2),
     ]);
   }
 }
 
-/// "Tame" in logo blue + "Player" in orange.
+/// "Gate City" in logo blue + "TV" in orange.
 class BrandName extends StatelessWidget {
   final double size;
   const BrandName({super.key, this.size = 42});
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        GradientText(Text('Tamé ', style: ts(size, w: FontWeight.w800, c: Colors.white)), tameBlue),
-        Text('Player', style: ts(size, w: FontWeight.w800, c: TP.orange)),
+        GradientText(Text('Gate City ', style: ts(size, w: FontWeight.w800, c: Colors.white)), tameBlue),
+        Text('TV', style: ts(size, w: FontWeight.w800, c: TP.orange)),
       ]);
 }

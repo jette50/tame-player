@@ -1055,7 +1055,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (await TvBridge.canInstall()) {
       if (mounted) _startUpdate();
     } else if (mounted) {
-      _toast('To update, allow Tamé Player to install apps');
+      _toast('To update, allow Gate City TV to install apps');
     }
   }
 
@@ -1833,7 +1833,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           _introSample(app.opt('introsound', 'cinematic'));
         },
             ok: 'Change',
-            help: 'The sound you hear when Tamé opens.',
+            help: 'The sound you hear when Gate City TV opens.',
             open: () => _openPick('Opening sound', const {'cinematic': 'Cinematic', 'streaming': 'Streaming', 'off': 'Off'},
                     () => app.opt('introsound', 'cinematic'), (k) {
                   app.setOpt('introsound', k);
@@ -1990,12 +1990,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             ? (_updProg! >= 1 ? 'Installing' : 'Downloading the update')
             : _upd == null
                 ? 'Check for updates'
-                : 'Update Tamé now',
+                : 'Update Gate City TV now',
         _updProg != null ? (_updProg! >= 1 ? '' : '${(100 * _updProg!).round()}%') : (_upd == null ? (_checked ? 'You\'re up to date' : '') : 'Build ${_upd!.build}'),
         (d) => _updateButton(),
         button: true,
         ok: _upd == null ? 'Check' : 'Update',
-        help: _upd == null ? 'Looks for a newer version of Tamé.' : 'Gets the new version and installs it. Your settings stay.',
+        help: _upd == null ? 'Looks for a newer version of Gate City TV.' : 'Gets the new version and installs it. Your settings stay.',
       ),
       _SetItem('Version', 'Build $kBuild', null, button: true),
       if (exp != null) _SetItem('Subscription ends', '${exp.month}/${exp.day}/${exp.year}', null, button: true),
@@ -2050,7 +2050,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (!mounted) return;
     if (text == null) return _toast('No backup found on this device');
     final when = app.backupDate(text);
-    if (when == null) return _toast('That file isn\'t a Tamé backup');
+    if (when == null) return _toast('That file isn\'t a Gate City TV backup');
     _showDialog('Restore your backup?', 'From $when. What you have now is replaced. Your login stays.', 'Cancel', 'Restore', () {
       final n = app.importBackup(text);
       _toast(n == 0 ? '★ Backup restored' : '★ Restored. $n channels aren\'t in your list anymore');
@@ -2860,7 +2860,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// Every way out asks first.
   void _askExit() => app.sample
       ? _showDialog('Leave the sample guide?', '', 'Stay', 'Leave', _quit)
-      : _showDialog('Exit Tamé Player?', playingId == null ? '' : 'Your channel will stop playing.', 'Stay', 'Exit', _quit);
+      : _showDialog('Exit Gate City TV?', playingId == null ? '' : 'Your channel will stop playing.', 'Stay', 'Exit', _quit);
 
   void _guideAct(String a, {bool repeated = false}) {
     if (a != 'back') _leftFull = false;
@@ -3390,13 +3390,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Widget _crashPage() {
     final c = _crash.first;
     const plain = {
-      'video': ('The part that plays video stopped working', 'It took the rest of Tamé down with it.'),
-      'app': ('Tamé ran into a problem of its own', ''),
-      'froze': ('Tamé froze', 'It stopped answering the remote, so the box closed it.'),
-      'memory': ('The box ran out of memory', 'It closed Tamé to make room.'),
-      'power': ('The box said Tamé was working too hard', ''),
+      'video': ('The part that plays video stopped working', 'It took the rest of Gate City TV down with it.'),
+      'app': ('Gate City TV ran into a problem of its own', ''),
+      'froze': ('Gate City TV froze', 'It stopped answering the remote, so the box closed it.'),
+      'memory': ('The box ran out of memory', 'It closed Gate City TV to make room.'),
+      'power': ('The box said Gate City TV was working too hard', ''),
     };
-    final (what, more) = plain[c['why']] ?? ('Tamé closed by itself', '');
+    final (what, more) = plain[c['why']] ?? ('Gate City TV closed by itself', '');
     Widget line(String a, String b) => Padding(
           padding: const EdgeInsets.only(bottom: 20),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3411,7 +3411,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         child: Padding(
           padding: const EdgeInsets.fromLTRB(64, 40, 64, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Why Tamé closed by itself', style: ts(38, w: FontWeight.w800)),
+            Text('Why Gate City TV closed by itself', style: ts(38, w: FontWeight.w800)),
             const SizedBox(height: 28),
             line('When', '${c['when']}'),
             line('What went wrong', more.isEmpty ? '$what.' : '$what. $more'),
@@ -3620,7 +3620,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     // turning the TV off needs your OK on the TV's own page: asked once
     if (n == 0 || !Platform.isAndroid || _backOn || app.opt('asked_sleep', '').isNotEmpty) return;
     app.keepQuiet('asked_sleep', '1');
-    _showDialog('Turn the TV off too?', 'When the time is up, Tamé can turn your TV off. Your TV asks you to allow it first.\n\n1. Choose Set it up\n2. On the TV\'s list, choose "Hold BACK to return to Tamé"\n3. Turn it on, then press BACK until you\'re here again',
+    _showDialog('Turn the TV off too?', 'When the time is up, Gate City TV can turn your TV off. Your TV asks you to allow it first.\n\n1. Choose Set it up\n2. On the TV\'s list, choose "Hold BACK to return to Gate City TV"\n3. Turn it on, then press BACK until you\'re here again',
         'Not now', 'Set it up', () async {
       if (!await TvBridge.backSettings()) _toast('This device doesn\'t have that setting');
     }, start: 1);
@@ -4752,7 +4752,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 Text(gone ? 'Stream unavailable' : 'Reconnecting', style: ts(24 * k, w: FontWeight.w700, c: Colors.white)),
               ]),
               SizedBox(height: 8 * k),
-              Text(gone ? 'We could not receive this stream. Tamé will keep trying.' : 'Trying to restore the connection…',
+              Text(gone ? 'We could not receive this stream. Gate City TV will keep trying.' : 'Trying to restore the connection…',
                 textAlign: TextAlign.center, style: ts(18 * k, c: TameText.secondary)),
               if (full) ...[
                 const SizedBox(height: 48),

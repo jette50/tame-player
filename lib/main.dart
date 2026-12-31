@@ -29,7 +29,7 @@ class TameApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Tame Player',
+      title: 'Gate City TV',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -197,7 +197,7 @@ class IntroScreen extends StatelessWidget {
         // satin silver, deeper toward the bottom
         decoration: const BoxDecoration(gradient: LinearGradient(
           begin: Alignment(-.35, -1), end: Alignment(.35, 1),
-          colors: [Color(0xFFBCC3CC), Color(0xFFD6DBE1), Color(0xFFA8B0BB), Color(0xFF808996)],
+          colors: [Color(0xFFD2D6E0), Color(0xFFDADEE7), Color(0xFFC5CBD9), Color(0xFF909FB5)],
           stops: [0, .4, .68, 1],
         )),
         child: DecoratedBox(
@@ -212,33 +212,33 @@ class IntroScreen extends StatelessWidget {
               child: Opacity(
                 opacity: 1 - gone,
                 child: Column(children: [
-                  const SizedBox(height: 100),
+                  const SizedBox(height: 93),
                   Opacity(
                     opacity: pop,
                     child: Transform.scale(
                       scale: .92 + .08 * pop,
                       child: Stack(children: [
-                        // a soft shadow in the shield's own shape
+                        // a soft shadow in the logo's own shape
                         Transform.translate(
                           offset: const Offset(0, 20),
                           child: ImageFiltered(
                             imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                            child: Image.asset('assets/logo_large.png', height: 273, color: const Color(0x520A1624)),
+                            child: Image.asset('assets/logo_large.png', height: 300, color: const Color(0x520A1624)),
                           ),
                         ),
-                        sheen(Image.asset('assets/logo_large.png', height: 273, filterQuality: FilterQuality.high)),
+                        sheen(Image.asset('assets/logo_large.png', height: 300, filterQuality: FilterQuality.high)),
                       ]),
                     ),
                   ),
-                  const SizedBox(height: 46),
+                  const SizedBox(height: 44),
                   Opacity(
                     opacity: name,
                     child: Transform.translate(
                       offset: Offset(0, 14 * (1 - name)),
                       child: sheen(Column(children: [
-                        word('TAMÉ', 107, FontWeight.w800, const Color(0xFF052B47), 8),
+                        word('GATE CITY', 99, FontWeight.w800, const Color(0xFF052B43), 1.5),
                         const SizedBox(height: 22),
-                        word('PLAYER', 32, FontWeight.w700, const Color(0xFFA84608), 17),
+                        word('TV', 44, FontWeight.w700, const Color(0xFFC45A0C), 31),
                       ])),
                     ),
                   ),

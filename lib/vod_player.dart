@@ -252,7 +252,7 @@ class _VodPlayerState extends State<VodPlayer> with WidgetsBindingObserver {
     _say(!caps
         ? 'Captions off'
         : _picCaps
-            ? 'These captions are pictures. Tamé can\'t show that kind yet'
+            ? 'These captions are pictures. Gate City TV can\'t show that kind yet'
             : 'Captions on');
   }
 
