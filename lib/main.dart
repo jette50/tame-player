@@ -48,7 +48,11 @@ class TameApp extends StatelessWidget {
               child: Image.asset('assets/logo.png', width: 140),
             );
           }
-          return app.acc == null ? LoginScreen(app: app) : LiveScreen(app: app);
+          if (app.acc == null) return LoginScreen(app: app);
+          return ValueListenableBuilder<AppState?>(
+            valueListenable: sampleGuide,
+            builder: (context, demo, _) => LiveScreen(key: ValueKey(demo == null), app: demo ?? app),
+          );
         },
         ),
       ),

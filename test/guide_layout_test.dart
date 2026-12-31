@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -5,7 +6,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tame_player/live_screen.dart';
 import 'package:tame_player/apps_screen.dart';
 import 'package:tame_player/remote_page.dart';
@@ -137,7 +140,7 @@ void main() {
       expect(clock.style!.fontSize, 30);
       final logos = find.byWidgetPredicate((w) => w is Image &&
           w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png');
-      expect(find.descendant(of: header, matching: logos), findsOneWidget);
+      expect(find.descendant(of: header, matching: logos), findsNothing);
       expect(find.widgetWithText(GuideNavButton, 'Watch live'), findsNothing);
       expect(find.widgetWithText(GuideNavButton, 'Program details'), findsNothing);
       final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
@@ -506,6 +509,77 @@ void main() {
     app.dispose();
   });
 
+  testWidgets('down screen: big tiles, and a sample guide that touches nothing of yours', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1920, 1080);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final app = _GuideData('slate')
+      ..accounts = [Account(name: 'T StreamZ', server: 'x', user: 'u', pass: 'p')]
+      ..active = 0
+      ..channels = []
+      ..byId = {}
+      ..error = 'Could not reach the server';
+    final shotKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
+      home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: app, preview: const SizedBox()))));
+    await tester.pump(const Duration(milliseconds: 500));
+    for (final t in ['Try again', 'Sample guide', 'Menu', 'Settings']) {
+      expect(find.text(t), findsWidgets);
+    }
+    await tester.runAsync(() => precacheImage(const AssetImage('assets/logo.png'), shotKey.currentContext!));
+    await tester.pump();
+    await saveShot(tester, shotKey, 'down-screen');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    final demo = sampleGuide.value!;
+    expect(demo.sample, isTrue);
+    expect(demo.channels.length, 12);
+    // the first screen has to be gone before the sample one starts
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
+      home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: demo, preview: const SizedBox()))));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Morning Desk'), findsWidgets);
+    await saveShot(tester, shotKey, 'sample-guide');
+    demo.favs.add(3);
+    expect(app.favs, {1, 2});
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    sampleGuide.value = null;
+    demo.dispose();
+    app.dispose();
+  });
+
+  testWidgets('a saved channel list opens the guide while the service is down', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('tame');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final before = AppState.lineupDir;
+    AppState.lineupDir = () async => dir.path;
+    addTearDown(() => AppState.lineupDir = before);
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({
+      'accounts': jsonEncode([{'name': 'T StreamZ', 'server': 'http://127.0.0.1:9', 'user': 'u', 'pass': 'p'}]),
+    });
+    final app = AppState();
+    await tester.runAsync(() async {
+      await app.load();
+      expect(await app.openSaved(), isFalse);
+      File('${dir.path}/lineup_${app.acc!.key.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')}.json').writeAsStringSync(jsonEncode({
+        'cats': [['1', 'News']],
+        'ch': [[7, 1, 'Morning News', '1', 20, false, '']],
+      }));
+      await app.openAccount(0);
+      expect(app.error, isNotNull);
+      expect(app.hasSaved, isTrue);
+      expect(await app.openSaved(), isTrue);
+    });
+    expect(app.offline, isTrue);
+    expect(app.channels.single.name, 'Morning News');
+    app.dispose();
+  }, timeout: const Timeout(Duration(minutes: 1)));
+
   testWidgets('catch-up channel can navigate to available earlier show', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 720);
@@ -596,7 +670,8 @@ void main() {
     tester.view.physicalSize = const Size(1280, 720);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(home: AppsScreen(look: TameLook.cocoa)));
+    final shotKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: RepaintBoundary(key: shotKey, child: AppsScreen(look: TameLook.cocoa))));
     await tester.pump(const Duration(milliseconds: 400));
     double scale(int i) => tester.widget<AnimatedScale>(find.byKey(ValueKey('app-tile-scale-$i'))).scale;
     expect(scale(0), greaterThan(1));
@@ -609,6 +684,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(scale(1), 1);
     expect(scale(5), greaterThan(1));
+    expect(find.byType(Image), findsNothing); // no logo on this screen
+    await saveShot(tester, shotKey, 'apps');
     expect(tester.takeException(), isNull);
   });
 
