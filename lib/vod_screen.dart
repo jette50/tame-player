@@ -1036,8 +1036,6 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
             const SizedBox(width: 8),
             Text('Search', style: ts(18, w: FontWeight.w600, c: _pillInk(1))),
           ], _openSearch),
-          const Spacer(),
-          Image.asset('assets/logo.png', width: 44, filterQuality: FilterQuality.medium),
         ]),
       );
 

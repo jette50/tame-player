@@ -4131,8 +4131,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           child: Padding(padding: const EdgeInsets.fromLTRB(20, 26, 20, 16), child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: Row(children: [
-                const Image(image: AssetImage('assets/logo.png'), width: 36),
-                const SizedBox(width: 12),
                 Text('Menu', style: _guideText(25, weight: FontWeight.w700, color: _gold)),
               ])),
               Expanded(child: ListView.builder(
@@ -4259,8 +4257,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       top: _heroTop,
       width: _clockWidth,
       child: Column(key: const ValueKey('guide-transparent-header'), crossAxisAlignment: CrossAxisAlignment.center, children: [
-        const Image(image: AssetImage('assets/logo.png'), width: 54, height: 58),
-        const SizedBox(height: 10),
         FittedBox(fit: BoxFit.scaleDown, child: Text(fmt(n), key: const ValueKey('guide-clock-time'), maxLines: 1, style: _guideText(30, weight: FontWeight.w600, color: Colors.white))),
         const SizedBox(height: 5),
         Builder(builder: (context) {
@@ -5077,8 +5073,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               const SilverPlate(
                 padding: EdgeInsets.fromLTRB(11, 7, 16, 7),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Image(image: AssetImage('assets/logo.png'), width: 29, filterQuality: FilterQuality.medium),
-                  SizedBox(width: 9),
                   Wordmark(size: 17, onWhite: true),
                 ]),
               ),

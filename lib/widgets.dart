@@ -816,10 +816,8 @@ class NoteBar extends StatelessWidget {
         height: 48,
         child: LitBox(
           radius: 15,
-          padding: const EdgeInsets.fromLTRB(9, 0, 20, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-          SilverTile(size: 31, child: Image.asset('assets/logo.png', width: 20, filterQuality: FilterQuality.medium)),
-          const SizedBox(width: 12),
           Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(18, w: FontWeight.w600, c: Colors.white))),
         ])),
       );
@@ -874,7 +872,7 @@ class AskBox extends StatelessWidget {
               LitBox(
                 surface: surface,
                 radius: 26,
-                padding: const EdgeInsets.fromLTRB(28, 54, 28, 28),
+                padding: const EdgeInsets.fromLTRB(28, 28, 28, 28),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(27, w: FontWeight.w700, c: Colors.white)),
               if (sub.isNotEmpty) ...[
@@ -888,7 +886,6 @@ class AskBox extends StatelessWidget {
                 Row(children: [Expanded(child: btn(0)), const SizedBox(width: 14), Expanded(child: btn(1))]),
             ]),
               ),
-              Positioned(top: -38, child: SilverTile(size: 76, child: Image.asset('assets/logo.png', width: 49, filterQuality: FilterQuality.medium))),
             ]),
           ),
         ),
@@ -915,7 +912,7 @@ class UpdateCard extends StatelessWidget {
             LitBox(
               surface: surface,
               radius: 26,
-              padding: const EdgeInsets.fromLTRB(34, 54, 34, 32),
+              padding: const EdgeInsets.fromLTRB(34, 32, 34, 32),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(done ? (Platform.isAndroid ? 'Opening the install screen' : 'Installing the update') : 'Downloading the update', textAlign: TextAlign.center, style: ts(27, w: FontWeight.w700, c: Colors.white)),
                 const SizedBox(height: 22),
@@ -927,7 +924,6 @@ class UpdateCard extends StatelessWidget {
                 Text(done ? (Platform.isAndroid ? 'Please wait, then choose Update' : 'Almost done') : '${(progress * 100).round()}%', textAlign: TextAlign.center, style: ts(18, w: FontWeight.w600, c: const Color(0xD9FFFFFF))),
               ]),
             ),
-            Positioned(top: -38, child: SilverTile(size: 76, child: Image.asset('assets/logo.png', width: 49, filterQuality: FilterQuality.medium))),
           ]),
         ),
       ),

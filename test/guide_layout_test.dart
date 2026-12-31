@@ -140,7 +140,7 @@ void main() {
       expect(clock.style!.fontSize, 30);
       final logos = find.byWidgetPredicate((w) => w is Image &&
           w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/logo.png');
-      expect(find.descendant(of: header, matching: logos), findsOneWidget);
+      expect(find.descendant(of: header, matching: logos), findsNothing);
       expect(find.widgetWithText(GuideNavButton, 'Watch live'), findsNothing);
       expect(find.widgetWithText(GuideNavButton, 'Program details'), findsNothing);
       final footer = tester.getRect(find.byKey(const ValueKey('guide-key-hints')));
@@ -670,7 +670,8 @@ void main() {
     tester.view.physicalSize = const Size(1280, 720);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(home: AppsScreen(look: TameLook.cocoa)));
+    final shotKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: RepaintBoundary(key: shotKey, child: AppsScreen(look: TameLook.cocoa))));
     await tester.pump(const Duration(milliseconds: 400));
     double scale(int i) => tester.widget<AnimatedScale>(find.byKey(ValueKey('app-tile-scale-$i'))).scale;
     expect(scale(0), greaterThan(1));
@@ -683,6 +684,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(scale(1), 1);
     expect(scale(5), greaterThan(1));
+    expect(find.byType(Image), findsNothing); // no logo on this screen
+    await saveShot(tester, shotKey, 'apps');
     expect(tester.takeException(), isNull);
   });
 

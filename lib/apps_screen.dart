@@ -172,7 +172,6 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final look = widget.look;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (did, r) {
@@ -185,7 +184,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
         autofocus: true,
         onKeyEvent: _onKey,
         child: Scaffold(
-          backgroundColor: look.background.colors.last,
+          backgroundColor: const Color(0xFF22242A),
           body: SizedBox.expand(
             child: FittedBox(
               fit: BoxFit.fill,
@@ -195,23 +194,19 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                 child: DefaultTextStyle(
                   style: ts(16),
                   child: Stack(children: [
-                    Positioned.fill(
+                    const Positioned.fill(
                       child: DecoratedBox(
-                        decoration: BoxDecoration(gradient: look.background),
-                        child: look.glow == null ? null : LookGlow(look.glow!),
+                        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF383B42), Color(0xFF22242A)])),
                       ),
                     ),
-                    Positioned(left: 48, top: 34, child: Text('Apps', style: ts(39, w: FontWeight.w700))),
-                    Positioned(
-                      right: 48,
-                      top: 34,
-                      child: Image.asset('assets/logo.png', width: 46, filterQuality: FilterQuality.medium),
-                    ),
-                    for (var i = 0; i < _want.length; i++)
+                    Positioned(left: 60, top: 40, child: Text('Apps', style: ts(40, w: FontWeight.w700, c: Colors.white))),
+                    // the chosen app is drawn last, so its shadow falls over its neighbors
+                    for (final i in [for (var k = 0; k < _want.length; k++) if (k != at) k, at])
                       Positioned(
-                        left: 56 + (i % 4) * 300,
-                        top: 124 + (i ~/ 4) * 246,
-                        width: 268,
+                        key: ValueKey('app-place-$i'),
+                        left: 60 + (i % 4) * 300,
+                        top: 160 + (i ~/ 4) * 227,
+                        width: 260,
                         child: _tile(i),
                       ),
                     NoteSpot(note),
@@ -268,6 +263,8 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     ]);
   }
 
+  static const _lift = Duration(milliseconds: 220);
+
   Widget _tile(int i) {
     final f = at == i;
     final here = _pkg.containsKey(i);
@@ -279,42 +276,68 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
       },
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         SizedBox(
-          width: 268,
-          height: 151,
-          child: AnimatedScale(
-            key: ValueKey('app-tile-scale-$i'),
-            scale: f ? 1.075 : 1,
-            duration: const Duration(milliseconds: 180),
+          width: 260,
+          height: 147,
+          child: AnimatedSlide(
+            offset: Offset(0, f ? -.055 : 0),
+            duration: _lift,
             curve: Curves.easeOutCubic,
-            child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: f ? Colors.white : const Color(0x30FFFFFF), width: f ? 2 : 1),
-              boxShadow: f ? const [BoxShadow(color: Color(0x55000000), blurRadius: 25, offset: Offset(0, 14))] : null,
-            ),
-            child: DecoratedBox(
-              decoration: const BoxDecoration(gradient: kCharcoal),
-              // the app's own picture from this box; its name when there isn't one
-              child: pic != null
-                  ? _picture(pic)
-                  : Center(
-                      child: Text(_want[i].name,
-                          style: ts(26, w: FontWeight.w700, c: here || !ready ? Colors.white : const Color(0x99FFFFFF))),
+            child: AnimatedScale(
+              key: ValueKey('app-tile-scale-$i'),
+              scale: f ? 1.24 : 1,
+              duration: _lift,
+              curve: Curves.easeOutCubic,
+              child: AnimatedContainer(
+                duration: _lift,
+                curve: Curves.easeOutCubic,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(15),
+                  boxShadow: [BoxShadow(color: f ? const Color(0xB3000000) : const Color(0x00000000), blurRadius: f ? 32 : 0, spreadRadius: f ? -4 : 0, offset: Offset(0, f ? 24 : 0))],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(15),
+                  child: Stack(fit: StackFit.expand, children: [
+                    DecoratedBox(
+                      decoration: const BoxDecoration(gradient: kCharcoal),
+                      // the app's own picture from this box; its name when there isn't one
+                      child: pic != null
+                          ? _picture(pic)
+                          : Center(
+                              child: Text(_want[i].name,
+                                  style: ts(26, w: FontWeight.w700, c: here || !ready ? Colors.white : const Color(0x99FFFFFF))),
+                            ),
                     ),
-            ),
+                    // the others sit back a little; a soft shine crosses the chosen one
+                    AnimatedContainer(
+                      duration: _lift,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          stops: const [0, .42, .6],
+                          colors: f
+                              ? const [Color(0x2EFFFFFF), Color(0x14FFFFFF), Color(0x00FFFFFF)]
+                              : const [Color(0x26141619), Color(0x26141619), Color(0x26141619)],
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 23),
-        // Keep every app identifiable even when it is not focused.
+        const SizedBox(height: 25),
+        // only the app you're on is named
         SizedBox(
           height: 34,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(here || !ready ? _want[i].name : 'Get ${_want[i].name}',
-              style: ts(22, w: f ? FontWeight.w700 : FontWeight.w500,
-                c: f ? Colors.white : TameText.about)),
+          child: AnimatedOpacity(
+            opacity: f ? 1 : 0,
+            duration: _lift,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(here || !ready ? _want[i].name : 'Get ${_want[i].name}', style: ts(25, w: FontWeight.w700, c: Colors.white)),
+            ),
           ),
         ),
       ]),
