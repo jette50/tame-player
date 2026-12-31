@@ -83,6 +83,7 @@ class TvBridge {
   static Future<bool> backSettings() async => await _call<bool>('backSettings') ?? false;
   /// Only looks; [mayInstall] also opens Android's page to allow it.
   static Future<bool> canInstall() async => await _call<bool>('canInstall') ?? false;
+  static Future<bool> installAsk(String path) async => await _call<bool>('installAsk', path) ?? false;
   static Future<bool> mayInstall() async => await _call<bool>('mayInstall') ?? false;
   static Future<bool> install(String path) async => await _call<bool>('install', path) ?? false;
   static Future<String?> cacheDir() => _call<String>('cacheDir');

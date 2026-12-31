@@ -1060,7 +1060,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// Opens the install screen again for the copy already downloaded.
   Future<void> _installAgain() async {
     final dir = await TvBridge.cacheDir();
-    final ok = dir != null && await TvBridge.install('$dir/TamePlayer.apk');
+    final ok = dir != null && await TvBridge.installAsk('$dir/TamePlayer.apk');
     if (!mounted) return;
     if (!ok) return _startUpdate();
     _updSent = true;
