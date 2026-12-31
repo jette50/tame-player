@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'tv_bridge.dart';
 import 'widgets.dart' show tidyName;
 import 'xtream.dart';
 
@@ -73,6 +74,45 @@ class SignInProblem {
   }
 }
 
+/// Set while the made-up sample guide is on screen.
+final sampleGuide = ValueNotifier<AppState?>(null);
+
+/// Settings for the sample guide: kept in memory only, so nothing of yours changes.
+class _MemPrefs implements SharedPreferences {
+  final Map<String, Object> m = {};
+  @override
+  String? getString(String k) => m[k] as String?;
+  @override
+  bool? getBool(String k) => m[k] as bool?;
+  @override
+  int? getInt(String k) => m[k] as int?;
+  @override
+  List<String>? getStringList(String k) => m[k] as List<String>?;
+  @override
+  Set<String> getKeys() => m.keys.toSet();
+  Future<bool> _put(String k, Object v) async {
+    m[k] = v;
+    return true;
+  }
+
+  @override
+  Future<bool> setString(String k, String v) => _put(k, v);
+  @override
+  Future<bool> setBool(String k, bool v) => _put(k, v);
+  @override
+  Future<bool> setInt(String k, int v) => _put(k, v);
+  @override
+  Future<bool> setStringList(String k, List<String> v) => _put(k, v);
+  @override
+  Future<bool> remove(String k) async {
+    m.remove(k);
+    return true;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
 /// Everything the app knows: subscriptions, channels, guide, favorites and settings.
 class AppState extends ChangeNotifier {
   static const _secure = FlutterSecureStorage();
@@ -80,6 +120,64 @@ class AppState extends ChangeNotifier {
 
   bool ready = false, loading = false;
   String? error;
+
+  /// The service is down and the guide is showing the channel list saved last time.
+  bool offline = false;
+  bool hasSaved = false;
+  bool sample = false;
+
+  AppState();
+
+  /// Made-up channels to look around in while the real service is down.
+  factory AppState.sample(AppState from) {
+    final mem = _MemPrefs();
+    try {
+      for (final k in from._prefs.getKeys()) {
+        final v = k.startsWith('opt_') && k != 'opt_pin' ? from._prefs.getString(k) : null;
+        if (v != null) mem.m[k] = v;
+      }
+    } catch (_) {} // not loaded (picture tests)
+    final app = AppState()
+      ..sample = true
+      .._prefs = mem
+      ..ready = true
+      ..use24 = from.use24
+      ..accounts = [Account(name: 'Sample guide', server: '', user: '', pass: '')]
+      ..active = 0
+      ..cats = const [ChannelGroup('news', 'News'), ChannelGroup('movies', 'Movies'), ChannelGroup('sports', 'Sports')];
+    const names = [
+      ('Morning Desk', 'news'), ('City Report', 'news'), ('World Tonight', 'news'), ('Weather Now', 'news'),
+      ('Cinema One', 'movies'), ('Classic Reels', 'movies'), ('Family Films', 'movies'), ('After Hours', 'movies'),
+      ('Arena', 'sports'), ('Fast Lane', 'sports'), ('Full Court', 'sports'), ('Outdoor Life', 'sports'),
+    ];
+    app.channels = [
+      for (var i = 0; i < names.length; i++)
+        Channel(id: i + 1, num: 101 + i, name: names[i].$1, catId: names[i].$2, hue: (i * 31) % 360, catchup: i % 4 == 0),
+    ];
+    app.byId = {for (final c in app.channels) c.id: c};
+    app.catCounts = {'news': 4, 'movies': 4, 'sports': 4};
+    app.favs = {1, 5};
+    app.resetRange();
+    return app;
+  }
+
+  void _sampleShows() {
+    const shows = {
+      'news': ['Early Edition', 'The Briefing', 'Local Story', 'Evening Wrap'],
+      'movies': ['After the Rain', 'The Long Road', 'Harbor Lights', 'One Summer'],
+      'sports': ['Match Night', 'The Breakdown', 'Top Plays', 'Sideline'],
+    };
+    for (final c in channels) {
+      var at = rangeStart;
+      final l = <Program>[];
+      for (var i = c.id; at.isBefore(rangeEnd); i++) {
+        final end = at.add(Duration(minutes: const [30, 60, 90, 60][(i + c.id ~/ 3) % 4]));
+        l.add(Program(at, end, shows[c.catId]![i % 4], 'A made-up show in the sample guide.'));
+        at = end;
+      }
+      _epg[c.id] = l;
+    }
+  }
 
   List<Account> accounts = [];
   int active = -1;
@@ -134,6 +232,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _saveAccounts() async {
+    if (sample) return;
     final v = jsonEncode([for (final a in accounts) a.toJson()]);
     try {
       await _secure.write(key: 'accounts', value: v);
@@ -180,11 +279,14 @@ class AppState extends ChangeNotifier {
     rangeEnd = n.add(Duration(hours: 24 * days));
     _epg.clear();
     _placeholders.clear();
+    if (sample) _sampleShows();
   }
 
   /// Signs in to subscription [i] and loads its groups and channels.
   Future<void> openAccount(int i) async {
-    if (i < 0 || i >= accounts.length) return;
+    if (sample || i < 0 || i >= accounts.length) return;
+    offline = false;
+    hasSaved = false;
     active = i;
     await _prefs.setInt('active', i);
     final a = accounts[i];
@@ -205,36 +307,9 @@ class AppState extends ChangeNotifier {
       cats = results[0] as List<ChannelGroup>;
       final ch = results[1] as List<Channel>;
       byId = {for (final c in ch) c.id: c};
-      final counts = <String, int>{};
-      for (final c in ch) {
-        counts[c.catId] = (counts[c.catId] ?? 0) + 1;
-      }
-      catCounts = counts;
-      favs = {for (final s in _prefs.getStringList('favs_${a.key}') ?? const <String>[]) int.tryParse(s) ?? -1}..remove(-1);
-      favOrder = [for (final x in _prefs.getStringList('favorder_${a.key}') ?? const <String>[]) int.tryParse(x) ?? -1]..removeWhere((x) => !favs.contains(x));
-      lastChannelId = _prefs.getInt('last_${a.key}');
-      recent = [for (final x in _prefs.getStringList('recent_${a.key}') ?? const <String>[]) int.tryParse(x) ?? -1]..remove(-1);
-      hiddenGroups = (_prefs.getStringList('hidden_${a.key}') ?? const <String>[]).toSet();
-      hiddenCh = {for (final x in _prefs.getStringList('hiddench_${a.key}') ?? const <String>[]) int.tryParse(x) ?? -1}..remove(-1);
-      lockedGroups = (_prefs.getStringList('locks_${a.key}') ?? const <String>[]).toSet();
-      try {
-        reminders = [
-          for (final r in jsonDecode(_prefs.getString('reminders_${a.key}') ?? '[]') as List) Map<String, dynamic>.from(r as Map),
-        ];
-      } catch (_) {
-        reminders = [];
-      }
-      renames = {};
-      try {
-        final raw = _prefs.getString('renames_${a.key}');
-        if (raw != null) {
-          (jsonDecode(raw) as Map).forEach((k, v) {
-            final id = int.tryParse('$k');
-            if (id != null) renames[id] = '$v';
-          });
-        }
-      } catch (_) {}
+      _takeLineup(a, ch);
       channels = ch;
+      unawaited(_saveLineup(a, cats, ch));
       fullGuide = {};
       fullGuideLoaded = false;
       Future.delayed(const Duration(seconds: 8), loadFullGuide);
@@ -245,9 +320,96 @@ class AppState extends ChangeNotifier {
       Future.delayed(const Duration(seconds: 20), preloadVod);
     } catch (e) {
       error = friendlyError(e);
+      try {
+        hasSaved = (await (await _lineupFile(a))?.exists()) ?? false;
+      } catch (_) {}
     }
     loading = false;
     notifyListeners();
+  }
+
+  /// Counts the groups and brings back everything you set up for this subscription.
+  void _takeLineup(Account a, List<Channel> ch) {
+    final counts = <String, int>{};
+    for (final c in ch) {
+      counts[c.catId] = (counts[c.catId] ?? 0) + 1;
+    }
+    catCounts = counts;
+    favs = {for (final s in _prefs.getStringList('favs_${a.key}') ?? const <String>[]) int.tryParse(s) ?? -1}..remove(-1);
+    favOrder = [for (final x in _prefs.getStringList('favorder_${a.key}') ?? const <String>[]) int.tryParse(x) ?? -1]..removeWhere((x) => !favs.contains(x));
+    lastChannelId = _prefs.getInt('last_${a.key}');
+    recent = [for (final x in _prefs.getStringList('recent_${a.key}') ?? const <String>[]) int.tryParse(x) ?? -1]..remove(-1);
+    hiddenGroups = (_prefs.getStringList('hidden_${a.key}') ?? const <String>[]).toSet();
+    hiddenCh = {for (final x in _prefs.getStringList('hiddench_${a.key}') ?? const <String>[]) int.tryParse(x) ?? -1}..remove(-1);
+    lockedGroups = (_prefs.getStringList('locks_${a.key}') ?? const <String>[]).toSet();
+    try {
+      reminders = [
+        for (final r in jsonDecode(_prefs.getString('reminders_${a.key}') ?? '[]') as List) Map<String, dynamic>.from(r as Map),
+      ];
+    } catch (_) {
+      reminders = [];
+    }
+    renames = {};
+    try {
+      final raw = _prefs.getString('renames_${a.key}');
+      if (raw != null) {
+        (jsonDecode(raw) as Map).forEach((k, v) {
+          final id = int.tryParse('$k');
+          if (id != null) renames[id] = '$v';
+        });
+      }
+    } catch (_) {}
+  }
+
+  /// Where the channel list is saved. The login is never part of it.
+  static Future<String?> Function() lineupDir = () async {
+    if (Platform.isAndroid) return TvBridge.cacheDir();
+    final d = Platform.environment['APPDATA'];
+    return d == null ? null : '$d/TamePlayer';
+  };
+
+  Future<File?> _lineupFile(Account a) async {
+    final d = await lineupDir();
+    if (d == null) return null;
+    return File('$d/lineup_${a.key.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')}.json');
+  }
+
+  Future<void> _saveLineup(Account a, List<ChannelGroup> groups, List<Channel> ch) async {
+    if (ch.isEmpty) return;
+    try {
+      final f = await _lineupFile(a);
+      if (f == null) return;
+      await f.parent.create(recursive: true);
+      await f.writeAsString(jsonEncode({
+        'cats': [for (final c in groups) [c.id, c.name]],
+        // logos are left out: their addresses can hold the login
+        'ch': [for (final c in ch) [c.id, c.num, c.name, c.catId, c.hue, c.catchup, c.epgId]],
+      }));
+    } catch (_) {}
+  }
+
+  /// Opens the guide from the saved list while the service is down. False if there isn't one.
+  Future<bool> openSaved() async {
+    final a = acc;
+    if (a == null || error == null || offline) return false;
+    try {
+      final f = await _lineupFile(a);
+      if (f == null || !await f.exists()) return false;
+      final j = jsonDecode(await f.readAsString()) as Map;
+      final ch = [
+        for (final c in j['ch'] as List)
+          Channel(id: c[0] as int, num: c[1] as int, name: c[2] as String, catId: c[3] as String, hue: c[4] as int, catchup: c[5] as bool, epgId: c[6] as String),
+      ];
+      if (ch.isEmpty || acc?.key != a.key || error == null) return false;
+      cats = [for (final c in j['cats'] as List) ChannelGroup(c[0] as String, c[1] as String)];
+      _takeLineup(a, ch);
+      offline = true;
+      channels = ch;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Signs in. When the first address doesn't answer, the second one gets a try and is used from then on.
@@ -270,7 +432,7 @@ class AppState extends ChangeNotifier {
   /// A fresh connection to the same service. Null when it worked.
   Future<String?> reconnect() async {
     final a = acc;
-    if (a == null) return 'No subscription yet';
+    if (a == null || sample) return 'No subscription yet';
     try {
       await _signIn(a);
       _pending.clear();
@@ -389,6 +551,7 @@ class AppState extends ChangeNotifier {
   /// Tests a new subscription and adds it. Returns an error message, or null if it worked.
   /// Null when it worked, otherwise why it didn't.
   Future<SignInProblem?> addAccount(Account a) async {
+    if (sample) return const SignInProblem('This is the sample guide', 'Leave it to change your TV service.', 'none');
     final before = [...accounts];
     try {
       await _try(a);
@@ -405,6 +568,7 @@ class AppState extends ChangeNotifier {
 
   /// Changes the server/username/password of subscription [i], keeping all its settings.
   Future<SignInProblem?> updateAccount(int i, Account a) async {
+    if (sample) return const SignInProblem('This is the sample guide', 'Leave it to change your TV service.', 'none');
     if (i < 0 || i >= accounts.length) return const SignInProblem('That subscription is gone', 'Add it again in Settings.', 'none');
     final before = [...accounts];
     try {
@@ -420,7 +584,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> removeActive() async {
-    if (acc == null) return;
+    if (sample || acc == null) return;
     accounts.removeAt(active);
     await _saveAccounts();
     if (accounts.isEmpty) {

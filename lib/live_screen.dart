@@ -289,6 +289,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       playingId = list.isEmpty ? null : list.first.id;
       return;
     }
+    if (app.sample) {
+      _boot = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toast('Sample guide with made-up channels. To leave, open the menu and pick Leave.'));
+    }
     final look = app.opt('guideLook', 'espresso');
     if (TameLook.idOf(look) != look) app.setOpt('guideLook', TameLook.idOf(look));
     FocusManager.instance.addEarlyKeyEventHandler(_remKey);
@@ -342,6 +346,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       s.cancel();
     }
     _tick?.cancel();
+    _againTimer?.cancel();
+    _backTimer?.cancel();
     _watchTimer?.cancel();
     _osdTimer?.cancel();
     _toastTimer?.cancel();
@@ -432,7 +438,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (first) _startFull(ch);
         }
 
-        introDone.value ? go() : introDone.addListener(go);
+        if (app.sample || app.offline) {
+          // nothing can play: stay on the guide
+          _opened = false;
+          _boot = false;
+        } else {
+          introDone.value ? go() : introDone.addListener(go);
+        }
         final i = list.indexOf(last);
         if (i >= 0) {
           row = i;
@@ -783,6 +795,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   void _tune(Channel ch) {
+    if (app.sample || app.offline) {
+      _toast(app.sample ? 'Sample guide: nothing to play' : 'Your service is down, so channels can\'t play yet');
+      return;
+    }
     _first = null;
     _endFlip();
     if (app.isLocked(ch) && !_unlocked) {
@@ -928,6 +944,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   void _quit() {
+    if (app.sample) {
+      sampleGuide.value = null;
+      return;
+    }
     app.keepQuiet('view', _leftFull ? 'full' : 'guide');
     _stopPlay();
     if (Platform.isAndroid || Platform.isIOS) {
@@ -1124,6 +1144,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   void _openVod(bool series, {String from = ''}) {
+    if (app.sample) return _toast('Not part of the sample guide');
     app.did(series ? 'TV Shows' : 'Movies');
     _away = true;
     final wasPlaying = playingId != null && !paused;
@@ -2019,6 +2040,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   Future<void> _saveBackup() async {
+    if (app.sample) return _toast('Not part of the sample guide');
     final where = await TvBridge.saveBackup(app.exportBackup());
     if (!mounted) return;
     if (where == null) return _toast('The backup couldn\'t be saved');
@@ -2683,7 +2705,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (k == LogicalKeyboardKey.arrowRight || k == LogicalKeyboardKey.arrowLeft) {
       if (e is KeyUpEvent) return KeyEventResult.handled;
       if (area == Area.full && e is KeyRepeatEvent) return KeyEventResult.handled;
-      if (area == Area.guide && _moving == null) {
+      if (area == Area.guide && _moving == null && list.isNotEmpty) {
         _guideAct(k == LogicalKeyboardKey.arrowLeft ? 'left' : 'right',
             repeated: e is KeyRepeatEvent);
         return KeyEventResult.handled;
@@ -2753,11 +2775,17 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (_chromeFocused) return _chromeAct(a);
 
     // Not loaded yet / couldn't load
-    if (list.isEmpty && area == Area.guide && (app.loading || app.error != null)) {
+    if (list.isEmpty && area == Area.guide && !_guideMenuOpen && (app.loading || app.error != null)) {
       if (a == 'up' || a == 'menu') return _openGuideMenu();
-      if (a == 'ok' && app.error != null) app.openAccount(app.active);
-      // the couldn't-load screen offers Settings on Back (Exit is in the menu)
-      if (app.error != null && (a == 'back' || a == 'left')) return _openSettings();
+      if (app.error != null) {
+        _guideIn = 0; // you're choosing, so the guide doesn't open by itself
+        if (a == 'left' || a == 'right') setState(() => _downSel = clampI(_downSel + (a == 'left' ? -1 : 1), 0, 3));
+        if (a == 'ok') _downPick(_downSel);
+        // Back goes to Settings (Exit is in the menu)
+        if (a == 'back') _openSettings();
+        setState(() {});
+        return;
+      }
       if (a == 'left') _openGuideMenu();
       if (a == 'back') _backOrExit();
       return;
@@ -2833,7 +2861,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   /// Every way out asks first.
-  void _askExit() => _showDialog('Exit Tamé Player?', playingId == null ? '' : 'Your channel will stop playing.', 'Stay', 'Exit', _quit);
+  void _askExit() => app.sample
+      ? _showDialog('Leave the sample guide?', '', 'Stay', 'Leave', _quit)
+      : _showDialog('Exit Tamé Player?', playingId == null ? '' : 'Your channel will stop playing.', 'Stay', 'Exit', _quit);
 
   void _guideAct(String a, {bool repeated = false}) {
     if (a != 'back') _leftFull = false;
@@ -4071,7 +4101,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     ('Remote Guide', Icons.settings_remote_outlined, () => _openPanel('remote')),
     ('Settings', Icons.settings_outlined, _openSettings),
     if (_lost) ('Current channel', Icons.play_arrow_rounded, () => setState(_toPlaying)),
-    ('Exit', Icons.exit_to_app_rounded, _askExit),
+    (app.sample ? 'Leave sample' : 'Exit', Icons.exit_to_app_rounded, _askExit),
   ];
 
   void _openGuideMenu() {
@@ -5721,20 +5751,36 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Timer? _againTimer;
   bool get _cantReach => (app.error ?? '').contains('reach');
 
+  int _downSel = 0, _guideIn = 0;
+  Timer? _backTimer;
+
   void _whyNot() {
     _againTimer?.cancel();
     _netOff = null;
-    if (!_cantReach) return;
-    Future.wait([
-      for (final h in const ['google.com', 'cloudflare.com'])
-        InternetAddress.lookup(h).then((a) => a.isNotEmpty).timeout(const Duration(seconds: 5)).catchError((_) => false),
-    ]).then((l) {
-      if (mounted) setState(() => _netOff = !l.contains(true));
-    });
+    _guideIn = 0;
+    if (app.error == null) return;
+    _downSel = 0;
+    if (_cantReach) {
+      Future.wait([
+        for (final h in const ['google.com', 'cloudflare.com'])
+          InternetAddress.lookup(h).then((a) => a.isNotEmpty).timeout(const Duration(seconds: 5)).catchError((_) => false),
+      ]).then((l) {
+        if (mounted) setState(() => _netOff = !l.contains(true));
+      });
+    }
+    // with a saved channel list, the message shows for a moment and then your guide opens
+    _guideIn = app.hasSaved ? 10 : 0;
     _againIn = 15;
+    if (!_cantReach && !app.hasSaved) return;
     _againTimer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted || app.error == null) return t.cancel();
-      if (area != Area.guide) return; // not while you're in Settings
+      if (!mounted || app.error == null || app.offline) return t.cancel();
+      if (area != Area.guide || _guideMenuOpen) return; // not while you're in Settings or the menu
+      if (_guideIn > 0) {
+        setState(() => _guideIn--);
+        if (_guideIn == 0) _openSaved();
+        return;
+      }
+      if (!_cantReach) return;
       setState(() => _againIn--);
       if (_againIn > 0) return;
       t.cancel();
@@ -5742,16 +5788,112 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     });
   }
 
+  Future<void> _openSaved() async {
+    _guideIn = 0;
+    if (!await app.openSaved()) return;
+    if (!mounted) return;
+    _toast('Your service is down. These are your saved channels.');
+    // keeps checking quietly, and reloads once the service answers
+    _backTimer?.cancel();
+    _backTimer = Timer.periodic(const Duration(seconds: 45), (t) async {
+      if (!mounted || !app.offline) return t.cancel();
+      if (area != Area.guide) return;
+      if (await app.reconnect() != null || !mounted || !app.offline) return;
+      t.cancel();
+      app.openAccount(app.active);
+    });
+  }
+
+  void _downPick(int i) {
+    switch (i) {
+      case 0:
+        app.openAccount(app.active);
+      case 1:
+        app.hasSaved ? _openSaved() : sampleGuide.value = AppState.sample(app);
+      case 2:
+        _openGuideMenu();
+      case 3:
+        _openSettings();
+    }
+  }
+
+  Widget _downScreen(String title, String about) {
+    final tiles = [
+      (Icons.refresh_rounded, 'Try again'),
+      app.hasSaved ? (Icons.view_list_rounded, 'Your guide') : (Icons.view_quilt_outlined, 'Sample guide'),
+      (Icons.menu_rounded, 'Menu'),
+      (Icons.settings_outlined, 'Settings'),
+    ];
+    final next = _guideIn > 0
+        ? 'Opening your guide in $_guideIn ${_guideIn == 1 ? 'second' : 'seconds'}'
+        : _cantReach && _againIn > 0 ? 'Trying again in ${math.max(0, _againIn)} ${_againIn == 1 ? 'second' : 'seconds'}' : '';
+    Widget tile(int i) {
+      final on = i == _downSel;
+      final ink = on ? const Color(0xFF1B2430) : Colors.white;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => _downPick(i),
+          child: Container(
+            height: 230,
+            decoration: BoxDecoration(color: on ? Colors.white : const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(30)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(tiles[i].$1, size: 74, color: ink),
+              const SizedBox(height: 22),
+              Text(tiles[i].$2, style: ts(40, w: FontWeight.w700, c: ink)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    // drawn on a 1920 x 1080 sheet and stretched to the TV, so it fills any screen
+    return FittedBox(
+      child: SizedBox(
+        width: 1920,
+        height: 1080,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(120, 110, 120, 110),
+          child: Column(children: [
+            Expanded(
+              child: Row(children: [
+                Image.asset('assets/logo.png', width: 430),
+                const SizedBox(width: 100),
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, maxLines: 2, style: ts(88, w: FontWeight.w700, c: Colors.white, h: 1.1)),
+                    const SizedBox(height: 36),
+                    Text(about, maxLines: 4, overflow: TextOverflow.ellipsis, style: ts(44, c: const Color(0xFFE4E7EC), h: 1.4)),
+                    const SizedBox(height: 32),
+                    Text(next, style: ts(36, w: FontWeight.w600, c: _gold)),
+                  ]),
+                ),
+              ]),
+            ),
+            Row(children: [tile(0), const SizedBox(width: 36), tile(1), const SizedBox(width: 36), tile(2), const SizedBox(width: 36), tile(3)]),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _loadingPanel() {
     final err = app.error;
     final name = app.acc?.name ?? 'your channels';
-    final (title, about) = !_cantReach
-        ? ('Couldn\'t load $name', err ?? '')
-        : _netOff == null
-            ? ('Couldn\'t load $name', 'Finding out why')
-            : _netOff!
-                ? ('This device isn\'t online', 'Check your Wi-Fi or the internet box. Your channels come back by themselves once it\'s on.')
-                : ('Your provider isn\'t answering', 'Your internet is fine. $name is down or busy right now. If you just signed in, check the server address in Settings.');
+    if (err != null) {
+      final (title, about) = !_cantReach
+          ? ('Couldn\'t load your channels', err)
+          : _netOff == null
+              ? ('Couldn\'t load your channels', 'Finding out why.')
+              : _netOff!
+                  ? ('This device isn\'t online', 'Check your Wi-Fi or the internet box. Your channels come back by themselves once it\'s on.')
+                  : ('Your TV service is down right now', 'Your internet is fine. $name isn\'t answering. We\'ll keep trying, and your channels come back by themselves.');
+      return Positioned.fill(
+        child: Container(
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3C3F46), Color(0xFF2D3036)])),
+          child: _downScreen(title, about),
+        ),
+      );
+    }
     return Positioned.fill(
       child: Container(
         decoration: BoxDecoration(gradient: _panelGrad),
@@ -5759,26 +5901,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Image.asset('assets/logo.png', width: 92),
           const SizedBox(height: 22),
-          if (err == null) ...[
-            const SizedBox(width: 32, height: 32, child: CircularProgressIndicator(color: TP.orange, strokeWidth: 3)),
-            const SizedBox(height: 18),
-            Text('Loading your channels', style: ts(22, w: FontWeight.w700, c: Colors.white)),
-            const SizedBox(height: 5),
-            Text(app.acc?.name ?? '', style: ts(16, c: TameText.secondary)),
-          ] else ...[
-            Text(title, style: ts(27, w: FontWeight.w700, c: Colors.white)),
-            const SizedBox(height: 8),
-            SizedBox(width: 560, child: Text(about, textAlign: TextAlign.center, style: ts(17.5, c: TameText.about, h: 1.4))),
-            if (_cantReach) ...[
-              const SizedBox(height: 12),
-              Text('Trying again in ${math.max(0, _againIn)}', style: ts(16, c: TameText.secondary)),
-            ],
-            const SizedBox(height: 22),
-            HintRow([
-              GestureDetector(onTap: () => app.openAccount(app.active), child: const ClearHint('OK', 'Try now')),
-              GestureDetector(onTap: _openSettings, child: const ClearHint('Back', 'Settings')),
-            ]),
-          ],
+          const SizedBox(width: 32, height: 32, child: CircularProgressIndicator(color: TP.orange, strokeWidth: 3)),
+          const SizedBox(height: 18),
+          Text('Loading your channels', style: ts(22, w: FontWeight.w700, c: Colors.white)),
+          const SizedBox(height: 5),
+          Text(app.acc?.name ?? '', style: ts(16, c: TameText.secondary)),
         ]),
       ),
     );
