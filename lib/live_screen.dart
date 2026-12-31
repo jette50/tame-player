@@ -1032,7 +1032,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         // card until it does, so it never looks finished when it isn't.
         _updLooked = DateTime.now();
         _updOpening?.cancel();
-        _updOpening = Timer(const Duration(seconds: 45), _doneOpening);
+        _updSent = true;
+        _updOpening = Timer(const Duration(seconds: 45), () {
+          _doneOpening();
+          _askInstall(); // the install screen never came up
+        });
       }
     } catch (_) {
       if (!mounted) return;
@@ -1043,6 +1047,24 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   Timer? _updOpening;
+  bool _updSent = false; // Android was asked to install, and this copy is still running
+
+  /// Still here after asking Android to install: say so, on whatever screen you're on.
+  void _askInstall() {
+    if (!mounted || !_updSent || _away || _inMulti) return;
+    _updSent = false;
+    _showDialog('The update isn\'t installed yet', 'If your TV asks, choose Install or Update.', 'Later', 'Install now', _installAgain,
+        stay: area == Area.settings);
+  }
+
+  /// Opens the install screen again for the copy already downloaded.
+  Future<void> _installAgain() async {
+    final dir = await TvBridge.cacheDir();
+    final ok = dir != null && await TvBridge.installAsk('$dir/TamePlayer.apk');
+    if (!mounted) return;
+    if (!ok) return _startUpdate();
+    _updSent = true;
+  }
 
   void _doneOpening() {
     _updOpening?.cancel();
@@ -1104,7 +1126,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final wasPlaying = playingId != null && !paused;
     if (wasPlaying) _stopPlay();
     _away = true;
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppsScreen(look: _guideLook, ask: !_backOn && app.opt('asked_back', '').isEmpty, onAsked: () => app.keepQuiet('asked_back', '1')))).then((_) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppsScreen(look: _guideLook))).then((_) {
       if (!mounted || _remTo != null) return;
       _away = false;
       if (wasPlaying) _open();
@@ -1121,6 +1143,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (s == AppLifecycleState.resumed) {
       if (_updAllow) {
         _afterAllow();
+      } else if (_updSent) {
+        _askInstall();
       } else {
         _lookOnReturn();
       }
@@ -3617,13 +3641,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _sleepSet = n;
       _sleepAt = n == 0 ? null : DateTime.now().add(Duration(seconds: const bool.fromEnvironment('APPS') ? 70 : n * 60));
     });
-    // turning the TV off needs your OK on the TV's own page: asked once
-    if (n == 0 || !Platform.isAndroid || _backOn || app.opt('asked_sleep', '').isNotEmpty) return;
-    app.keepQuiet('asked_sleep', '1');
-    _showDialog('Turn the TV off too?', 'When the time is up, Gate City TV can turn your TV off. Your TV asks you to allow it first.\n\n1. Choose Set it up\n2. On the TV\'s list, choose "Hold BACK to return to Gate City TV"\n3. Turn it on, then press BACK until you\'re here again',
-        'Not now', 'Set it up', () async {
-      if (!await TvBridge.backSettings()) _toast('This device doesn\'t have that setting');
-    }, start: 1);
   }
 
   void _sleepOff() {
@@ -4137,7 +4154,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                       ])))),
               )),
               const SizedBox(height: 10),
-              const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [ClearHint('OK', 'Open'), ClearHint('Back', 'Close')]),
+              const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [ClearHint('OK', 'Open'), ClearHint('Back', 'Exit app')]),
             ]))),
       ),
     ]));
@@ -4155,9 +4172,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       case 'ok':
         _selectGuideMenu(_guideMenuIndex);
       case 'right':
-      case 'back':
       case 'menu':
         _closeGuideMenu();
+      case 'back': // Back again from the menu: on the way out, so ask
+        _closeGuideMenu();
+        _askExit();
     }
   }
 
@@ -5729,6 +5748,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _againTimer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted || app.error == null || app.offline) return t.cancel();
       if (area != Area.guide || _guideMenuOpen) return; // not while you're in Settings or the menu
+      if (_updProg != null || _updSent) return; // nothing moves while an update is going in
       if (_guideIn > 0) {
         setState(() => _guideIn--);
         if (_guideIn == 0) _openSaved();

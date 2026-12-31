@@ -915,14 +915,14 @@ class UpdateCard extends StatelessWidget {
               radius: 26,
               padding: const EdgeInsets.fromLTRB(34, 32, 34, 32),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(done ? (Platform.isAndroid ? 'Opening the install screen' : 'Installing the update') : 'Downloading the update', textAlign: TextAlign.center, style: ts(27, w: FontWeight.w700, c: Colors.white)),
+                Text(done ? 'Installing the update' : 'Downloading the update', textAlign: TextAlign.center, style: ts(27, w: FontWeight.w700, c: Colors.white)),
                 const SizedBox(height: 22),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(value: progress.clamp(0, 1).toDouble(), minHeight: 8, color: TameText.progress, backgroundColor: const Color(0x33FFFFFF)),
                 ),
                 const SizedBox(height: 12),
-                Text(done ? (Platform.isAndroid ? 'Please wait, then choose Update' : 'Almost done') : '${(progress * 100).round()}%', textAlign: TextAlign.center, style: ts(18, w: FontWeight.w600, c: const Color(0xD9FFFFFF))),
+                Text(done ? (Platform.isAndroid ? 'If the app closes, open it again' : 'Almost done') : '${(progress * 100).round()}%', textAlign: TextAlign.center, style: ts(18, w: FontWeight.w600, c: const Color(0xD9FFFFFF))),
               ]),
             ),
           ]),

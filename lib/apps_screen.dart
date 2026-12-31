@@ -17,9 +17,7 @@ class _Want {
 /// Your streaming apps, two rows of four. OK opens one, like the TV's home screen does.
 class AppsScreen extends StatefulWidget {
   final TameLook look;
-  final bool ask; // hold BACK isn't set up yet, and you haven't been asked
-  final VoidCallback? onAsked;
-  const AppsScreen({super.key, required this.look, this.ask = false, this.onAsked});
+  const AppsScreen({super.key, required this.look});
   @override
   State<AppsScreen> createState() => _AppsScreenState();
 }
@@ -86,34 +84,8 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     }
   }
 
-  late bool _ask = widget.ask;
-  int? _asking; // the app you picked, while the question is up
-  int _answer = 1;
-
-  void _answered() {
-    final i = _asking;
-    setState(() => _asking = null);
-    if (i == null) return;
-    if (_answer == 0) {
-      _open(i);
-    } else {
-      TvBridge.backSettings().then((ok) {
-        if (!ok && mounted) setState(() => note = 'This device doesn\'t have that setting');
-      });
-    }
-  }
-
   Future<void> _open(int i) async {
     final p = _pkg[i];
-    if ((p != null || const bool.fromEnvironment('APPS')) && _ask) {
-      _ask = false;
-      widget.onAsked?.call();
-      setState(() {
-        _asking = i;
-        _answer = 1;
-      });
-      return;
-    }
     final ok = p != null ? await TvBridge.open(p) : await TvBridge.store(_want[i].store);
     if (!ok && mounted) {
       setState(() => note = p != null ? '${_want[i].name} didn\'t open. Try again.' : '${_want[i].name} isn\'t on this device yet.');
@@ -121,11 +93,6 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
   }
 
   void _act(String a) {
-    if (_asking != null) {
-      if (a == 'ok') return _answered();
-      if (a == 'back') return setState(() => _asking = null);
-      return setState(() => _answer = 1 - _answer);
-    }
     setState(() {
       note = null;
       switch (a) {
@@ -217,20 +184,6 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                         bottom: 16,
                         height: 34,
                         child: HintRow([ClearHint('OK', 'Open'), ClearHint('Back', 'Close')]),
-                      ),
-                    if (_asking != null)
-                      Positioned.fill(
-                        child: AskBox(
-                          title: 'Come back with one button',
-                          sub: 'In any app, hold BACK to come right back to Gate City TV. Your TV asks you to allow it first.\n\n1. Choose Set it up\n2. On the TV\'s list, choose "Hold BACK to return to Gate City TV"\n3. Turn it on, then press BACK until you\'re here again',
-                          options: const ['Not now', 'Set it up'],
-                          at: _answer,
-                          ends: false,
-                          onTap: (i) {
-                            _answer = i;
-                            _answered();
-                          },
-                        ),
                       ),
                   ]),
                 ),

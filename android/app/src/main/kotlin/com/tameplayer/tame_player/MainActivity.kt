@@ -87,11 +87,11 @@ class MainActivity : FlutterActivity() {
                 "maker" -> result.success(android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
                 "backOn" -> result.success(backOn())
                 "sleep" -> result.success(BackService.sleep())
-                "backSettings" -> result.success(start(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
                 "cacheDir" -> result.success(cacheDir.path)
                 "canInstall" -> result.success(android.os.Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls())
                 "mayInstall" -> result.success(mayInstall())
-                "install" -> result.success(install(call.arguments as String))
+                "install" -> background(result) { install(call.arguments as String) }
+                "installAsk" -> result.success(installAsk(call.arguments as String))
                 "saveBackup" -> background(result) { saveBackup(call.arguments as String) }
                 "readBackup" -> readBackup(result)
                 "lastCrash" -> background(result) { lastCrash() }
@@ -118,7 +118,17 @@ class MainActivity : FlutterActivity() {
         return false
     }
 
+    /** Android 12 and newer let an app update itself without a second "Update?" question. */
     private fun install(path: String): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 31) return installAsk(path)
+        return try {
+            InstallReceiver.commit(applicationContext, java.io.File(path))
+            true
+        } catch (e: Exception) { installAsk(path) }
+    }
+
+    /** The box's own install screen, which always asks first. */
+    private fun installAsk(path: String): Boolean {
         val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", java.io.File(path))
         return start(Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, "application/vnd.android.package-archive")
