@@ -205,6 +205,7 @@ class AppState extends ChangeNotifier {
   Set<String> lockedGroups = {};
   List<Map<String, dynamic>> reminders = []; // {ch, start, title}
   List<int> recent = [];
+  Map<int, int> watched = {}; // seconds spent on each channel, so Favorites can lead with your regulars
   int? lastChannelId;
   bool use24 = false;
   final String fx = 'full'; // what you're on always pops out
@@ -338,6 +339,12 @@ class AppState extends ChangeNotifier {
     favs = {for (final s in _prefs.getStringList('favs_${a.key}') ?? const <String>[]) int.tryParse(s) ?? -1}..remove(-1);
     favOrder = [for (final x in _prefs.getStringList('favorder_${a.key}') ?? const <String>[]) int.tryParse(x) ?? -1]..removeWhere((x) => !favs.contains(x));
     lastChannelId = _prefs.getInt('last_${a.key}');
+    watched = {};
+    for (final x in _prefs.getStringList('watched_${a.key}') ?? const <String>[]) {
+      final at = x.split(':');
+      final id = int.tryParse(at.first), secs = int.tryParse(at.last);
+      if (id != null && secs != null) watched[id] = secs;
+    }
     recent = [for (final x in _prefs.getStringList('recent_${a.key}') ?? const <String>[]) int.tryParse(x) ?? -1]..remove(-1);
     hiddenGroups = (_prefs.getStringList('hidden_${a.key}') ?? const <String>[]).toSet();
     hiddenCh = {for (final x in _prefs.getStringList('hiddench_${a.key}') ?? const <String>[]) int.tryParse(x) ?? -1}..remove(-1);
@@ -453,6 +460,26 @@ class AppState extends ChangeNotifier {
     return {'id': id, if (c != null) 'n': c.name, if (c != null) 'c': c.num};
   }
 
+  void addWatched(int id, int seconds) {
+    watched[id] = (watched[id] ?? 0) + seconds;
+    _saveWatched();
+  }
+
+  void _saveWatched() {
+    final a = acc;
+    if (a != null) _prefs.setStringList('watched_${a.key}', [for (final e in watched.entries) '${e.key}:${e.value}']);
+  }
+
+  /// The same channels with the ones you watch the most first. Ties keep the order they came in.
+  List<Channel> mostWatchedFirst(List<Channel> l) {
+    final at = [for (var i = 0; i < l.length; i++) i]
+      ..sort((a, b) {
+        final by = (watched[l[b].id] ?? 0).compareTo(watched[l[a].id] ?? 0);
+        return by != 0 ? by : a.compareTo(b);
+      });
+    return [for (final i in at) l[i]];
+  }
+
   String exportBackup() {
     final k = acc?.key;
     return jsonEncode({
@@ -460,6 +487,7 @@ class AppState extends ChangeNotifier {
       'at': DateTime.now().millisecondsSinceEpoch,
       'favs': [for (final id in favs) _chRef(id)],
       'order': [for (final id in favOrder) _chRef(id)],
+      'watched': [for (final e in watched.entries) {..._chRef(e.key), 's': e.value}],
       'hiddenCh': [for (final id in hiddenCh) _chRef(id)],
       'renames': [for (final e in renames.entries) {..._chRef(e.key), 'to': e.value}],
       'reminders': [for (final r in reminders) {...r, 'ref': _chRef(r['ch'] as int)}],
@@ -513,6 +541,10 @@ class AppState extends ChangeNotifier {
     List<int> ids(String k) => [for (final r in j[k] as List? ?? const []) if (find(r) case final id?) id];
     favs = ids('favs').toSet();
     favOrder = ids('order');
+    if (j['watched'] is List) {
+      watched = {for (final r in j['watched'] as List) if (find(r) case final id?) id: (r['s'] as num).toInt()};
+      _saveWatched();
+    }
     hiddenCh = ids('hiddenCh').toSet();
     renames = {for (final r in j['renames'] as List? ?? const []) if (find(r) case final id?) id: '${r['to']}'};
     reminders = [

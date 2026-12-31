@@ -311,6 +311,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _watchTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       _sleepTick();
       _watch();
+      _countViewing();
     });
     app.addListener(_onApp);
     WidgetsBinding.instance.addObserver(this);
@@ -765,6 +766,29 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Duration _sawAt = Duration.zero;
   int _still = 0;
   Channel? _first; // the channel to start with; tried again if something got in the way
+  int? _viewing;
+  int _viewSecs = 0;
+
+  /// Learns what you watch. A channel counts once you've stayed a minute, so flipping past doesn't.
+  void _countViewing() {
+    final id = playingId;
+    final life = WidgetsBinding.instance.lifecycleState;
+    if (id == null || paused || _away || _darkCard != null || playError != null || _offAir ||
+        (!app.sample && (!hasVideo || buffering)) || (life != null && life != AppLifecycleState.resumed)) {
+      return;
+    }
+    if (id != _viewing) {
+      _viewing = id;
+      _viewSecs = 0;
+    }
+    _viewSecs++;
+    if (_viewSecs == 60) {
+      app.addWatched(id, 60);
+    } else if (_viewSecs > 60 && _viewSecs % 30 == 0) {
+      app.addWatched(id, 30);
+    }
+  }
+
   void _watch() {
     final f = _first;
     if (f != null && playingId == null && introDone.value && !_away && area != Area.input) _tune(f);
@@ -3149,7 +3173,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   void _openShelf() {
     _quickGuide = false;
     final recent = app.listFor(const ChannelGroup('__recent', ''));
-    final favs = app.listFor(const ChannelGroup('__fav', ''));
+    final favs = app.mostWatchedFirst(app.listFor(const ChannelGroup('__fav', '')));
     final rows = <(String, String, List<Channel>)>[
       if (recent.isNotEmpty) ('__recent', 'Recent', recent.take(5).toList()),
       ('__fav', 'Favorites', favs), // also when it's empty: it tells you how to add one
@@ -3175,14 +3199,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     });
   }
 
-  /// Recent opens on the channel before this one, the other rows on the channel you're watching.
+  /// Recent opens on the channel before this one, Favorites at the front, where your regulars are.
   void _shelfStart() {
     final (id, _, l) = _shelf[shelfRow];
     if (l.isEmpty) {
       shelfIdx = 0;
       return;
     }
-    final want = id == '__recent' ? _prevCh?.id : playingId;
+    final want = id == '__recent' ? _prevCh?.id : id == '__fav' ? null : playingId;
     final i = l.indexWhere((c) => c.id == want);
     shelfIdx = i < 0 ? 0 : i;
     _shelfListings();
@@ -3417,7 +3441,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         child: ShelfCard(
           app: app,
           ch: ch,
-          number: _shelf[shelfRow].$1 == '__fav' ? i + 1 : ch.num,
+          number: ch.num,
           playing: ch.id == playingId,
           focused: f,
           now: now,
@@ -4581,10 +4605,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   /// In Favorites your channels count 1, 2, 3; everywhere else they keep their own number.
-  int _numOf(Channel ch, int i) => _catId == '__fav' && i >= 0 ? i + 1 : ch.num;
 
   Widget _chCell(Channel ch, int i, bool isCur) {
-    final num = _numOf(ch, i);
+    final num = ch.num;
     final here = ch.id == playingId;
     final own = app.nameOf(ch);
     final (name, place) = app.renames.containsKey(ch.id) ? (own, '') : stationName(own);
@@ -4977,7 +5000,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// No box and no outline behind full screen details: the picture just darkens softly toward the bottom.
   static const _fade = LinearGradient(
     begin: Alignment.topCenter, end: Alignment.bottomCenter,
-    colors: [Color(0x00000000), Color(0x40000000), Color(0x99000000), Color(0xD1000000)],
+    colors: [Color(0x00000000), Color(0x66000000), Color(0xC2000000), Color(0xEB000000)],
     stops: [0, .3, .65, 1],
   );
   static const _lift = [Shadow(color: Color(0x99000000), blurRadius: 12, offset: Offset(0, 2))];

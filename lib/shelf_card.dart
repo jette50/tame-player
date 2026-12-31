@@ -24,7 +24,8 @@ class ShelfCard extends StatelessWidget {
     final p = app.progAt(ch, now);
     final noInfo = p.placeholder;
     final ink = f ? TameText.inkOnWhite : Colors.white;
-    final soft = f ? const Color(0xFF33373E) : TameText.about;
+    final soft = f ? TameText.inkOnWhite : TameText.about;
+    final firm = f ? FontWeight.w600 : FontWeight.w400; // the white card reads from across the room
     final m = math.max(0, (p.end.difference(now).inSeconds / 60).ceil());
     final left = m >= 60 ? '${m ~/ 60}h ${m % 60}m left' : '${m}m left';
     // slim and wide: the logo on the left, the channel and the show beside it
@@ -45,7 +46,7 @@ class ShelfCard extends StatelessWidget {
                 Row(children: [
                   Text('$number', style: ts(16, w: FontWeight.w700, c: f ? soft : TameText.gold)),
                   const SizedBox(width: 7),
-                  Expanded(child: Text(stationName(app.nameOf(ch)).$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, c: soft))),
+                  Expanded(child: Text(stationName(app.nameOf(ch)).$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(16, w: firm, c: soft))),
                   if (playing) PlayMark(size: 21, color: f ? TameText.playingOnWhite : TameText.playing),
                   if (app.favs.contains(ch.id))
                     Padding(padding: const EdgeInsets.only(left: 5), child: FavMark(size: 15, color: f ? ink : null)),
@@ -76,7 +77,7 @@ class ShelfCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 9),
-                          Text(left, style: ts(15, c: soft)),
+                          Text(left, style: ts(15, w: firm, c: soft)),
                         ]),
                 ),
               ]),
