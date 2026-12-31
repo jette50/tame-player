@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tame_player/live_screen.dart';
 import 'package:tame_player/apps_screen.dart';
 import 'package:tame_player/remote_page.dart';
+import 'package:tame_player/shelf_card.dart';
 import 'package:tame_player/state.dart';
 import 'package:tame_player/tame_premium_look.dart';
 import 'package:tame_player/widgets.dart';
@@ -565,6 +566,16 @@ void main() {
     expect(find.text('Recent'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
     await saveShot(tester, shotKey, 'sample-recent');
+    // Favorites leads with what you watch the most, and shows the real channel numbers
+    demo.addWatched(5, 600);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byWidgetPredicate((w) => w is ShelfCard && w.focused && w.ch.id == 5 && w.number == 105), findsOneWidget);
+    await saveShot(tester, shotKey, 'sample-favorites');
     demo.favs.add(3);
     expect(app.favs, {1, 2});
     expect(tester.takeException(), isNull);
