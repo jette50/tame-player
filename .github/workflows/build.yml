@@ -126,9 +126,9 @@ jobs:
           make_latest: ${{ github.ref_name == 'main' || github.ref_name == 'preview/build-180' || github.ref_name == 'preview/build-181' }}
           target_commitish: ${{ github.sha }}
           tag_name: build-${{ env.TAME_BUILD }}
-          name: Gate City TV (build ${{ env.TAME_BUILD }})
+          name: GateCity TV (build ${{ env.TAME_BUILD }})
           body: |
-            Windows: download TamePlayer-Windows.zip, unzip it, and open tame_player.exe. (Gate City TV, formerly Tame Player.)
+            Windows: download TamePlayer-Windows.zip, unzip it, and open tame_player.exe. (GateCity TV, formerly Tame Player.)
             Android / Google TV: install TamePlayer.apk.
           files: |
             TamePlayer.apk

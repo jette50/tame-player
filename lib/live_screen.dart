@@ -1077,7 +1077,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (await TvBridge.canInstall()) {
       if (mounted) _startUpdate();
     } else if (mounted) {
-      _toast('To update, allow Gate City TV to install apps');
+      _toast('To update, allow GateCity TV to install apps');
     }
   }
 
@@ -1857,7 +1857,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           _introSample(app.opt('introsound', 'cinematic'));
         },
             ok: 'Change',
-            help: 'The sound you hear when Gate City TV opens.',
+            help: 'The sound you hear when GateCity TV opens.',
             open: () => _openPick('Opening sound', const {'cinematic': 'Cinematic', 'streaming': 'Streaming', 'off': 'Off'},
                     () => app.opt('introsound', 'cinematic'), (k) {
                   app.setOpt('introsound', k);
@@ -2014,12 +2014,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             ? (_updProg! >= 1 ? 'Installing' : 'Downloading the update')
             : _upd == null
                 ? 'Check for updates'
-                : 'Update Gate City TV now',
+                : 'Update GateCity TV now',
         _updProg != null ? (_updProg! >= 1 ? '' : '${(100 * _updProg!).round()}%') : (_upd == null ? (_checked ? 'You\'re up to date' : '') : 'Build ${_upd!.build}'),
         (d) => _updateButton(),
         button: true,
         ok: _upd == null ? 'Check' : 'Update',
-        help: _upd == null ? 'Looks for a newer version of Gate City TV.' : 'Gets the new version and installs it. Your settings stay.',
+        help: _upd == null ? 'Looks for a newer version of GateCity TV.' : 'Gets the new version and installs it. Your settings stay.',
       ),
       _SetItem('Version', 'Build $kBuild', null, button: true),
       if (exp != null) _SetItem('Subscription ends', '${exp.month}/${exp.day}/${exp.year}', null, button: true),
@@ -2074,7 +2074,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (!mounted) return;
     if (text == null) return _toast('No backup found on this device');
     final when = app.backupDate(text);
-    if (when == null) return _toast('That file isn\'t a Gate City TV backup');
+    if (when == null) return _toast('That file isn\'t a GateCity TV backup');
     _showDialog('Restore your backup?', 'From $when. What you have now is replaced. Your login stays.', 'Cancel', 'Restore', () {
       final n = app.importBackup(text);
       _toast(n == 0 ? '★ Backup restored' : '★ Restored. $n channels aren\'t in your list anymore');
@@ -2884,7 +2884,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// Every way out asks first.
   void _askExit() => app.sample
       ? _showDialog('Leave the sample guide?', '', 'Stay', 'Leave', _quit)
-      : _showDialog('Exit Gate City TV?', playingId == null ? '' : 'Your channel will stop playing.', 'Stay', 'Exit', _quit);
+      : _showDialog('Exit GateCity TV?', playingId == null ? '' : 'Your channel will stop playing.', 'Stay', 'Exit', _quit);
 
   void _guideAct(String a, {bool repeated = false}) {
     if (a != 'back') _leftFull = false;
@@ -3414,13 +3414,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Widget _crashPage() {
     final c = _crash.first;
     const plain = {
-      'video': ('The part that plays video stopped working', 'It took the rest of Gate City TV down with it.'),
-      'app': ('Gate City TV ran into a problem of its own', ''),
-      'froze': ('Gate City TV froze', 'It stopped answering the remote, so the box closed it.'),
-      'memory': ('The box ran out of memory', 'It closed Gate City TV to make room.'),
-      'power': ('The box said Gate City TV was working too hard', ''),
+      'video': ('The part that plays video stopped working', 'It took the rest of GateCity TV down with it.'),
+      'app': ('GateCity TV ran into a problem of its own', ''),
+      'froze': ('GateCity TV froze', 'It stopped answering the remote, so the box closed it.'),
+      'memory': ('The box ran out of memory', 'It closed GateCity TV to make room.'),
+      'power': ('The box said GateCity TV was working too hard', ''),
     };
-    final (what, more) = plain[c['why']] ?? ('Gate City TV closed by itself', '');
+    final (what, more) = plain[c['why']] ?? ('GateCity TV closed by itself', '');
     Widget line(String a, String b) => Padding(
           padding: const EdgeInsets.only(bottom: 20),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3435,7 +3435,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         child: Padding(
           padding: const EdgeInsets.fromLTRB(64, 40, 64, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Why Gate City TV closed by itself', style: ts(38, w: FontWeight.w800)),
+            Text('Why GateCity TV closed by itself', style: ts(38, w: FontWeight.w800)),
             const SizedBox(height: 28),
             line('When', '${c['when']}'),
             line('What went wrong', more.isEmpty ? '$what.' : '$what. $more'),
@@ -4776,7 +4776,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 Text(gone ? 'Stream unavailable' : 'Reconnecting', style: ts(24 * k, w: FontWeight.w700, c: Colors.white)),
               ]),
               SizedBox(height: 8 * k),
-              Text(gone ? 'We could not receive this stream. Gate City TV will keep trying.' : 'Trying to restore the connection…',
+              Text(gone ? 'We could not receive this stream. GateCity TV will keep trying.' : 'Trying to restore the connection…',
                 textAlign: TextAlign.center, style: ts(18 * k, c: TameText.secondary)),
               if (full) ...[
                 const SizedBox(height: 48),
