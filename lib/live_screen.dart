@@ -1032,7 +1032,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         // card until it does, so it never looks finished when it isn't.
         _updLooked = DateTime.now();
         _updOpening?.cancel();
-        _updOpening = Timer(const Duration(seconds: 45), _doneOpening);
+        _updSent = true;
+        _updOpening = Timer(const Duration(seconds: 45), () {
+          _doneOpening();
+          _askInstall(); // the install screen never came up
+        });
       }
     } catch (_) {
       if (!mounted) return;
@@ -1043,6 +1047,24 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   Timer? _updOpening;
+  bool _updSent = false; // Android was asked to install, and this copy is still running
+
+  /// Still here after asking Android to install: say so, on whatever screen you're on.
+  void _askInstall() {
+    if (!mounted || !_updSent || _away || _inMulti) return;
+    _updSent = false;
+    _showDialog('The update isn\'t installed yet', 'If your TV asks, choose Install or Update.', 'Later', 'Install now', _installAgain,
+        stay: area == Area.settings);
+  }
+
+  /// Opens the install screen again for the copy already downloaded.
+  Future<void> _installAgain() async {
+    final dir = await TvBridge.cacheDir();
+    final ok = dir != null && await TvBridge.install('$dir/TamePlayer.apk');
+    if (!mounted) return;
+    if (!ok) return _startUpdate();
+    _updSent = true;
+  }
 
   void _doneOpening() {
     _updOpening?.cancel();
@@ -1121,6 +1143,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     if (s == AppLifecycleState.resumed) {
       if (_updAllow) {
         _afterAllow();
+      } else if (_updSent) {
+        _askInstall();
       } else {
         _lookOnReturn();
       }
@@ -5729,6 +5753,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _againTimer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted || app.error == null || app.offline) return t.cancel();
       if (area != Area.guide || _guideMenuOpen) return; // not while you're in Settings or the menu
+      if (_updProg != null || _updSent) return; // nothing moves while an update is going in
       if (_guideIn > 0) {
         setState(() => _guideIn--);
         if (_guideIn == 0) _openSaved();
