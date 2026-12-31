@@ -34,9 +34,8 @@ class ShelfCard extends StatelessWidget {
       radius: 13,
       grow: app.fx == 'off' ? 1 : 1.05,
       child: ColoredBox(
-        color: f ? Colors.white : const Color(0xE6272B31),
+        color: f ? Colors.white : const Color(0x73272B31),
         child: Container(
-          foregroundDecoration: f ? BoxDecoration(border: Border(left: BorderSide(color: kNowLine, width: 6))) : null,
           padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
           child: Row(children: [
             ChannelBadge(ch: ch, w: 77, h: 54, fontSize: 18),

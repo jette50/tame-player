@@ -29,13 +29,14 @@ Color hueColor(int hue, double s, double l, [double a = 1]) =>
 class ChannelBadge extends StatelessWidget {
   final Channel ch;
   final double w, h, fontSize;
-  const ChannelBadge({super.key, required this.ch, this.w = 54, this.h = 36, this.fontSize = 14});
+  final bool plain; // no colored tile: just the logo, or the letters
+  const ChannelBadge({super.key, required this.ch, this.w = 54, this.h = 36, this.fontSize = 14, this.plain = false});
 
   @override
   Widget build(BuildContext context) {
     final initials = Container(
       alignment: Alignment.center,
-      color: hueColor(ch.hue, .5, .3),
+      color: plain ? null : hueColor(ch.hue, .5, .3),
       child: Text(abbr(ch.name), style: ts(fontSize, w: FontWeight.w800, c: Colors.white)),
     );
     final icon = ch.icon;

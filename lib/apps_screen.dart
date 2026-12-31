@@ -222,7 +222,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                       Positioned.fill(
                         child: AskBox(
                           title: 'Come back with one button',
-                          sub: 'In any app, hold BACK to come right back to Tamé. Your TV asks you to allow it first.\n\n1. Choose Set it up\n2. On the TV\'s list, choose "Hold BACK to return to Tamé"\n3. Turn it on, then press BACK until you\'re here again',
+                          sub: 'In any app, hold BACK to come right back to Gate City TV. Your TV asks you to allow it first.\n\n1. Choose Set it up\n2. On the TV\'s list, choose "Hold BACK to return to Gate City TV"\n3. Turn it on, then press BACK until you\'re here again',
                           options: const ['Not now', 'Set it up'],
                           at: _answer,
                           ends: false,

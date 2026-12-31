@@ -55,7 +55,7 @@ class SignInProblem {
       if (!await _online()) {
         return const SignInProblem('This box isn\'t connected to the internet', 'Check the Wi-Fi on this box, then try again.', 'none');
       }
-      if (noName) return const SignInProblem('Tamé can\'t find that server address', _checkAddress, 'server');
+      if (noName) return const SignInProblem('Gate City TV can\'t find that server address', _checkAddress, 'server');
       if (e is HandshakeException || said.contains('CERTIFICATE') || said.contains('HandshakeException')) {
         return const SignInProblem('The secure connection didn\'t work', 'Try the server address with http:// at the front instead of https://.', 'server');
       }
