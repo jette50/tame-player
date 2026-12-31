@@ -553,6 +553,18 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Morning Desk'), findsWidgets);
     await saveShot(tester, shotKey, 'sample-guide');
+    // OK on a show opens full screen, and the keys work there even with nothing to play
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('LIVE'), findsOneWidget);
+    await saveShot(tester, shotKey, 'sample-full');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Recent'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
+    await saveShot(tester, shotKey, 'sample-recent');
     demo.favs.add(3);
     expect(app.favs, {1, 2});
     expect(tester.takeException(), isNull);

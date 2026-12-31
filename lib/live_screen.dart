@@ -795,8 +795,21 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   void _tune(Channel ch) {
-    if (app.sample || app.offline) {
-      _toast(app.sample ? 'Sample guide: nothing to play' : 'Your service is down, so channels can\'t play yet');
+    // the sample guide has no pictures, but you can still go full screen and try every button
+    if (app.sample) {
+      _first = null;
+      if (playingId != null && playingId != ch.id) _prevId = playingId;
+      setState(() {
+        playingId = ch.id;
+        playError = null;
+        hasVideo = false;
+        paused = false;
+      });
+      app.setLast(ch.id);
+      return;
+    }
+    if (app.offline) {
+      _toast('Your service is down, so channels can\'t play yet');
       return;
     }
     _first = null;
@@ -2963,6 +2976,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (!p.placeholder && p.start.isAfter(now)) return _openShow(ch, p);
           if (!p.placeholder && !p.end.isAfter(now)) _toast('That show has ended. Playing what\'s on now');
         }
+        if (app.sample) {
+          _tune(ch);
+          return _goFull(keep: true);
+        }
         if (ch.id == playingId) return _goFull();
         _keepCat();
         _tune(ch); // the preview shows the channel name, so no pop-up needed
@@ -4838,6 +4855,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                       : BoxFit.cover,
                 ),
               ),
+              if (app.sample && ch != null)
+                // stands in for the picture, so the see-through panels have something behind them
+                const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [Color(0xFF5B6B86), Color(0xFF2C3446), Color(0xFF6A4A3C)],
+                ))),
               if (ch == null && !_boot)
                 Center(
                   child: Text('Press OK on a show to start watching',
