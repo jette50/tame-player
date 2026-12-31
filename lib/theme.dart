@@ -113,7 +113,7 @@ class GradientText extends StatelessWidget {
       );
 }
 
-/// GATE CITY over TV (Montserrat). Silver name on blue backgrounds, royal blue on white.
+/// GateCity over TV (Montserrat). Silver name on blue backgrounds, royal blue on white.
 class Wordmark extends StatelessWidget {
   final double size;
   final bool onWhite;
@@ -122,16 +122,16 @@ class Wordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t1 = TextStyle(
-        fontFamily: 'Montserrat', fontWeight: FontWeight.w800, fontSize: size, height: 1, letterSpacing: size * 0.03, color: Colors.white,
+        fontFamily: 'Montserrat', fontWeight: FontWeight.w800, fontSize: size, height: 1, letterSpacing: 0, color: Colors.white,
         decoration: TextDecoration.none);
     final t2 = TextStyle(
-        fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: size * (onWhite ? 0.49 : 0.42), letterSpacing: size * 0.45,
+        fontFamily: 'Montserrat', fontWeight: FontWeight.w700, fontSize: size * (onWhite ? 0.56 : 0.5), letterSpacing: 0,
         color: onWhite ? const Color(0xFFC9560E) : const Color(0xFFF2B544), decoration: TextDecoration.none);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align, children: [
       onWhite
-          ? Text('GATE CITY', style: t1.copyWith(color: const Color(0xFF144A96)))
+          ? Text('GateCity', style: t1.copyWith(color: const Color(0xFF144A96)))
           : GradientText(
-              Text('GATE CITY', style: t1),
+              Text('GateCity', style: t1),
               const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -145,13 +145,13 @@ class Wordmark extends StatelessWidget {
   }
 }
 
-/// "Gate City" in logo blue + "TV" in orange.
+/// "GateCity" in logo blue + "TV" in orange.
 class BrandName extends StatelessWidget {
   final double size;
   const BrandName({super.key, this.size = 42});
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        GradientText(Text('Gate City ', style: ts(size, w: FontWeight.w800, c: Colors.white)), tameBlue),
+        GradientText(Text('GateCity ', style: ts(size, w: FontWeight.w800, c: Colors.white)), tameBlue),
         Text('TV', style: ts(size, w: FontWeight.w800, c: TP.orange)),
       ]);
 }

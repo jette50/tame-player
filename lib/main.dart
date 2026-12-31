@@ -29,7 +29,7 @@ class TameApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Gate City TV',
+      title: 'GateCity TV',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -236,9 +236,9 @@ class IntroScreen extends StatelessWidget {
                     child: Transform.translate(
                       offset: Offset(0, 14 * (1 - name)),
                       child: sheen(Column(children: [
-                        word('GATE CITY', 99, FontWeight.w800, const Color(0xFF052B43), 1.5),
+                        word('GateCity', 112, FontWeight.w800, const Color(0xFF052B43), 0),
                         const SizedBox(height: 22),
-                        word('TV', 44, FontWeight.w700, const Color(0xFFC45A0C), 31),
+                        word('TV', 58, FontWeight.w700, const Color(0xFFC45A0C), 1),
                       ])),
                     ),
                   ),
