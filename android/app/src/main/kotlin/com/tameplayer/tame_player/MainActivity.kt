@@ -87,7 +87,6 @@ class MainActivity : FlutterActivity() {
                 "maker" -> result.success(android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
                 "backOn" -> result.success(backOn())
                 "sleep" -> result.success(BackService.sleep())
-                "backSettings" -> result.success(start(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
                 "cacheDir" -> result.success(cacheDir.path)
                 "canInstall" -> result.success(android.os.Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls())
                 "mayInstall" -> result.success(mayInstall())

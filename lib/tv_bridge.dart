@@ -80,7 +80,6 @@ class TvBridge {
   static Future<bool> backOn() async => await _call<bool>('backOn') ?? false;
   /// Puts the box to sleep, and the TV with it. Only works when "Hold BACK to return here" is on.
   static Future<bool> sleep() async => await _call<bool>('sleep') ?? false;
-  static Future<bool> backSettings() async => await _call<bool>('backSettings') ?? false;
   /// Only looks; [mayInstall] also opens Android's page to allow it.
   static Future<bool> canInstall() async => await _call<bool>('canInstall') ?? false;
   static Future<bool> installAsk(String path) async => await _call<bool>('installAsk', path) ?? false;

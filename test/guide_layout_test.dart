@@ -231,6 +231,13 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     expect(overlay, findsNothing);
+    // Back from the menu is on the way out, so it asks; Back again stays
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Exit Gate City TV?'), findsOneWidget);
+    await saveShot(tester, shotKey, 'exit-ask');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.text('Exit Gate City TV?'), findsNothing);
     expect(tester.widget<Text>(find.byKey(const ValueKey('guide-program-title'))).data, title);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
@@ -331,6 +338,8 @@ void main() {
     expect(find.byKey(const ValueKey('guide-menu-overlay')), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape); // stay
+    await tester.pump(const Duration(milliseconds: 350));
     // Back has restored the channel column, not an invisible header button.
     expect(find.text('Details'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);

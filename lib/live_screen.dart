@@ -1126,7 +1126,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final wasPlaying = playingId != null && !paused;
     if (wasPlaying) _stopPlay();
     _away = true;
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppsScreen(look: _guideLook, ask: !_backOn && app.opt('asked_back', '').isEmpty, onAsked: () => app.keepQuiet('asked_back', '1')))).then((_) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppsScreen(look: _guideLook))).then((_) {
       if (!mounted || _remTo != null) return;
       _away = false;
       if (wasPlaying) _open();
@@ -3641,13 +3641,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       _sleepSet = n;
       _sleepAt = n == 0 ? null : DateTime.now().add(Duration(seconds: const bool.fromEnvironment('APPS') ? 70 : n * 60));
     });
-    // turning the TV off needs your OK on the TV's own page: asked once
-    if (n == 0 || !Platform.isAndroid || _backOn || app.opt('asked_sleep', '').isNotEmpty) return;
-    app.keepQuiet('asked_sleep', '1');
-    _showDialog('Turn the TV off too?', 'When the time is up, Gate City TV can turn your TV off. Your TV asks you to allow it first.\n\n1. Choose Set it up\n2. On the TV\'s list, choose "Hold BACK to return to Gate City TV"\n3. Turn it on, then press BACK until you\'re here again',
-        'Not now', 'Set it up', () async {
-      if (!await TvBridge.backSettings()) _toast('This device doesn\'t have that setting');
-    }, start: 1);
   }
 
   void _sleepOff() {
@@ -4161,7 +4154,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                       ])))),
               )),
               const SizedBox(height: 10),
-              const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [ClearHint('OK', 'Open'), ClearHint('Back', 'Close')]),
+              const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [ClearHint('OK', 'Open'), ClearHint('Back', 'Exit app')]),
             ]))),
       ),
     ]));
@@ -4179,9 +4172,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       case 'ok':
         _selectGuideMenu(_guideMenuIndex);
       case 'right':
-      case 'back':
       case 'menu':
         _closeGuideMenu();
+      case 'back': // Back again from the menu: on the way out, so ask
+        _closeGuideMenu();
+        _askExit();
     }
   }
 
