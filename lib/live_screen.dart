@@ -31,6 +31,7 @@ import 'xtream.dart';
 enum Area { guide, menu, full, settings, dialog, input, side, tonight }
 
 const double kChW = 308;
+const Color kPanelLine = Color(0x47FFFFFF);
 const Color _gold = Color(0xFFE8C57A); // rings and marks (page headings are white)
 const double _guideInset = 48;
 const double _heroTop = 30;
@@ -4264,18 +4265,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     return Positioned.fill(key: const ValueKey('guide-menu-overlay'), child: Stack(children: [
       Positioned.fill(child: GestureDetector(onTap: _closeGuideMenu,
         child: ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3), child: const ColoredBox(color: Color(0x66000000)))))),
-      // the color runs a little past the words and melts into the screen, so there is no hard edge
-      Positioned(left: 0, top: 0, bottom: 0, width: 420,
-        child: IgnorePointer(child: ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (r) => const LinearGradient(
-            colors: [Color(0xFF000000), Color(0xF2000000), Color(0x00000000)], stops: [0, .68, 1]).createShader(r),
-          child: DecoratedBox(decoration: BoxDecoration(gradient: _sideGrad)),
-        ))),
       Positioned(left: 0, top: 0, bottom: 0, width: 320,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {},
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: _sideGrad, border: const Border(right: BorderSide(color: kPanelLine, width: 1.5))),
           child: Padding(padding: const EdgeInsets.fromLTRB(20, 26, 20, 16), child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: Row(children: [
@@ -5164,23 +5156,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   /// The shade beside an open panel.
   Widget _panelShade({required bool left}) => Positioned(
-        left: left ? null : -70,
-        right: left ? -70 : null,
+        left: left ? null : -1.5,
+        right: left ? -1.5 : null,
         top: 0,
         bottom: 0,
-        width: 70,
-        // the panel's own color melts into the screen, so there is no hard edge
-        child: IgnorePointer(
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) => LinearGradient(
-              begin: left ? Alignment.centerLeft : Alignment.centerRight,
-              end: left ? Alignment.centerRight : Alignment.centerLeft,
-              colors: const [Color(0xFF000000), Color(0x73000000), Color(0x00000000)],
-            ).createShader(r),
-            child: DecoratedBox(decoration: BoxDecoration(gradient: _sideGrad)),
-          ),
-        ),
+        width: 1.5,
+        // a clean edge with one faint thin line (a soft fade looked smudged on a real TV)
+        child: const IgnorePointer(child: ColoredBox(color: kPanelLine)),
       );
 
   Widget _softSide(Widget panel) => Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [_panelShade(left: false), panel]);
