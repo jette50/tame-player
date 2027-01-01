@@ -1191,6 +1191,34 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     });
   }
 
+  /// Left open on the TV for hours: pick up new channels and playlists on the way back, quietly.
+  Future<void> _freshenOnReturn() async {
+    final at = app.loadedAt;
+    if (at == null || DateTime.now().difference(at) < const Duration(hours: 4)) return;
+    if ((area != Area.guide && area != Area.full) || _moving != null || _inMulti) return;
+    final on = playing;
+    if (!await app.quietRefresh() || !mounted) return;
+    // the channel you're on stays, even if the provider just dropped it
+    if (on != null && app.byId[on.id]?.name != on.name) {
+      final moved = app.channels.where((c) => c.name == on.name);
+      if (moved.isNotEmpty) {
+        playingId = moved.first.id;
+      } else {
+        app.byId.putIfAbsent(on.id, () => on);
+      }
+    }
+    final keep = cur?.id;
+    setState(() {
+      final i = allCats.indexWhere((c) => c.id == _catId);
+      catIdx = i < 0 ? 0 : i;
+      _catId = allCats[catIdx].id;
+      list = app.listFor(allCats[catIdx]);
+      final r = list.indexWhere((c) => c.id == keep);
+      row = clampI(r < 0 ? row : r, 0, list.isEmpty ? 0 : list.length - 1);
+      _fixTop();
+    });
+  }
+
   /// Another app came to the front: let go of the channel, or it would keep playing behind it and use
   /// one of your screens. It starts again when you're back.
   @override
@@ -1204,6 +1232,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       } else {
         _lookOnReturn();
       }
+      _freshenOnReturn();
       TvBridge.backOn().then((v) {
         if (mounted) setState(() => _backOn = v);
       });

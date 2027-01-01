@@ -309,8 +309,10 @@ class AppState extends ChangeNotifier {
       cats = results[0] as List<ChannelGroup>;
       final ch = results[1] as List<Channel>;
       byId = {for (final c in ch) c.id: c};
+      await followByName(a, cats, ch);
       _takeLineup(a, ch);
       channels = ch;
+      loadedAt = DateTime.now();
       unawaited(_saveLineup(a, cats, ch));
       fullGuide = {};
       fullGuideLoaded = false;
@@ -328,6 +330,159 @@ class AppState extends ChangeNotifier {
     }
     loading = false;
     notifyListeners();
+  }
+
+  /// When the channel list last came from the provider.
+  DateTime? loadedAt;
+
+  /// Gets new channels and playlists without clearing the screen or signing you out.
+  /// False (and nothing changes) when the provider doesn't answer.
+  Future<bool> quietRefresh() async {
+    final a = acc;
+    if (a == null || sample || loading || offline || error != null) return false;
+    try {
+      await _signIn(a);
+      final results = await Future.wait([client!.categories(), client!.channels()]);
+      final groups = results[0] as List<ChannelGroup>;
+      final ch = results[1] as List<Channel>;
+      if (ch.isEmpty || acc?.key != a.key || loading) return false;
+      await followByName(a, groups, ch);
+      cats = groups;
+      byId = {for (final c in ch) c.id: c};
+      _takeLineup(a, ch);
+      channels = ch;
+      loadedAt = DateTime.now();
+      unawaited(_saveLineup(a, groups, ch));
+      fullGuide = {};
+      fullGuideLoaded = false;
+      Future.delayed(const Duration(seconds: 8), loadFullGuide);
+      refreshGuide();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// A provider that rebuilds its service can give every channel a new number. Favorites, hidden
+  /// channels, locks and the rest are remembered by name as well, and moved to the new numbers.
+  /// Anything that hasn't come back yet is set aside until it does.
+  @visibleForTesting
+  Future<void> followByName(Account a, List<ChannelGroup> groups, List<Channel> ch) async {
+    if (ch.isEmpty) return;
+    final k = a.key;
+    Map<String, String> names(String key) {
+      try {
+        return {for (final e in (jsonDecode(_prefs.getString(key) ?? '{}') as Map).entries) '${e.key}': '${e.value}'};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    final chNames = names('names_$k'), grNames = names('groupnames_$k');
+    // the first time: the names come from the list saved before this one
+    final saved = <String, String>{}, savedGroups = <String, String>{};
+    try {
+      final f = await _lineupFile(a);
+      if (f != null && await f.exists()) {
+        final j = jsonDecode(await f.readAsString()) as Map;
+        for (final c in j['ch'] as List) {
+          saved['${c[0]}'] = '${c[2]}';
+        }
+        for (final c in j['cats'] as List) {
+          savedGroups['${c[0]}'] = '${c[1]}';
+        }
+      }
+    } catch (_) {}
+
+    List<String> list(String key) => _prefs.getStringList(key) ?? const <String>[];
+    Object? json(String key, Object empty) {
+      try {
+        return jsonDecode(_prefs.getString(key) ?? '') ?? empty;
+      } catch (_) {
+        return empty;
+      }
+    }
+
+    final renames = json('renames_$k', {}) as Map;
+    final reminders = json('reminders_$k', []) as List;
+    final watched = [for (final x in list('watched_$k')) x.split(':')];
+    final last = _prefs.getInt('last_$k');
+    final used = <String>{
+      for (final key in ['favs_$k', 'favorder_$k', 'hiddench_$k', 'recent_$k']) ...list(key),
+      for (final w in watched) w.first,
+      for (final key in renames.keys) '$key',
+      for (final r in reminders) '${(r as Map)['ch']}',
+      if (last != null) '$last',
+    };
+
+    // one rule for channels and playlists: old number -> number to use from now on
+    Map<String, String> moves(Set<String> ids, Map<String, String> known, Map<String, String> before, Map<String, String> now) {
+      final byName = <String, String>{};
+      now.forEach((id, n) => byName.putIfAbsent(n.toLowerCase(), () => id));
+      for (final id in ids) {
+        final n = known[id] ?? before[id];
+        if (n != null) known[id] = n;
+      }
+      var same = 0, other = 0, moved = 0;
+      for (final id in ids) {
+        final n = known[id]?.toLowerCase();
+        if (n == null) continue;
+        if (now[id]?.toLowerCase() == n) {
+          same++;
+        } else {
+          if (now.containsKey(id)) other++;
+          if (byName.containsKey(n)) moved++;
+        }
+      }
+      // renumbered, or only a few names tidied up by the provider?
+      final rebuilt = moved > 0 || other > same;
+      final out = <String, String>{}, kept = <String, String>{};
+      var spare = DateTime.now().microsecondsSinceEpoch;
+      for (final id in ids) {
+        final n = known[id];
+        var to = id;
+        if (n != null && now[id]?.toLowerCase() != n.toLowerCase()) {
+          final hit = byName[n.toLowerCase()];
+          if (hit != null) {
+            to = hit;
+          } else if (rebuilt && now.containsKey(id)) {
+            to = '${-(spare++)}'; // its old number belongs to a different channel now
+          }
+        }
+        out[id] = to;
+        final name = to == id && !rebuilt ? (now[id] ?? n) : (n ?? now[to]);
+        if (name != null) kept[to] = name;
+      }
+      known
+        ..clear()
+        ..addAll(kept);
+      return out;
+    }
+
+    final to = moves(used, chNames, saved, {for (final c in ch) '${c.id}': c.name});
+    String m(String id) => to[id] ?? id;
+    for (final key in ['favs_$k', 'favorder_$k', 'hiddench_$k', 'recent_$k']) {
+      if (_prefs.containsKey(key)) await _prefs.setStringList(key, [for (final x in list(key)) m(x)]);
+    }
+    if (watched.isNotEmpty) {
+      await _prefs.setStringList('watched_$k', [for (final w in watched) '${m(w.first)}:${w.last}']);
+    }
+    if (renames.isNotEmpty) {
+      await _prefs.setString('renames_$k', jsonEncode({for (final e in renames.entries) m('${e.key}'): e.value}));
+    }
+    if (reminders.isNotEmpty) {
+      await _prefs.setString('reminders_$k',
+          jsonEncode([for (final r in reminders) {...r as Map, 'ch': int.parse(m('${r['ch']}'))}]));
+    }
+    if (last != null) await _prefs.setInt('last_$k', int.parse(m('$last')));
+    await _prefs.setString('names_$k', jsonEncode(chNames));
+
+    final usedGroups = <String>{...list('hidden_$k'), ...list('locks_$k')};
+    final toGroup = moves(usedGroups, grNames, savedGroups, {for (final c in groups) c.id: c.name});
+    for (final key in ['hidden_$k', 'locks_$k']) {
+      if (_prefs.containsKey(key)) await _prefs.setStringList(key, [for (final x in list(key)) toGroup[x] ?? x]);
+    }
+    await _prefs.setString('groupnames_$k', jsonEncode(grNames));
   }
 
   /// Counts the groups and brings back everything you set up for this subscription.
