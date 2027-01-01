@@ -1948,14 +1948,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           final at = _warmths.keys.toList().indexOf(app.opt('warmth', 'standard'));
           app.setOpt('warmth', _warmths.keys.elementAt(d < 0 ? math.max(0, at - 1) : (at + 1) % _warmths.length));
         }, ok: 'Change', help: 'Makes the app\'s own colors warmer or cooler on this device. Your shows are not changed.'),
-        _SetItem('Opening sound', const {'streaming': 'Streaming', 'off': 'Off'}[app.opt('introsound', 'cinematic')] ?? 'Cinematic', (d) {
-          _cycle('introsound', 'cinematic', const ['cinematic', 'streaming', 'off'], d);
-          _introSample(app.opt('introsound', 'cinematic'));
+        _SetItem('Opening sound', app.opt('introsound', 'warm') == 'off' ? 'Off' : 'Warm swell', (d) {
+          app.setOpt('introsound', app.opt('introsound', 'warm') == 'off' ? 'warm' : 'off');
+          _introSample(app.opt('introsound', 'warm'));
         },
             ok: 'Change',
             help: 'The sound you hear when GateCity TV opens.',
-            open: () => _openPick('Opening sound', const {'cinematic': 'Cinematic', 'streaming': 'Streaming', 'off': 'Off'},
-                    () => app.opt('introsound', 'cinematic'), (k) {
+            open: () => _openPick('Opening sound', const {'warm': 'Warm swell', 'off': 'Off'},
+                    () => app.opt('introsound', 'warm') == 'off' ? 'off' : 'warm', (k) {
                   app.setOpt('introsound', k);
                   _introSample(k);
                 })),
@@ -2128,7 +2128,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   void _introSample(String w) {
     if (w == 'off') return;
     final p = Player();
-    p.open(Media('asset:///assets/intro_$w.wav'));
+    p.open(Media('asset:///assets/intro_warm.wav'));
     Future.delayed(const Duration(seconds: 4), p.dispose);
   }
 

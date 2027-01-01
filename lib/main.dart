@@ -128,14 +128,12 @@ class _IntroGateState extends State<IntroGate> with SingleTickerProviderStateMix
   Future<void> _playSound() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      var which = prefs.getString('opt_introsound') ?? 'cinematic';
-      if (which == 'off') return;
-      if (which != 'streaming') which = 'cinematic';
+      if (prefs.getString('opt_introsound') == 'off') return;
       if (!mounted || done) return; // already skipped
       final p = Player();
       _sound = p;
       await p.setVolume(80);
-      await p.open(Media('asset:///assets/intro_$which.wav'));
+      await p.open(Media('asset:///assets/intro_warm.wav'));
       Future.delayed(const Duration(seconds: 6), () {
         if (!identical(_sound, p)) return; // skipped, so it's already gone
         p.dispose();
