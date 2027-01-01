@@ -576,6 +576,38 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byWidgetPredicate((w) => w is ShelfCard && w.focused && w.ch.id == 5 && w.number == 105), findsOneWidget);
     await saveShot(tester, shotKey, 'sample-favorites');
+    // Tonight: at the top of the menu, your favorites now and next
+    Future<void> key(LogicalKeyboardKey k) async {
+      await tester.sendKeyEvent(k);
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    // two Backs close together count as one, so wait a moment between them
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await key(LogicalKeyboardKey.escape); // favorites row, full screen, then the menu
+    }
+    await key(LogicalKeyboardKey.arrowUp);
+    await key(LogicalKeyboardKey.arrowUp);
+    await saveShot(tester, shotKey, 'tonight-menu');
+    await key(LogicalKeyboardKey.enter);
+    expect(find.text('Tonight'), findsOneWidget);
+    expect(find.text('On now on your favorites'), findsOneWidget);
+    expect(find.text('Coming next'), findsOneWidget);
+    await saveShot(tester, shotKey, 'tonight');
+    await key(LogicalKeyboardKey.arrowRight);
+    await key(LogicalKeyboardKey.arrowDown);
+    await key(LogicalKeyboardKey.enter);
+    expect(demo.reminders.length, 1);
+    await saveShot(tester, shotKey, 'tonight-next');
+    await tester.pump(const Duration(seconds: 5));
+    await key(LogicalKeyboardKey.arrowUp);
+    await key(LogicalKeyboardKey.enter); // watch what's on
+    expect(find.text('Coming next'), findsNothing);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await saveShot(tester, shotKey, 'tonight-watch');
+    expect(find.text('LIVE'), findsOneWidget);
     demo.favs.add(3);
     expect(app.favs, {1, 2});
     expect(tester.takeException(), isNull);
