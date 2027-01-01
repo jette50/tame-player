@@ -60,5 +60,4 @@ flutter:
     - assets/logo.png
     - assets/logo_large.png
     - assets/fav.png
-    - assets/intro_cinematic.wav
-    - assets/intro_streaming.wav
+    - assets/intro_warm.wav

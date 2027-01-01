@@ -1191,6 +1191,34 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     });
   }
 
+  /// Left open on the TV for hours: pick up new channels and playlists on the way back, quietly.
+  Future<void> _freshenOnReturn() async {
+    final at = app.loadedAt;
+    if (at == null || DateTime.now().difference(at) < const Duration(hours: 4)) return;
+    if ((area != Area.guide && area != Area.full) || _moving != null || _inMulti) return;
+    final on = playing;
+    if (!await app.quietRefresh() || !mounted) return;
+    // the channel you're on stays, even if the provider just dropped it
+    if (on != null && app.byId[on.id]?.name != on.name) {
+      final moved = app.channels.where((c) => c.name == on.name);
+      if (moved.isNotEmpty) {
+        playingId = moved.first.id;
+      } else {
+        app.byId.putIfAbsent(on.id, () => on);
+      }
+    }
+    final keep = cur?.id;
+    setState(() {
+      final i = allCats.indexWhere((c) => c.id == _catId);
+      catIdx = i < 0 ? 0 : i;
+      _catId = allCats[catIdx].id;
+      list = app.listFor(allCats[catIdx]);
+      final r = list.indexWhere((c) => c.id == keep);
+      row = clampI(r < 0 ? row : r, 0, list.isEmpty ? 0 : list.length - 1);
+      _fixTop();
+    });
+  }
+
   /// Another app came to the front: let go of the channel, or it would keep playing behind it and use
   /// one of your screens. It starts again when you're back.
   @override
@@ -1204,6 +1232,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       } else {
         _lookOnReturn();
       }
+      _freshenOnReturn();
       TvBridge.backOn().then((v) {
         if (mounted) setState(() => _backOn = v);
       });
@@ -1270,6 +1299,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   static String _shiftName(int h) => h == 0 ? 'Normal' : '${h.abs()} hour${h.abs() == 1 ? '' : 's'} ${h > 0 ? 'later' : 'earlier'}';
+
+  /// Something the guide can show or not: an open or closed eye says which.
+  _SetItem _eyeRow(String label, String key, String help) {
+    final on = app.opt(key, 'on') == 'on';
+    return _SetItem(label, '', (d) => app.setOpt(key, on ? 'off' : 'on'), eye: on, help: help, ok: on ? 'Hide' : 'Show');
+  }
 
   _SetItem _choice(String label, String key, String def, Map<String, String> opts, {String help = '', bool engine = false, bool reopen = false}) {
     void apply() {
@@ -1577,7 +1612,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         return [
           for (final e in _pickOpts.entries)
             _SetItem(e.value, e.key == _pickCur() ? '✓' : '', (d) => _pickSet(e.key), button: true),
-          if (_picking) _SetItem.note('Watch the preview change as you pick. If the channel already fills the box, some of these look the same.'),
+          if (_picking) _SetItem.note(app.sample
+              ? 'The sample guide has no video, so you won\'t see a difference here.'
+              : 'You\'ll see a difference only when a show has black bars.'),
         ];
       case 'show':
         {
@@ -1818,7 +1855,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140),
                 child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(17, c: quiet))),
           ],
-          if (it.change != null) ...[const SizedBox(width: 8), Text('›', style: ts(20, c: quiet))],
+          if (it.eye case final open?)
+            Icon(open ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 24,
+                semanticLabel: open ? '${it.label} showing' : '${it.label} hidden', color: open ? ink : quiet)
+          else if (it.change != null) ...[const SizedBox(width: 8), Text('›', style: ts(20, c: quiet))],
         ]),
       );
     }
@@ -1908,14 +1948,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           final at = _warmths.keys.toList().indexOf(app.opt('warmth', 'standard'));
           app.setOpt('warmth', _warmths.keys.elementAt(d < 0 ? math.max(0, at - 1) : (at + 1) % _warmths.length));
         }, ok: 'Change', help: 'Makes the app\'s own colors warmer or cooler on this device. Your shows are not changed.'),
-        _SetItem('Opening sound', const {'streaming': 'Streaming', 'off': 'Off'}[app.opt('introsound', 'cinematic')] ?? 'Cinematic', (d) {
-          _cycle('introsound', 'cinematic', const ['cinematic', 'streaming', 'off'], d);
-          _introSample(app.opt('introsound', 'cinematic'));
+        _SetItem('Opening sound', app.opt('introsound', 'warm') == 'off' ? 'Off' : 'Warm swell', (d) {
+          app.setOpt('introsound', app.opt('introsound', 'warm') == 'off' ? 'warm' : 'off');
+          _introSample(app.opt('introsound', 'warm'));
         },
             ok: 'Change',
             help: 'The sound you hear when GateCity TV opens.',
-            open: () => _openPick('Opening sound', const {'cinematic': 'Cinematic', 'streaming': 'Streaming', 'off': 'Off'},
-                    () => app.opt('introsound', 'cinematic'), (k) {
+            open: () => _openPick('Opening sound', const {'warm': 'Warm swell', 'off': 'Off'},
+                    () => app.opt('introsound', 'warm') == 'off' ? 'off' : 'warm', (k) {
                   app.setOpt('introsound', k);
                   _introSample(k);
                 })),
@@ -1923,10 +1963,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       case 1:
         return [
       _SetItem('Choose favorites', '${app.favs.length} saved  ›', (d) => _openMany(false), button: true, help: 'Pick the channels you watch the most.'),
-      _SetItem('Order my favorites', app.favs.isEmpty ? 'No favorites yet' : '›', (d) => app.favs.isEmpty ? _toast(_noFavs) : _openOrder(), button: true, help: 'Put your favorites in the order you want: 1, 2, 3.'),
-      _SetItem('Show or hide playlists', '${app.hiddenGroups.length} hidden  ›', (d) => _openPage('groups', idx: 0),
+      _SetItem('Reorder favorites', app.favs.isEmpty ? 'No favorites yet' : '›', (d) => app.favs.isEmpty ? _toast(_noFavs) : _openOrder(), button: true, help: 'Put your favorites in the order you want: 1, 2, 3.'),
+      _SetItem('Show or hide playlists', app.hiddenGroups.isEmpty ? '›' : '${app.hiddenGroups.length} hidden  ›', (d) => _openPage('groups', idx: 0),
           button: true, help: 'Take playlists you never watch out of the side menu. You can also hold OK on one in the side menu.'),
-      _SetItem('Hide channels', '${app.hiddenCh.length} hidden  ›', (d) => _openMany(true), button: true, help: 'Take channels you never watch out of the guide.'),
+      _SetItem('Hide channels', app.hiddenCh.isEmpty ? '›' : '${app.hiddenCh.length} hidden  ›', (d) => _openMany(true), button: true, help: 'Take channels you never watch out of the guide.'),
         _SetItem.header('Guide'),
         _choice('Channel order', 'sort', 'provider', const {'provider': 'By number', 'az': 'A to Z'},
             help: 'How channels are lined up. Your own order in Favorites stays.'),
@@ -1941,9 +1981,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   for (var i = 1; i <= 6; i++) '-$i': _shiftName(-i),
                   if (sh.abs() > 6) '$sh': _shiftName(sh),
                 }, () => '${app.shiftHours}', (k) => app.setOpt('shift', k))),
-        _choice('Channel numbers', 'nums', 'on', const {'on': 'Shown', 'off': 'Hidden'}, help: 'The numbers beside the channel names.'),
-        _choice('Channel logos', 'logos', 'on', const {'on': 'Shown', 'off': 'Hidden'}, help: 'The pictures beside the channel names.'),
-        _choice('Program times', 'celltimes', 'on', const {'on': 'Shown', 'off': 'Hidden'}, help: 'The start and end time under each show.'),
+        _eyeRow('Channel numbers', 'nums', 'The numbers beside the channel names.'),
+        _eyeRow('Channel logos', 'logos', 'The pictures beside the channel names.'),
+        _eyeRow('Program times', 'celltimes', 'The start and end time under each show.'),
         _SetItem('Clock', app.use24 ? '24-hour' : '12-hour', (d) => app.setUse24(!app.use24), ok: 'Change', help: '12-hour says 8:00 PM. 24-hour says 20:00.'),
         _SetItem.header('History and favorites'),
         _SetItem('Clear recent channels', app.recent.length == 1 ? '1 channel' : '${app.recent.length} channels', (d) {
@@ -1958,7 +1998,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             help: 'Fit shows everything. Fill and Zoom take away black bars. Stretch pulls the picture to the edges.'),
         _SetItem.header('Sound and captions'),
         _choice('Preferred audio language', 'alang', 'eng,en',
-            const {'eng,en': 'English', 'spa,es': 'Spanish', 'fre,fra,fr': 'French', 'por,pt': 'Portuguese', 'kor,ko': 'Korean', 'chi,zho,zh': 'Chinese', '': 'Any'},
+            const {'eng,en': 'English', 'spa,es': 'Spanish', 'fre,fra,fr': 'French', 'por,pt': 'Portuguese', 'kor,ko': 'Korean', 'chi,zho,zh': 'Chinese'},
             engine: true, help: 'The language you hear when a channel or movie has more than one.'),
         _choice('Default captions', 'subs', 'no', const {'no': 'Off', 'auto': 'On'},
             engine: true, help: 'Shows the words on the screen when a channel or movie has them.'),
@@ -1995,16 +2035,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               .push(MaterialPageRoute(builder: (_) => LoginScreen(app: app, editIndex: app.active)))
               .then((_) => _focus.requestFocus());
         }, button: true, ok: 'Change', help: 'Use this if your provider sends you a new address or password. Your favorites and settings stay.'),
-      _SetItem('Get the latest channels', '', (d) {
+      _SetItem('Refresh playlists and guide', '', (d) {
         _closeSettings();
-        app.openAccount(app.active);
-      }, button: true, ok: 'Update', help: 'Use this if a channel is missing or your provider added new ones.'),
-      _SetItem('Update the TV guide', '', (d) {
-        app.refreshGuide();
-        _toast('Updating the TV guide');
-      }, button: true, ok: 'Update', help: 'Use this if the shows listed are wrong or missing.'),
-      _SetItem('Fix connection problems', '', (d) => _fixConnection(),
-          button: true, ok: 'Refresh connection', help: 'Starts a fresh connection to your provider. Use this if channels stop playing or won\'t load.'),
+        app.openAccount(app.active).then((_) => app.refreshGuide());
+      }, button: true, ok: 'Refresh', help: 'Gets new channels, playlists and show times. You stay signed in.'),
       _SetItem('Add a subscription', '', (d) {
         _closeSettings();
         _addAccount();
@@ -2094,25 +2128,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   void _introSample(String w) {
     if (w == 'off') return;
     final p = Player();
-    p.open(Media('asset:///assets/intro_$w.wav'));
+    p.open(Media('asset:///assets/intro_warm.wav'));
     Future.delayed(const Duration(seconds: 4), p.dispose);
-  }
-
-  Future<void> _fixConnection() async {
-    final ch = playing;
-    _closeSettings();
-    _stopPlay();
-    _retryTimer?.cancel();
-    _toast('Starting a fresh connection');
-    final err = await app.reconnect();
-    if (!mounted) return;
-    if (err != null) return _toast(err);
-    _toast('★ You\'re connected');
-    if (ch != null && playingId == ch.id) {
-      _retries = 0;
-      _startPlayer();
-      _open();
-    }
   }
 
   Future<void> _saveBackup() async {
@@ -4739,8 +4756,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.unfold_more_rounded, size: 22 * s, color: TameText.gold))
           else ...[
             if (here) Padding(padding: const EdgeInsets.only(left: 5), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 17 * s, color: ink))),
-            if (app.favs.contains(ch.id)) Padding(padding: const EdgeInsets.only(left: 5), child: FavMark(size: 15 * s, color: channelFocus ? ink : null)),
             if (ch.catchup) Padding(padding: const EdgeInsets.only(left: 5), child: Icon(Icons.history_rounded, semanticLabel: 'Catch-up available', size: 14 * s, color: subInk)),
+            // the bookmark's place is kept on every row, so both marks stay in straight columns
+            Padding(padding: const EdgeInsets.only(left: 5), child: Visibility(visible: app.favs.contains(ch.id), maintainSize: true, maintainAnimation: true, maintainState: true, child: FavMark(size: 15 * s, color: channelFocus ? ink : null))),
           ],
         ]),
       ),
@@ -5600,7 +5618,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           'quick': 'Menu',
                           'advanced': 'Advanced settings',
                           'groups': 'Show or hide playlists',
-                          'favorder': 'Order my favorites',
+                          'favorder': 'Reorder favorites',
                           'hiddench': 'Hidden channels',
                           'mgroups': _manyTitle,
                           'mch': _manyTitle,

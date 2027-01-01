@@ -90,7 +90,6 @@ class MainActivity : FlutterActivity() {
                 "cacheDir" -> result.success(cacheDir.path)
                 "canInstall" -> result.success(android.os.Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls())
                 "mayInstall" -> result.success(mayInstall())
-                "install" -> background(result) { install(call.arguments as String) }
                 "installAsk" -> result.success(installAsk(call.arguments as String))
                 "saveBackup" -> background(result) { saveBackup(call.arguments as String) }
                 "readBackup" -> readBackup(result)
@@ -116,15 +115,6 @@ class MainActivity : FlutterActivity() {
         val s = android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES
         if (!start(Intent(s, Uri.parse("package:$packageName")))) start(Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))
         return false
-    }
-
-    /** Android 12 and newer let an app update itself without a second "Update?" question. */
-    private fun install(path: String): Boolean {
-        if (android.os.Build.VERSION.SDK_INT < 31) return installAsk(path)
-        return try {
-            InstallReceiver.commit(applicationContext, java.io.File(path))
-            true
-        } catch (e: Exception) { installAsk(path) }
     }
 
     /** The box's own install screen, which always asks first. */
