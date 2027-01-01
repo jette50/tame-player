@@ -161,9 +161,9 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                 child: DefaultTextStyle(
                   style: ts(16),
                   child: Stack(children: [
-                    const Positioned.fill(
+                    Positioned.fill(
                       child: DecoratedBox(
-                        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF383B42), Color(0xFF22242A)])),
+                        decoration: BoxDecoration(gradient: widget.look.shade),
                       ),
                     ),
                     Positioned(left: 60, top: 40, child: Text('Apps', style: ts(40, w: FontWeight.w700, c: Colors.white))),

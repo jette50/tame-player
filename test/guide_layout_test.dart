@@ -254,7 +254,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final shotKey = GlobalKey();
-    await tester.pumpWidget(MaterialApp(home: RepaintBoundary(key: shotKey, child: RemotePage(
+    await tester.pumpWidget(MaterialApp(home: RepaintBoundary(key: shotKey, child: RemotePage(background: TameLook.byId['espresso']!.shade, 
       button: 'ok', held: false, shield: true, onLeave: () {}, onButton: (button, held) {},
     ))));
     await tester.pump();
@@ -269,20 +269,20 @@ void main() {
     }
     for (final (button, name) in const [('right', 'remote-onn-right'), ('ok', 'remote-onn-ok')]) {
       final onnKey = GlobalKey();
-      await tester.pumpWidget(MaterialApp(home: RepaintBoundary(key: onnKey, child: RemotePage(
+      await tester.pumpWidget(MaterialApp(home: RepaintBoundary(key: onnKey, child: RemotePage(background: TameLook.byId['espresso']!.shade, 
         key: ValueKey(name), button: button, held: false, shield: false, onLeave: () {}, onButton: (button, held) {},
       ))));
       await tester.pump();
       await saveShot(tester, onnKey, name);
     }
-    await tester.pumpWidget(MaterialApp(home: RemotePage(
+    await tester.pumpWidget(MaterialApp(home: RemotePage(background: TameLook.byId['espresso']!.shade, 
       key: const ValueKey('onn-held'), button: 'ok', held: true, shield: false, onLeave: () {}, onButton: (button, held) {},
     )));
     await tester.pump();
     expect(find.text('Hold'), findsOneWidget);
     expect(find.textContaining('press Left, then OK'), findsOneWidget);
     expect(find.text('Player options'), findsOneWidget);
-    expect(find.text('Add a poster to My List (when browsing)'), findsOneWidget);
+    expect(find.text('Open a title\'s menu (when browsing)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -520,7 +520,7 @@ void main() {
     app.dispose();
   });
 
-  testWidgets('down screen: big tiles, and a sample guide that touches nothing of yours', (tester) async {
+  testWidgets('down screen: big tiles; made-up channels touch nothing of yours', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1920, 1080);
     addTearDown(tester.view.resetPhysicalSize);
@@ -535,16 +535,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: ThemeData.dark(),
       home: RepaintBoundary(key: shotKey, child: LiveScreen.forGuideTest(app: app, preview: const SizedBox()))));
     await tester.pump(const Duration(milliseconds: 500));
-    for (final t in ['Try again', 'Sample guide', 'Menu', 'Settings']) {
+    for (final t in ['Try again', 'Menu', 'Settings']) {
       expect(find.text(t), findsWidgets);
     }
     await tester.runAsync(() => precacheImage(const AssetImage('assets/logo.png'), shotKey.currentContext!));
     await tester.pump();
     await saveShot(tester, shotKey, 'down-screen');
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump();
-    final demo = sampleGuide.value!;
+    expect(find.text('Sample guide'), findsNothing);
+    final demo = AppState.sample(app);
     expect(demo.sample, isTrue);
     expect(demo.channels.length, 12);
     // the first screen has to be gone before the sample one starts
@@ -621,7 +619,6 @@ void main() {
     expect(app.favs, {1, 2});
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-    sampleGuide.value = null;
     demo.dispose();
     app.dispose();
   });

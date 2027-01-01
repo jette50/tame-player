@@ -32,11 +32,6 @@ enum Area { guide, menu, full, settings, dialog, input, side, tonight }
 
 const double kChW = 308;
 const Color _gold = Color(0xFFE8C57A); // playlist and page headings
-// Soft charcoal for Settings, the menu and the side panels, the same on every color theme.
-// Three colors: the soft list ends blend between them.
-const LinearGradient _charcoal = LinearGradient(
-    begin: Alignment.topCenter, end: Alignment.bottomCenter,
-    colors: [Color(0xFF3B3E44), Color(0xFF35383E), Color(0xFF2F3237)], stops: [0, .45, 1]);
 const double _guideInset = 48;
 const double _heroTop = 30;
 // Keep the filters fixed below the preview, then leave a separate clear gap
@@ -996,10 +991,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   void _quit() {
-    if (app.sample) {
-      sampleGuide.value = null;
-      return;
-    }
     app.keepQuiet('view', _leftFull ? 'full' : 'guide');
     _stopPlay();
     if (Platform.isAndroid || Platform.isIOS) {
@@ -2873,7 +2864,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       if (a == 'up' || a == 'menu') return _openGuideMenu();
       if (app.error != null) {
         _guideIn = 0; // you're choosing, so the guide doesn't open by itself
-        if (a == 'left' || a == 'right') setState(() => _downSel = clampI(_downSel + (a == 'left' ? -1 : 1), 0, 3));
+        if (a == 'left' || a == 'right') {
+          final l = _downTiles;
+          setState(() => _downSel = l[clampI(l.indexOf(_downSel) + (a == 'left' ? -1 : 1), 0, l.length - 1)]);
+        }
         if (a == 'ok') _downPick(_downSel);
         // Back goes to Settings (Exit is in the menu)
         if (a == 'back') _openSettings();
@@ -3553,6 +3547,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Widget _remoteGuide() => Positioned.fill(
         child: RemotePage(
           button: _remBtn,
+          background: _sideGrad,
           held: _remHeld,
           shield: _maker.toLowerCase().contains('nvidia'),
           onLeave: () => _act('back'),
@@ -4123,7 +4118,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   int get _warmth => const {'cooler': -1, 'warmer': 1}[app.opt('warmth', 'standard')] ?? 0;
-  LinearGradient get _sideGrad => TameLook.warmGradient(_charcoal, _warmth);
+  LinearGradient get _sideGrad => TameLook.warmGradient(_guideLook.shade, _warmth);
 
   static final Map<String, TameLook> _looks = {}; // worked out once, not on every frame
   // a TV gets its own, darker and richer colors
@@ -5928,12 +5923,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     });
   }
 
+  List<int> get _downTiles => [0, if (app.hasSaved) 1, 2, 3];
+
   void _downPick(int i) {
     switch (i) {
       case 0:
         app.openAccount(app.active);
       case 1:
-        app.hasSaved ? _openSaved() : sampleGuide.value = AppState.sample(app);
+        if (app.hasSaved) _openSaved();
       case 2:
         _openGuideMenu();
       case 3:
@@ -5944,7 +5941,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Widget _downScreen(String title, String about) {
     final tiles = [
       (Icons.refresh_rounded, 'Try again'),
-      app.hasSaved ? (Icons.view_list_rounded, 'Your guide') : (Icons.view_quilt_outlined, 'Sample guide'),
+      (Icons.view_list_rounded, 'Your guide'), // only when there's a saved channel list
       (Icons.menu_rounded, 'Menu'),
       (Icons.settings_outlined, 'Settings'),
     ];
@@ -5993,7 +5990,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 ),
               ]),
             ),
-            Row(children: [tile(0), const SizedBox(width: 36), tile(1), const SizedBox(width: 36), tile(2), const SizedBox(width: 36), tile(3)]),
+            Row(children: [
+              for (final i in _downTiles) ...[if (i != 0) const SizedBox(width: 36), tile(i)],
+            ]),
           ]),
         ),
       ),
@@ -6013,7 +6012,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                   : ('Your TV service is down right now', 'Your internet is fine. $name isn\'t answering. We\'ll keep trying, and your channels come back by themselves.');
       return Positioned.fill(
         child: Container(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3C3F46), Color(0xFF2D3036)])),
+          decoration: BoxDecoration(gradient: _sideGrad),
           child: _downScreen(title, about),
         ),
       );

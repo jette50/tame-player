@@ -62,7 +62,11 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
   final Set<String> _loading = {}, _failed = {};
   final List<String> _queue = [];
 
-  String zone = 'rows'; // top | menu | rows | search | detail
+  String zone = 'rows'; // top | menu | rows | search | detail | hold
+  // the small menu you get by holding OK on a title
+  VodItem? _holdItem;
+  String _holdFrom = 'rows';
+  int _holdIdx = 0;
   String _detailFrom = 'rows';
   int topIdx = 0; // 0 = drop-down, 1 = search
   String choice = 'all', choiceLabel = 'All';
@@ -95,6 +99,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
   bool _held = false;
 
   static const int cols = 7;
+  double get wideW => cardH * 1.75; // the title you're on, opened out
   static const double side = 48, gap = 20;
   double get cardW => (sw - side * 2 - gap * (cols - 1)) / cols;
   double get cardH => cardW * 1.44;
@@ -547,6 +552,8 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
           return i < 0 || i + 1 >= all.length ? null : _playOf(v, all[i + 1]);
         },
         started: () {
+          final last = int.tryParse(e.id);
+          if (last != null) app.setVodPos('last${v.id}', last);
           // the list behind follows along
           final s = seasons.indexOf(e.season);
           if (s < 0) return;
@@ -572,8 +579,91 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
 
   void _toggleList(VodItem v) {
     final had = app.inMyList(v);
-    app.toggleMyList(v);
+    _stayOnRow(() => app.toggleMyList(v));
     _say(had ? 'Removed from My List' : 'Added to My List');
+  }
+
+  /// My List and Continue Watching come and go above you: stay on the row you were on.
+  void _stayOnRow(VoidCallback change) {
+    final before = _rows;
+    final key = before.isEmpty ? null : before[_cl(row, 0, before.length - 1)].key;
+    change();
+    final after = _rows;
+    final i = after.indexWhere((r) => r.key == key);
+    setState(() => row = i >= 0 ? i : _cl(row, 0, math.max(0, after.length - 1)));
+    _wantRows();
+    _heroSoon();
+  }
+
+  // ---------------------------------------------------------------- hold OK
+
+  void _openHold(VodItem v) => setState(() {
+        _holdFrom = zone == 'search' ? 'search' : 'rows';
+        _holdItem = v;
+        _holdIdx = 0;
+        zone = 'hold';
+      });
+
+  List<(String, VoidCallback)> get _holdChoices {
+    final v = _holdItem!;
+    final watching = app.watching(series).any((x) => x.id == v.id);
+    final canResume = series ? app.vodPos('last${v.id}') > 0 : app.vodPos('m${v.id}') > 30;
+    return [
+      if (watching && canResume) ('Resume', () => unawaited(_resume(v))),
+      if (watching)
+        (
+          'Remove from Continue Watching',
+          () {
+            _stayOnRow(() => app.removeWatching(v));
+            _say('Removed from Continue Watching');
+          }
+        ),
+      (app.inMyList(v) ? 'Remove from My List' : 'Add to My List', () => _toggleList(v)),
+      ('Details', () => _openDetail(v)),
+    ];
+  }
+
+  Future<void> _resume(VodItem v) async {
+    if (!series) {
+      final key = 'm${v.id}';
+      sel = v;
+      return _play(VodPlay(client!.movieUrl(v.id, v.ext), v.title, 'Movie', key, startAt: app.vodPos(key), capKey: key));
+    }
+    // a show: open its page, then go straight to the episode you were on
+    await _showDetail(v);
+    if (!mounted || sel != v || zone != 'detail') return;
+    final last = '${app.vodPos('last${v.id}')}';
+    for (var s = 0; s < seasons.length; s++) {
+      final i = (episodes[seasons[s]] ?? const <Episode>[]).indexWhere((e) => e.id == last);
+      if (i < 0) continue;
+      setState(() {
+        seasonIdx = s;
+        epIdx = i;
+        epTop = math.max(0, i - 2);
+      });
+      return _playEpisode(_eps[i]);
+    }
+  }
+
+  void _holdPick(int i) {
+    final l = _holdChoices;
+    final run = l[_cl(i, 0, l.length - 1)].$2;
+    setState(() => zone = _holdFrom);
+    run();
+  }
+
+  void _holdAct(String a) {
+    final n = _holdChoices.length;
+    switch (a) {
+      case 'up':
+        setState(() => _holdIdx = math.max(0, _holdIdx - 1));
+      case 'down':
+        setState(() => _holdIdx = _cl(_holdIdx + 1, 0, n - 1));
+      case 'ok':
+        _holdPick(_holdIdx);
+      case 'back':
+        setState(() => zone = _holdFrom);
+    }
   }
 
   // ---------------------------------------------------------------- search
@@ -699,7 +789,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
         k == LogicalKeyboardKey.numpadEnter ||
         k == LogicalKeyboardKey.gameButtonA ||
         k == LogicalKeyboardKey.space) {
-      // a press opens it; holding it adds it to My List
+      // a press opens it; holding it brings up its menu
       if (e is KeyDownEvent) {
         _okDown = DateTime.now();
         _held = false;
@@ -751,7 +841,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
       if (now.difference(_lastBack).inMilliseconds < 250) return;
       _lastBack = now;
     }
-    if (a == 'search' && zone != 'detail') return _openSearch();
+    if (a == 'search' && zone != 'detail' && zone != 'hold') return _openSearch();
     switch (zone) {
       case 'top':
         switch (a) {
@@ -791,6 +881,8 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
         _foundAct(a);
       case 'detail':
         _detailAct(a);
+      case 'hold':
+        _holdAct(a);
     }
   }
 
@@ -832,7 +924,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
           _want(g);
         }
       case 'hold':
-        if (n > 0) _toggleList(r.items![c]);
+        if (n > 0) return _openHold(r.items![c]);
       case 'back':
         setState(() {
           zone = 'top';
@@ -862,7 +954,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
       case 'ok':
         if (n > 0) _openDetail(found[_cl(foundIdx, 0, n - 1)]);
       case 'hold':
-        if (n > 0) _toggleList(found[_cl(foundIdx, 0, n - 1)]);
+        if (n > 0) _openHold(found[_cl(foundIdx, 0, n - 1)]);
       case 'back':
         _closeSearch();
     }
@@ -986,18 +1078,66 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
         ),
       );
 
-  Widget _stage() => Stack(clipBehavior: Clip.hardEdge, children: [
-        _backdrop(),
-        if (zone != 'search' && zone != 'detail' || (zone == 'detail' && _detailFrom == 'rows')) ...[
-          _hero(),
-          Positioned(left: 0, right: 0, top: heroH, bottom: 0, child: ClipRect(child: _rowsView())),
-          _top(),
-        ],
-        if (zone == 'search' || (zone == 'detail' && _detailFrom == 'search')) _searchView(),
-        if (zone == 'menu') _menu(),
-        if (zone == 'detail' && sel != null) _detail(),
-        NoteSpot(toast?.replaceFirst(RegExp(r'^(●|▶|★|❚❚|♥|♡)\s*'), '')),
-      ]);
+  Widget _stage() {
+    final under = zone == 'hold' ? _holdFrom : zone; // what's behind the hold menu
+    return Stack(clipBehavior: Clip.hardEdge, children: [
+      _backdrop(),
+      if (under != 'search' && under != 'detail' || (under == 'detail' && _detailFrom == 'rows')) ...[
+        _hero(),
+        Positioned(left: 0, right: 0, top: heroH, bottom: 0, child: ClipRect(child: _rowsView())),
+        _top(),
+      ],
+      if (under == 'search' || (under == 'detail' && _detailFrom == 'search')) _searchView(),
+      if (zone == 'menu') _menu(),
+      if (zone == 'detail' && sel != null) _detail(),
+      if (zone == 'hold' && _holdItem != null) _holdMenu(),
+      NoteSpot(toast?.replaceFirst(RegExp(r'^(●|▶|★|❚❚|♥|♡)\s*'), '')),
+    ]);
+  }
+
+  /// Pop-ups take a lighter shade of the theme, like the side menus.
+  LinearGradient get _shade => TameLook.warmGradient(look.shade, const {'cooler': -1, 'warmer': 1}[app.opt('warmth', 'standard')] ?? 0);
+
+  Widget _holdMenu() {
+    final l = _holdChoices;
+    final at = _cl(_holdIdx, 0, l.length - 1);
+    return Positioned.fill(
+      child: GestureDetector(
+        onTap: () => setState(() => zone = _holdFrom),
+        child: ColoredBox(
+          color: const Color(0x99000000),
+          child: Center(
+            child: Container(
+              width: 380,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: _shade,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 50, offset: Offset(0, 24))],
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+                  child: Text(_holdItem!.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(21, w: FontWeight.w700)),
+                ),
+                for (var i = 0; i < l.length; i++)
+                  GestureDetector(
+                    onTap: () => _holdPick(i),
+                    child: Container(
+                      height: 46,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.centerLeft,
+                      decoration: BoxDecoration(color: i == at ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                      child: Text(l[i].$1, style: ts(18, w: FontWeight.w600, c: i == at ? TameText.inkOnWhite : Colors.white)),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _pill(int i, List<Widget> children, VoidCallback onTap) {
     final on = (zone == 'top' && topIdx == i) || (zone == 'menu' && i == 0);
@@ -1142,7 +1282,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
             right: 0,
             top: tops[i] - tops[at] + 6,
             height: (l[i].title.isEmpty ? 0 : 38) + cardH + 10,
-            child: _rowView(l[i], i, i == at && (zone == 'rows' || zone == 'detail')),
+            child: _rowView(l[i], i, i == at && (zone == 'rows' || zone == 'detail' || zone == 'hold')),
           ),
       ]),
     );
@@ -1162,8 +1302,9 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
     final n = it?.length ?? 0;
     final c = _cl(_col[_grid ? 'grid' : r.key] ?? 0, 0, math.max(0, n - 1));
     final step = cardW + gap;
-    // keep the poster you're on in view, with a peek at the next one
-    final first = _grid ? 0 : math.max(0, math.min(c - (cols - 2), n - cols + 1));
+    // the title you're on opens wide; keep it in view, with a peek at the ones after it
+    final opens = here && !_grid && n > 0;
+    final first = _grid ? 0 : math.max(0, math.min(c - (cols - 4), n - cols + (opens ? 2 : 1)));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (r.title.isNotEmpty)
         SizedBox(
@@ -1195,20 +1336,20 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
               )
             : Stack(clipBehavior: Clip.none, children: [
                 for (var k = math.max(0, first - 1); k < n && k < first + cols + 1; k++)
-                  if (!(here && k == c)) _placed(it[k], i, k, first, step, false),
-                if (here && n > 0) _placed(it[c], i, c, first, step, true),
+                  if (!(here && k == c)) _placed(it[k], i, k, first, step, false, opens && k > c ? wideW - cardW : 0),
+                if (here && n > 0) _placed(it[c], i, c, first, step, true, 0, opens),
               ]),
       ),
     ]);
   }
 
-  Widget _placed(VodItem v, int i, int k, int first, double step, bool f) => AnimatedPositioned(
+  Widget _placed(VodItem v, int i, int k, int first, double step, bool f, [double shift = 0, bool wide = false]) => AnimatedPositioned(
         key: ValueKey('${v.id}-$k'),
-        duration: const Duration(milliseconds: 160),
+        duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
-        left: side + (k - first) * step,
+        left: side + (k - first) * step + shift,
         top: 0,
-        width: cardW,
+        width: wide ? wideW : cardW,
         height: cardH,
         child: GestureDetector(
           onTap: () {
@@ -1222,15 +1363,59 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
             _wantRows();
             _heroSoon();
           },
-          child: _card(v, f),
+          onLongPress: () => _openHold(v),
+          child: wide ? Lift3D(focused: true, ring: false, grow: 1.06, child: _wideCard(v)) : _card(v, f, dim: _grid && zone == 'rows' && i == row && !f),
         ),
       );
 
-  Widget _card(VodItem v, bool f) => Lift3D(
+  // no outline: the one you're on lifts, and in a grid the rest sit back a little
+  Widget _card(VodItem v, bool f, {bool dim = false}) => Lift3D(
         focused: f,
+        ring: false,
         grow: 1.12, // the one you're on always pops out
-        child: _poster(v),
+        child: dim
+            ? DecoratedBox(position: DecorationPosition.foreground, decoration: const BoxDecoration(color: Color(0x52000000)), child: _poster(v))
+            : _poster(v),
       );
+
+  /// The title you're on, opened out: its wide picture, or its poster when there isn't one.
+  Widget _wideCard(VodItem v) {
+    final inf = _movieInfo[v.id] ?? const {};
+    final art = v.backdrop ?? firstImage(inf['backdrop_path']);
+    final meta = _metaOf(v, inf);
+    Widget words() => Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(v.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(23, w: FontWeight.w700, h: 1.1)),
+          const SizedBox(height: 4),
+          Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, c: TameText.about)),
+        ]);
+    return Stack(fit: StackFit.expand, children: [
+      ColoredBox(color: Color.alphaBlend(const Color(0x1FFFFFFF), look.base)),
+      Row(children: [
+        SizedBox(width: cardW, height: cardH, child: _poster(v)),
+        Expanded(child: Padding(padding: const EdgeInsets.all(16), child: words())),
+      ]),
+      if (art != null)
+        Image.network(
+          sharp(art, wide: true),
+          fit: BoxFit.cover,
+          cacheWidth: 1000,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (ctx, err, st) => const SizedBox.shrink(),
+          frameBuilder: (ctx, child, frame, sync) => frame == null && !sync
+              ? const SizedBox.shrink()
+              : Stack(fit: StackFit.expand, children: [
+                  child,
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                          begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xE6000000)], stops: [.4, 1]),
+                    ),
+                  ),
+                  Padding(padding: const EdgeInsets.all(16), child: words()),
+                ]),
+        ),
+    ]);
+  }
 
   Widget _poster(VodItem v, {double fontSize = 17, int px = 400}) {
     final fallback = Container(
@@ -1272,7 +1457,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xFF26272B),
+          gradient: _shade,
           borderRadius: BorderRadius.circular(18),
           boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 40, offset: Offset(0, 16))],
         ),
@@ -1386,12 +1571,13 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
                         width: cardW,
                         height: cardH,
                         child: GestureDetector(
+                          onLongPress: () => _openHold(found[i]),
                           onTap: () {
                             if (_inResults && i == foundIdx) return _openDetail(found[i]);
                             foundIdx = i;
                             _toResults();
                           },
-                          child: _card(found[i], _inResults && i == foundIdx),
+                          child: _card(found[i], _inResults && i == foundIdx, dim: _inResults && i != foundIdx),
                         ),
                       ),
                   ]),

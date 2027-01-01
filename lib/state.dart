@@ -74,10 +74,7 @@ class SignInProblem {
   }
 }
 
-/// Set while the made-up sample guide is on screen.
-final sampleGuide = ValueNotifier<AppState?>(null);
-
-/// Settings for the sample guide: kept in memory only, so nothing of yours changes.
+/// Settings for the made-up guide the screen tests use: kept in memory only, so nothing of yours changes.
 class _MemPrefs implements SharedPreferences {
   final Map<String, Object> m = {};
   @override
@@ -128,7 +125,8 @@ class AppState extends ChangeNotifier {
 
   AppState();
 
-  /// Made-up channels to look around in while the real service is down.
+  /// Made-up channels for the screen tests. The app itself no longer offers them.
+  @visibleForTesting
   factory AppState.sample(AppState from) {
     final mem = _MemPrefs();
     try {
@@ -1076,6 +1074,10 @@ class AppState extends ChangeNotifier {
     final l = _vread('watching', v.series)..removeWhere((x) => x.id == v.id);
     l.insert(0, v);
     _vwrite('watching', v.series, l.take(30).toList());
+  }
+
+  void removeWatching(VodItem v) {
+    _vwrite('watching', v.series, _vread('watching', v.series)..removeWhere((x) => x.id == v.id));
   }
 
   Future<void> loadVod(bool series) => _preloadVod(series);
