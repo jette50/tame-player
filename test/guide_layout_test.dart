@@ -608,6 +608,15 @@ void main() {
     }
     await saveShot(tester, shotKey, 'tonight-watch');
     expect(find.text('LIVE'), findsOneWidget);
+    // one Back returns to Tonight, the next goes to the guide
+    Future<void> back() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await key(LogicalKeyboardKey.escape);
+    }
+    await back();
+    expect(find.text('Coming next'), findsOneWidget);
+    await back();
+    expect(find.text('Coming next'), findsNothing);
     demo.favs.add(3);
     expect(app.favs, {1, 2});
     expect(tester.takeException(), isNull);
