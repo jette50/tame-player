@@ -156,7 +156,8 @@ class AppState extends ChangeNotifier {
     ];
     app.byId = {for (final c in app.channels) c.id: c};
     app.catCounts = {'news': 4, 'movies': 4, 'sports': 4};
-    app.favs = {1, 5};
+    app.favs = {1, 5, 2, 6, 10};
+    app.watched = {5: 3600, 1: 2400, 10: 1800, 2: 900, 6: 600};
     app.resetRange();
     return app;
   }

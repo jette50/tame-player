@@ -18,6 +18,7 @@ import 'remote_page.dart';
 import 'search_match.dart';
 import 'shelf_card.dart';
 import 'state.dart';
+import 'tonight_screen.dart';
 import 'station.dart';
 import 'tame_premium_look.dart';
 import 'theme.dart';
@@ -27,7 +28,7 @@ import 'vod_screen.dart';
 import 'widgets.dart';
 import 'xtream.dart';
 
-enum Area { guide, menu, full, settings, dialog, input, side }
+enum Area { guide, menu, full, settings, dialog, input, side, tonight }
 
 const double kChW = 308;
 const Color _gold = Color(0xFFE8C57A); // playlist and page headings
@@ -2886,6 +2887,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         }
       case Area.side:
         _shelfAct(a);
+      case Area.tonight:
+        _tonightAct(a);
     }
   }
 
@@ -4053,6 +4056,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           if (area == Area.dialog) _big(_dialog()),
           if (area == Area.input) _big(_inputPanel()),
           if (area == Area.side) _shelfPanel(),
+          if (area == Area.tonight) Positioned.fill(child: _tonight()),
           _toastWidget(),
           if (_updCard) Positioned.fill(child: UpdateCard(_updProg!, surface: _sideGrad)),
         ]),
@@ -4125,6 +4129,64 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         ),
       );
 
+  // ---------------------------------------------------------------- Tonight
+
+  int _tonightRow = 0, _tonightCol = 0;
+
+  void _openTonight() {
+    setState(() {
+      _tonightRow = 0;
+      _tonightCol = 0;
+      area = Area.tonight;
+      toast = null;
+    });
+  }
+
+  Widget _tonight() {
+    final now = DateTime.now();
+    final picks = tonightPicks(app, now);
+    return TonightScreen(
+      app: app, now: picks.now, next: picks.next, row: _tonightRow, col: _tonightCol, at: now, fmt: fmt,
+      onPick: (r, i) {
+        setState(() {
+          _tonightRow = r;
+          _tonightCol = i;
+        });
+        _tonightAct('ok');
+      },
+    );
+  }
+
+  void _tonightAct(String a) {
+    if (a == 'back') return setState(() => area = Area.guide);
+    final picks = tonightPicks(app, DateTime.now());
+    final l = _tonightRow == 0 ? picks.now : picks.next;
+    if (l.isEmpty) return;
+    final col = clampI(_tonightCol, 0, l.length - 1);
+    switch (a) {
+      case 'left' || 'right':
+        setState(() => _tonightCol = clampI(col + (a == 'left' ? -1 : 1), 0, l.length - 1));
+      case 'up':
+        setState(() => _tonightRow = 0);
+      case 'down':
+        if (picks.next.isNotEmpty) setState(() => _tonightRow = 1);
+        _tonightCol = clampI(_tonightCol, 0, math.max(0, (_tonightRow == 0 ? picks.now : picks.next).length - 1));
+      case 'ok':
+        final (:ch, :p) = l[col];
+        if (_tonightRow == 1) {
+          final had = app.hasReminder(ch, p);
+          app.toggleReminder(ch, p);
+          _toast(had ? 'Reminder removed' : 'I\'ll remind you at ${fmt(p.start)}');
+          setState(() {});
+          return;
+        }
+        setState(() => area = Area.guide);
+        if (playingId != ch.id) _tune(ch);
+        _guideTo(ch);
+        if (playingId == ch.id) _goFull();
+    }
+  }
+
   void _chooseGuideGroup(String id) {
     final i = allCats.indexWhere((c) => c.id == id);
     if (i < 0) return;
@@ -4135,6 +4197,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   List<(String, IconData, VoidCallback)> _guideMenuItems() => [
+    ('Tonight', Icons.nightlight_round, _openTonight),
     ('All channels', Icons.list_rounded, () => _chooseGuideGroup('__all')),
     ('Favorites', Icons.bookmark_border_rounded, () => _chooseGuideGroup('__fav')),
     ('Playlists', Icons.folder_open_rounded, _openMenu),
@@ -4150,7 +4213,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   void _openGuideMenu() {
     setState(() {
-      _guideMenuIndex = _catId == '__fav' ? 1 : 0;
+      _guideMenuIndex = _catId == '__fav' ? 2 : 1; // Tonight is just above
       _guideMenuOpen = true;
     });
     _guideMenuScroll.fresh(_guideMenuIndex, 46);
