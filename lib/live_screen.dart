@@ -4739,8 +4739,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.unfold_more_rounded, size: 22 * s, color: TameText.gold))
           else ...[
             if (here) Padding(padding: const EdgeInsets.only(left: 5), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 17 * s, color: ink))),
-            if (app.favs.contains(ch.id)) Padding(padding: const EdgeInsets.only(left: 5), child: FavMark(size: 15 * s, color: channelFocus ? ink : null)),
             if (ch.catchup) Padding(padding: const EdgeInsets.only(left: 5), child: Icon(Icons.history_rounded, semanticLabel: 'Catch-up available', size: 14 * s, color: subInk)),
+            // the bookmark's place is kept on every row, so both marks stay in straight columns
+            Padding(padding: const EdgeInsets.only(left: 5), child: Visibility(visible: app.favs.contains(ch.id), maintainSize: true, maintainAnimation: true, maintainState: true, child: FavMark(size: 15 * s, color: channelFocus ? ink : null))),
           ],
         ]),
       ),
