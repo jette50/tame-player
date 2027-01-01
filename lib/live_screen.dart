@@ -774,7 +774,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   void _countViewing() {
     final id = playingId;
     final life = WidgetsBinding.instance.lifecycleState;
-    if (id == null || paused || _away || _darkCard != null || playError != null || _offAir ||
+    if (id == null || paused || _away || area == Area.tonight || _darkCard != null || playError != null || _offAir ||
         (!app.sample && (!hasVideo || buffering)) || (life != null && life != AppLifecycleState.resumed)) {
       return;
     }
@@ -919,6 +919,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     _channelFocused = false;
     _spot = keep ? (_catId, row, top, playingId!) : null;
     _leftFull = true;
+    _fromTonight = false;
     app.keepQuiet('view', 'full');
     setState(() {
       area = Area.full;
@@ -930,8 +931,25 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   /// You came out of full screen and did nothing else on the guide: leaving now counts as leaving from full screen.
   bool _leftFull = false;
 
+  /// You started watching from Tonight, so Back takes you there first.
+  bool _fromTonight = false;
+
   void _exitFull() {
     app.keepQuiet('view', 'guide');
+    if (_fromTonight) {
+      _fromTonight = false;
+      // stay on the channel you're watching, even if the row has re-ordered since
+      final picks = tonightPicks(app, DateTime.now());
+      final i = (_tonightRow == 0 ? picks.now : picks.next).indexWhere((x) => x.ch.id == playingId);
+      setState(() {
+        if (i >= 0) _tonightCol = i;
+        area = Area.tonight;
+        osd = false;
+        _spot = null;
+        _toNow();
+      });
+      return;
+    }
     setState(() {
       area = Area.guide;
       osd = false;
@@ -3138,7 +3156,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           _showOsd();
         }
       case 'back':
-        if (osd && playError == null) {
+        if (osd && playError == null && !_fromTonight) {
           setState(() => osd = false);
           return;
         }
@@ -4183,7 +4201,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         setState(() => area = Area.guide);
         if (playingId != ch.id) _tune(ch);
         _guideTo(ch);
-        if (playingId == ch.id) _goFull();
+        if (playingId == ch.id) {
+          _goFull();
+          _fromTonight = true;
+        }
     }
   }
 

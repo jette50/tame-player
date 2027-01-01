@@ -922,7 +922,7 @@ class UpdateCard extends StatelessWidget {
                   child: LinearProgressIndicator(value: progress.clamp(0, 1).toDouble(), minHeight: 8, color: TameText.progress, backgroundColor: const Color(0x33FFFFFF)),
                 ),
                 const SizedBox(height: 12),
-                Text(done ? (Platform.isAndroid ? 'If the app closes, open it again' : 'Almost done') : '${(progress * 100).round()}%', textAlign: TextAlign.center, style: ts(18, w: FontWeight.w600, c: const Color(0xD9FFFFFF))),
+                Text(done ? (Platform.isAndroid ? 'The app will close. Then open it again.' : 'Almost done') : '${(progress * 100).round()}%', textAlign: TextAlign.center, style: ts(18, w: FontWeight.w600, c: const Color(0xD9FFFFFF))),
               ]),
             ),
           ]),
