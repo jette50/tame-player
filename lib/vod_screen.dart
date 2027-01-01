@@ -1095,6 +1095,9 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
     ]);
   }
 
+  /// Pop-ups take a lighter shade of the theme, like the side menus.
+  LinearGradient get _shade => TameLook.warmGradient(look.shade, const {'cooler': -1, 'warmer': 1}[app.opt('warmth', 'standard')] ?? 0);
+
   Widget _holdMenu() {
     final l = _holdChoices;
     final at = _cl(_holdIdx, 0, l.length - 1);
@@ -1108,7 +1111,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
               width: 380,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xF223262E),
+                gradient: _shade,
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 50, offset: Offset(0, 24))],
               ),
@@ -1454,7 +1457,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xFF26272B),
+          gradient: _shade,
           borderRadius: BorderRadius.circular(18),
           boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 40, offset: Offset(0, 16))],
         ),

@@ -18,7 +18,10 @@ class RemotePage extends StatelessWidget {
     required this.shield,
     required this.onLeave,
     required this.onButton,
+    required this.background,
   });
+
+  final Gradient background; // the theme's lighter shade
 
   String? _buttonAt(Offset p) {
     final wheel = shield ? const Offset(118, 148) : const Offset(118, 214);
@@ -40,7 +43,7 @@ class RemotePage extends StatelessWidget {
 
   static const _rows = [
     ('ok', 'Center', false, 'Play the selected program; press again for full screen. Future programs and the channel column open details.', 'Show channel info; press again for player options', 'Pause or play'),
-    ('ok', 'Center', true, 'Details for a later show. For the channel, press Left, then OK', 'Player options', 'Add a poster to My List (when browsing)'),
+    ('ok', 'Center', true, 'Details for a later show. For the channel, press Left, then OK', 'Player options', 'Open a title\'s menu (when browsing)'),
     ('left', 'Left', false, 'Earlier program; at the left boundary select the channel. Press Left again for the main menu', 'Open recent channels and favorites', 'Back 10 seconds'),
     ('left', 'Left', true, 'Fast-scroll earlier programs, stop at available listings', '', ''),
     ('right', 'Right', false, 'Next program; return from a selected channel', 'Last channel', 'Ahead 10 seconds'),
@@ -146,8 +149,8 @@ class RemotePage extends StatelessWidget {
           style: ts(17, c: const Color(0xFFD6DEE8))),
       )),
     ]);
-    return ColoredBox(color: const Color(0xFF4A5666),
-      child: FittedBox(child: SizedBox(width: 1280, height: 720, child: page)));
+    return DecoratedBox(decoration: BoxDecoration(gradient: background),
+      child: Center(child: FittedBox(child: SizedBox(width: 1280, height: 720, child: page))));
   }
 }
 

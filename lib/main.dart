@@ -50,10 +50,7 @@ class TameApp extends StatelessWidget {
             );
           }
           if (app.acc == null) return LoginScreen(app: app);
-          return ValueListenableBuilder<AppState?>(
-            valueListenable: sampleGuide,
-            builder: (context, demo, _) => LiveScreen(key: ValueKey(demo == null), app: demo ?? app),
-          );
+          return LiveScreen(app: app);
         },
         ),
       ),
