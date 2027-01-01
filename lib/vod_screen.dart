@@ -1096,7 +1096,7 @@ class _VodScreenState extends State<VodScreen> with WidgetsBindingObserver {
   }
 
   /// Pop-ups take a lighter shade of the theme, like the side menus.
-  LinearGradient get _shade => TameLook.warmGradient(look.shade, const {'cooler': -1, 'warmer': 1}[app.opt('warmth', 'standard')] ?? 0);
+  LinearGradient get _shade => look.shade;
 
   Widget _holdMenu() {
     final l = _holdChoices;

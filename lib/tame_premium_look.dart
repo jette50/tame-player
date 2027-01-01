@@ -183,20 +183,18 @@ class TameLook {
       strip: down([mix(top, .18), mix(core, .10)]));
   }
 
-  /// Menus, pop-ups and the Remote Guide: a clearly lighter shade of the theme itself (brown stays brown,
-  /// blue stays blue). Graphite is the soft charcoal. Three colors: the soft list ends blend between them.
+  /// Menus, pop-ups and the Remote Guide: the page's own color fading from lighter at the top to deeper at the
+  /// bottom, so it is the same brown or blue as the background without being one solid block. Taken from this look, so the TV correction and color warmth come along.
+  /// Three colors: the soft list ends blend between them.
   LinearGradient get shade {
-    final c = _shades[name] ?? _shades[graphite.name]!;
-    return LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: c, stops: const [0, .45, 1]);
+    final c = (background as LinearGradient).colors;
+    Color at(Color color, double k) {
+      final h = HSLColor.fromColor(color);
+      return h.withLightness((h.lightness * k).clamp(0.0, 1.0)).toColor();
+    }
+    return LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [at(c.first, 1.55), at(c.first, 1.02), at(c[1], .68)], stops: const [0, .45, 1]);
   }
-
-  static const _shades = {
-    'Espresso': [Color(0xFF553729), Color(0xFF4A2F22), Color(0xFF3D261B)],
-    'Cocoa & burnt orange': [Color(0xFF5E3720), Color(0xFF522F1A), Color(0xFF442614)],
-    'Graphite': [Color(0xFF3B3E44), Color(0xFF35383E), Color(0xFF2F3237)],
-    'Midnight navy': [Color(0xFF263E72), Color(0xFF213562), Color(0xFF1B2C52)],
-    'Slate blue': [Color(0xFF35587A), Color(0xFF2F4D6B), Color(0xFF27415A)],
-  };
 
   /// Color warmth, for TVs that show the same color differently: [w] -1 is cooler, 0 as designed, 1 warmer.
   static Color warmColor(Color c, int w) => w == 0 ? c : Color.from(
