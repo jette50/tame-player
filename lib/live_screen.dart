@@ -31,7 +31,7 @@ import 'xtream.dart';
 enum Area { guide, menu, full, settings, dialog, input, side, tonight }
 
 const double kChW = 308;
-const Color _gold = Color(0xFFE8C57A); // playlist and page headings
+const Color _gold = Color(0xFFE8C57A); // rings and marks (page headings are white)
 const double _guideInset = 48;
 const double _heroTop = 30;
 // Keep the filters fixed below the preview, then leave a separate clear gap
@@ -1807,7 +1807,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       final it = items[i];
       if (it.header) {
         return Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-            child: Text(it.label, style: ts(16, w: FontWeight.w700, c: _gold)));
+            child: Text(it.label, style: ts(16, w: FontWeight.w700, c: Colors.white)));
       }
       final on = !_secFocus && i == idx;
       void tap() {
@@ -1863,13 +1863,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           top: 0,
           bottom: 0,
           width: sw * .35 / _panelK,
-          child: DecoratedBox(
-            decoration: BoxDecoration(gradient: _sideGrad, boxShadow: const [BoxShadow(color: Color(0x48000000), blurRadius: 36, offset: Offset(-10, 0))]),
+          child: _softSide(DecoratedBox(
+            decoration: BoxDecoration(gradient: _sideGrad),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 26, 14, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(padding: const EdgeInsets.only(left: 16, bottom: 10),
-                    child: Text(_secFocus ? 'Settings' : _sections[_setSec], style: ts(30, w: FontWeight.w700, c: _gold))),
+                    child: Text(_secFocus ? 'Settings' : _sections[_setSec], style: ts(30, w: FontWeight.w700, c: Colors.white))),
                 Expanded(child: _secFocus
                     ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         for (var i = 0; i < _sections.length; i++) Padding(
@@ -1905,7 +1905,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 ])),
               ]),
             ),
-          ),
+          )),
         ),
       ]),
     );
@@ -3358,11 +3358,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     final end = math.min(channels.length, first + visible);
     return Positioned(
       top: 0, right: 0, bottom: 0, width: 452,
-      child: Container(
+      child: _softSide(Container(
         padding: const EdgeInsets.fromLTRB(24, 22, 24, 12),
         decoration: BoxDecoration(
           gradient: _sideGrad,
-          boxShadow: const [BoxShadow(color: Color(0x90000000), blurRadius: 30)],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Quick Guide', style: _guideText(27, weight: FontWeight.w600)),
@@ -3415,7 +3414,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           const Spacer(),
           const HintRow([Kbd('▲▼', 'Channels'), Kbd('OK', 'Watch'), Kbd('BACK', 'Close')]),
         ]),
-      ),
+      )),
     );
   }
 
@@ -4118,7 +4117,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   int get _warmth => const {'cooler': -1, 'warmer': 1}[app.opt('warmth', 'standard')] ?? 0;
-  LinearGradient get _sideGrad => TameLook.warmGradient(_guideLook.shade, _warmth);
+  LinearGradient get _sideGrad => _guideLook.shade;
 
   static final Map<String, TameLook> _looks = {}; // worked out once, not on every frame
   // a TV gets its own, darker and richer colors
@@ -4265,13 +4264,22 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     return Positioned.fill(key: const ValueKey('guide-menu-overlay'), child: Stack(children: [
       Positioned.fill(child: GestureDetector(onTap: _closeGuideMenu,
         child: ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3), child: const ColoredBox(color: Color(0x66000000)))))),
+      // the color runs a little past the words and melts into the screen, so there is no hard edge
+      Positioned(left: 0, top: 0, bottom: 0, width: 420,
+        child: IgnorePointer(child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (r) => const LinearGradient(
+            colors: [Color(0xFF000000), Color(0xF2000000), Color(0x00000000)], stops: [0, .68, 1]).createShader(r),
+          child: DecoratedBox(decoration: BoxDecoration(gradient: _sideGrad)),
+        ))),
       Positioned(left: 0, top: 0, bottom: 0, width: 320,
-        child: DecoratedBox(
-          decoration: BoxDecoration(gradient: _sideGrad),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {},
           child: Padding(padding: const EdgeInsets.fromLTRB(20, 26, 20, 16), child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: Row(children: [
-                Text('Menu', style: _guideText(25, weight: FontWeight.w700, color: _gold)),
+                Text('Menu', style: _guideText(25, weight: FontWeight.w700, color: Colors.white)),
               ])),
               Expanded(child: ListView.builder(
                 controller: _guideMenuScroll.list,
@@ -4324,7 +4332,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       left: _guideInset, right: _guideInset, top: _guideFilterTop, height: 28,
       child: Row(children: [
         Expanded(child: Text(name, key: const ValueKey('guide-group-name'), maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: _guideText(25, weight: FontWeight.w700, color: _gold))),
+          style: _guideText(25, weight: FontWeight.w700, color: Colors.white))),
       ]),
     );
   }
@@ -4751,9 +4759,12 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.unfold_more_rounded, size: 22 * s, color: TameText.gold))
           else ...[
             if (here) Padding(padding: const EdgeInsets.only(left: 5), child: Semantics(label: 'Current playback channel', child: PlayMark(size: 17 * s, color: ink))),
-            if (ch.catchup) Padding(padding: const EdgeInsets.only(left: 5), child: Icon(Icons.history_rounded, semanticLabel: 'Catch-up available', size: 14 * s, color: subInk)),
-            // the bookmark's place is kept on every row, so both marks stay in straight columns
-            Padding(padding: const EdgeInsets.only(left: 5), child: Visibility(visible: app.favs.contains(ch.id), maintainSize: true, maintainAnimation: true, maintainState: true, child: FavMark(size: 15 * s, color: channelFocus ? ink : null))),
+            // one narrow column on every row: the bookmark, with the catch-up clock tucked under it
+            Padding(padding: const EdgeInsets.only(left: 5), child: SizedBox(width: 15 * s, child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+              if (app.favs.contains(ch.id)) FavMark(size: 15 * s, color: channelFocus ? ink : null),
+              if (app.favs.contains(ch.id) && ch.catchup) SizedBox(height: 5 * s),
+              if (ch.catchup) Icon(Icons.history_rounded, semanticLabel: 'Catch-up available', size: 14 * s, color: subInk),
+            ]))),
           ],
         ]),
       ),
@@ -5153,23 +5164,26 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   /// The shade beside an open panel.
   Widget _panelShade({required bool left}) => Positioned(
-        left: left ? null : -46,
-        right: left ? -46 : null,
+        left: left ? null : -70,
+        right: left ? -70 : null,
         top: 0,
         bottom: 0,
-        width: 46,
+        width: 70,
+        // the panel's own color melts into the screen, so there is no hard edge
         child: IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: left ? Alignment.centerLeft : Alignment.centerRight,
-                end: left ? Alignment.centerRight : Alignment.centerLeft,
-                colors: const [Color(0x99000000), Color(0x40000000), Color(0x00000000)],
-              ),
-            ),
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => LinearGradient(
+              begin: left ? Alignment.centerLeft : Alignment.centerRight,
+              end: left ? Alignment.centerRight : Alignment.centerLeft,
+              colors: const [Color(0xFF000000), Color(0x73000000), Color(0x00000000)],
+            ).createShader(r),
+            child: DecoratedBox(decoration: BoxDecoration(gradient: _sideGrad)),
           ),
         ),
       );
+
+  Widget _softSide(Widget panel) => Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [_panelShade(left: false), panel]);
 
   Widget _menu() {
     final items = _menuItems;
@@ -5421,7 +5435,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       if (items[r.first - 1].header) {
         out.add(Padding(
           padding: const EdgeInsets.fromLTRB(30, 14, 30, 10),
-          child: Text(items[r.first - 1].label.toUpperCase(), style: ts(14, w: FontWeight.w700, c: _gold).copyWith(letterSpacing: 1)),
+          child: Text(items[r.first - 1].label.toUpperCase(), style: ts(14, w: FontWeight.w700, c: Colors.white).copyWith(letterSpacing: 1)),
         ));
       }
       out.add(Padding(
@@ -5597,11 +5611,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
             builder: (context, v, child) => Transform.translate(offset: Offset(_setW * v, 0), child: child),
-            child: Container(
+            child: _softSide(Container(
               padding: const EdgeInsets.only(top: 26),
               decoration: BoxDecoration(
                 gradient: _sideGrad,
-                boxShadow: const [BoxShadow(color: Color(0x48000000), blurRadius: 36, offset: Offset(-10, 0))],
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (setPage == 'channel') _channelHead()
@@ -5671,7 +5684,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 ),
                 _setFoot(items.isEmpty ? null : items[idx]),
               ]),
-            ),
+            )),
           ),
         ),
       ]),
@@ -5699,11 +5712,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           top: 0,
           bottom: 0,
           width: _asking ? 250 : 380,
-          child: Container(
+          child: _softSide(Container(
             padding: const EdgeInsets.fromLTRB(0, 24, 0, 14),
             decoration: BoxDecoration(
               gradient: _sideGrad,
-              boxShadow: [BoxShadow(color: Color(0xB3000000), blurRadius: 50, offset: Offset(-14, 0))],
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
@@ -5808,7 +5820,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 ),
               ),
             ]),
-          ),
+          )),
         ),
       ]),
     );

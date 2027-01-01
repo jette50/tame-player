@@ -224,7 +224,7 @@ class _AnswerButton extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: on ? const [Colors.white, Color(0xFFE3E5E9)] : const [Color(0xFF50545D), Color(0xFF34373D)],
+              colors: on ? const [Colors.white, Color(0xFFE3E5E9)] : const [Color(0x66000000), Color(0x66000000)], // darkened box color, never like the white one
             ),
             border: on ? Border.all(color: Colors.white) : null,
             boxShadow: on
