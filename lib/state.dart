@@ -632,7 +632,11 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------------- simple saved options ----------------
-  String opt(String key, String def) => _prefs.getString('opt_$key') ?? def;
+  String opt(String key, String def) {
+    final v = _prefs.getString('opt_$key') ?? def;
+    // 'Any' language is no longer offered: anyone who had it gets the usual choice
+    return key == 'alang' && v.isEmpty ? def : v;
+  }
   /// What you were doing last, so the page about a crash can say it. Never an address or a login.
   void did(String what) {
     if (what == _didNow) return;
