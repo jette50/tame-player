@@ -2006,10 +2006,10 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               .push(MaterialPageRoute(builder: (_) => LoginScreen(app: app, editIndex: app.active)))
               .then((_) => _focus.requestFocus());
         }, button: true, ok: 'Change', help: 'Use this if your provider sends you a new address or password. Your favorites and settings stay.'),
-      _SetItem('Refresh channels and guide', '', (d) {
+      _SetItem('Refresh channels and playlists', '', (d) {
         _closeSettings();
         app.openAccount(app.active).then((_) => app.refreshGuide());
-      }, button: true, ok: 'Refresh', help: 'Use this if channels or shows are missing, wrong, or won\'t play.'),
+      }, button: true, ok: 'Refresh', help: 'Gets new channels, playlists and shows. You stay signed in.'),
       _SetItem('Add a subscription', '', (d) {
         _closeSettings();
         _addAccount();

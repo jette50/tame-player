@@ -84,7 +84,6 @@ class TvBridge {
   static Future<bool> canInstall() async => await _call<bool>('canInstall') ?? false;
   static Future<bool> installAsk(String path) async => await _call<bool>('installAsk', path) ?? false;
   static Future<bool> mayInstall() async => await _call<bool>('mayInstall') ?? false;
-  static Future<bool> install(String path) async => await _call<bool>('install', path) ?? false;
   static Future<String?> cacheDir() => _call<String>('cacheDir');
 
   // the backup file: on a TV box in the app's own space and in Downloads, on a laptop in Documents

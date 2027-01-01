@@ -54,9 +54,17 @@ Future<String?> installUpdate(UpdateInfo u, void Function(double progress) onPro
   final dir = await TvBridge.cacheDir();
   if (dir == null) throw Exception('No room for the update');
   final f = File('$dir/TamePlayer.apk');
-  await _download(u.url, f, onProgress);
+  // a copy of this build that already came down is used again, never fetched twice
+  final got = File('$dir/TamePlayer.build');
+  final have = await got.exists() && await f.exists() && await got.readAsString() == '${u.build}';
+  if (!have) {
+    if (await got.exists()) await got.delete();
+    await _download(u.url, f, onProgress);
+    await got.writeAsString('${u.build}');
+  }
   onProgress(1);
-  if (!await TvBridge.install(f.path)) throw Exception('The installer did not open');
+  // the TV's own screen: Install or Cancel, then Open when it's done
+  if (!await TvBridge.installAsk(f.path)) throw Exception('The installer did not open');
   return null;
 }
 

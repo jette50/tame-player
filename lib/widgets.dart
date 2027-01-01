@@ -84,9 +84,14 @@ class ClearHint extends StatelessWidget {
   static const _shade = [Shadow(color: Colors.black, blurRadius: 5)];
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-    Text(keyName == 'BACK' ? 'Back' : keyName, style: ts(18, w: FontWeight.w700, c: Colors.white).copyWith(shadows: _shade)),
+    // the button's name sits on a solid white chip, so it can't be mistaken for the words after it
+    Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
+      child: Text(keyName == 'BACK' ? 'Back' : keyName, style: ts(16, w: FontWeight.w800, c: const Color(0xFF12151B), h: 1.3)),
+    ),
     const SizedBox(width: 8),
-    Text(label, style: ts(17, w: FontWeight.w500, c: const Color(0xFFB9C0CA)).copyWith(shadows: _shade)),
+    Text(label, style: ts(17, w: FontWeight.w500, c: Colors.white).copyWith(shadows: _shade)),
   ]);
 }
 
@@ -922,7 +927,7 @@ class UpdateCard extends StatelessWidget {
                   child: LinearProgressIndicator(value: progress.clamp(0, 1).toDouble(), minHeight: 8, color: TameText.progress, backgroundColor: const Color(0x33FFFFFF)),
                 ),
                 const SizedBox(height: 12),
-                Text(done ? (Platform.isAndroid ? 'The app will close. Then open it again.' : 'Almost done') : '${(progress * 100).round()}%', textAlign: TextAlign.center, style: ts(18, w: FontWeight.w600, c: const Color(0xD9FFFFFF))),
+                Text(done ? (Platform.isAndroid ? 'Choose Install, then Open.' : 'Almost done') : '${(progress * 100).round()}%', textAlign: TextAlign.center, style: ts(18, w: FontWeight.w600, c: const Color(0xD9FFFFFF))),
               ]),
             ),
           ]),
