@@ -1078,6 +1078,10 @@ class AppState extends ChangeNotifier {
     _vwrite('watching', v.series, l.take(30).toList());
   }
 
+  void removeWatching(VodItem v) {
+    _vwrite('watching', v.series, _vread('watching', v.series)..removeWhere((x) => x.id == v.id));
+  }
+
   Future<void> loadVod(bool series) => _preloadVod(series);
 
   /// Loads every movie and show list once, so switching categories is instant.
