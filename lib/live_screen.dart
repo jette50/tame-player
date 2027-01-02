@@ -1793,14 +1793,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   /// Settings is a side panel: the five sections, and each one opens its own page in the same place.
   Widget _settingsScreen(List<_SetItem> items, int idx) {
-    Widget row({required bool on, required Widget Function(Color ink, Color quiet) child, required VoidCallback onTap, Key? key, double height = 44}) =>
+    Widget row({required bool on, required Widget Function(Color ink, Color quiet) child, required VoidCallback onTap, Key? key, double height = 58}) =>
         GestureDetector(
           key: key,
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
             constraints: BoxConstraints(minHeight: height),
-            margin: const EdgeInsets.symmetric(vertical: 2),
+            margin: const EdgeInsets.symmetric(vertical: 4),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(color: on ? Colors.white : null, borderRadius: BorderRadius.circular(10)),
@@ -1822,11 +1822,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         _act('ok');
       }
       if (it.label == 'Color warmth') {
-        return Padding(padding: const EdgeInsets.fromLTRB(0, 4, 0, 4), child: row(
+        return Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: row(
           key: i == idx ? _setFocusKey : null, on: false, onTap: tap,
           child: (ink, quiet) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(it.label, style: ts(19, c: _softInk)),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
             Row(children: [
             for (final e in _warmths.entries) Expanded(child: Container(
               height: 36, alignment: Alignment.center, margin: const EdgeInsets.only(right: 8),
@@ -1872,14 +1872,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 26, 14, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Padding(padding: const EdgeInsets.only(left: 16, bottom: 10),
+                Padding(padding: const EdgeInsets.only(left: 16, bottom: 18),
                     child: Text(_secFocus ? 'Settings' : _sections[_setSec], style: ts(30, w: FontWeight.w700, c: Colors.white))),
                 Expanded(child: _secFocus
                     ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         for (var i = 0; i < _sections.length; i++) Padding(
                           padding: const EdgeInsets.only(bottom: 6),
                           child: row(
-                            height: 52,
+                            height: 60,
                             on: i == _setSec,
                             onTap: () => setState(() {
                               _pickSection(i);
