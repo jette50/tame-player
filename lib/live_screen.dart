@@ -32,6 +32,8 @@ enum Area { guide, menu, full, settings, dialog, input, side, tonight }
 
 const double kChW = 308;
 const Color kPanelLine = Color(0x47FFFFFF);
+/// Options under a heading: plain and a shade softer, so the bright bold heading stands apart.
+const Color _softInk = Color(0xFFD6D9DE);
 const Color _gold = Color(0xFFE8C57A); // rings and marks (page headings are white)
 const double _guideInset = 48;
 const double _heroTop = 30;
@@ -1823,7 +1825,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         return Padding(padding: const EdgeInsets.fromLTRB(0, 4, 0, 4), child: row(
           key: i == idx ? _setFocusKey : null, on: false, onTap: tap,
           child: (ink, quiet) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(it.label, style: ts(19, w: FontWeight.w500, c: ink)),
+            Text(it.label, style: ts(19, c: _softInk)),
             const SizedBox(height: 8),
             Row(children: [
             for (final e in _warmths.entries) Expanded(child: Container(
@@ -1842,7 +1844,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       return row(
         key: i == idx ? _setFocusKey : null, on: on, onTap: tap,
         child: (ink, quiet) => Row(children: [
-          Expanded(child: Text(it.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(19, w: FontWeight.w500, c: ink))),
+          Expanded(child: Text(it.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(19, c: on ? ink : _softInk))),
           if (value.isNotEmpty) ...[
             const SizedBox(width: 14),
             ConstrainedBox(constraints: const BoxConstraints(maxWidth: 195),
@@ -5059,19 +5061,19 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           padding: const EdgeInsets.fromLTRB(56, 120, 56, 46),
           decoration: const BoxDecoration(gradient: _fade),
           child: Row(children: [
-            ChannelBadge(ch: ch, w: 210, h: 140, fontSize: 64, plain: true),
-            const SizedBox(width: 36),
+            ChannelBadge(ch: ch, w: 172, h: 114, fontSize: 52, plain: true),
+            const SizedBox(width: 32),
             Expanded(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Text('${ch.num}', style: ts(24, w: FontWeight.w700, c: TameText.gold)),
+                  Text('${ch.num}', style: ts(22, w: FontWeight.w700, c: TameText.gold)),
                   const SizedBox(width: 12),
-                  Flexible(child: Text(app.nameOf(ch), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(24, c: TameText.about))),
-                  if (app.favs.contains(ch.id)) const Padding(padding: EdgeInsets.only(left: 10), child: FavMark(size: 24)),
+                  if (!noInfo) Flexible(child: Text(app.nameOf(ch), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(22, c: TameText.about))),
+                  if (app.favs.contains(ch.id)) const Padding(padding: EdgeInsets.only(left: 10), child: FavMark(size: 22)),
                 ]),
                 const SizedBox(height: 4),
                 Text(noInfo ? stationName(app.nameOf(ch)).$1 : splitTag(p.title).$1,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(50, w: FontWeight.w700, c: Colors.white, h: 1.2).copyWith(shadows: _lift)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(42, w: FontWeight.w700, c: Colors.white, h: 1.2).copyWith(shadows: _lift)),
                 const SizedBox(height: 4),
                 if (paused)
                   Text('Paused. Press Play to keep watching.', style: ts(21, w: FontWeight.w700, c: const Color(0xFFFF8A45)))
