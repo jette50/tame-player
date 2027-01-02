@@ -145,18 +145,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
   InputDecoration _dec(String hint) => InputDecoration(
         hintText: hint,
-        hintStyle: ts(16, c: const Color(0xFF8FA3B8)),
+        hintStyle: ts(16, c: const Color(0xFF6B7585)),
         filled: true,
-        fillColor: const Color(0xFF20395A),
+        fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         isDense: true,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFF3A5C85), width: 2),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: TP.orange, width: 2),
+          borderSide: const BorderSide(color: TP.orange, width: 3),
         ),
       );
 
@@ -203,9 +203,9 @@ class _LoginScreenState extends State<LoginScreen> {
       width: wide ? 580 : 420,
       padding: const EdgeInsets.fromLTRB(26, 18, 26, 16),
       decoration: BoxDecoration(
-        color: const Color(0xD91D3758),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0x24C9D2DC)),
+        color: const Color(0xFF042F52),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [BoxShadow(color: Color(0x4D0A1624), blurRadius: 30, offset: Offset(0, 14))],
       ),
       child: FocusTraversalGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -214,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if (_editing) ...[
             const SizedBox(height: 6),
             Text('Your favorites, hidden channels, reminders and settings all stay.',
-                style: ts(13.5, c: const Color(0xFFB8C8D8), h: 1.35)),
+                style: ts(13.5, c: const Color(0xFFC3C6CC), h: 1.35)),
           ],
           const SizedBox(height: 12),
           _field('Server address', _server, hint: 'e.g. http://provider.com:8080', autofocus: true, node: _serverNode),
@@ -246,7 +246,7 @@ class _LoginScreenState extends State<LoginScreen> {
             if (widget.addMode || _editing) ...[
               Expanded(
                 child: FilledButton(
-                  style: _btn(const Color(0xFF35577F), Colors.white),
+                  style: _btn(const Color(0xFFC9D1DB), const Color(0xFF042F52)),
                   onPressed: _busy ? null : () => Navigator.of(context).pop(),
                   child: const Text('Cancel'),
                 ),
@@ -255,14 +255,14 @@ class _LoginScreenState extends State<LoginScreen> {
             ],
             Expanded(
               child: FilledButton(
-                style: _btn(TP.orange, const Color(0xFF111111)),
+                style: _btn(const Color(0xFFC07A34), const Color(0xFF111111)),
                 onPressed: _submit, // stays on while it works, so the highlight doesn't jump away
                 child: Text(_busy ? 'Signing in…' : _editing ? 'Save' : (widget.addMode ? 'Add' : 'Sign in')),
               ),
             ),
           ]),
           const SizedBox(height: 10),
-          Text('Your login is saved only on this device.', style: ts(12.5, c: const Color(0xFF9FB2C7))),
+          Text('Your login is saved only on this device.', style: ts(12.5, c: const Color(0xFF9A9EA6))),
         ]),
       ),
     );
@@ -270,15 +270,15 @@ class _LoginScreenState extends State<LoginScreen> {
     final brand = Column(mainAxisSize: MainAxisSize.min, children: [
       Image.asset('assets/logo.png', width: wide ? 140 : 170),
       const SizedBox(height: 8),
-      BrandName(size: wide ? 34 : 40),
+      Row(mainAxisSize: MainAxisSize.min, children: [Text('GateCity ', style: ts(wide ? 34 : 40, w: FontWeight.w800, c: const Color(0xFF042F52))), Text('TV', style: ts(wide ? 34 : 40, w: FontWeight.w800, c: const Color(0xFFB9560F)))]),
       const SizedBox(height: 4),
-      Text('Live TV · Full TV Guide', style: ts(15, c: TP.dim2)),
+      Text('Live TV · Full TV Guide', style: ts(15, w: FontWeight.w600, c: const Color(0xFF2B3B50))),
     ]);
 
     return Scaffold(
-      backgroundColor: TP.bgBot,
+      backgroundColor: const Color(0xFF08090A),
       body: Container(
-        decoration: TP.background,
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment(-.5, -1), end: Alignment(.5, 1), colors: [Color(0xFFBFC4CC), Color(0xFFA6ACB6), Color(0xFFC3C8CF), Color(0xFF7F8794)], stops: [0, .35, .6, 1])),
         child: SafeArea(
           child: Stack(children: [
             Center(
@@ -303,7 +303,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     constraints: const BoxConstraints(maxWidth: 760),
                     padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
                     decoration: BoxDecoration(
-                      color: const Color(0xF20F2036),
+                      color: const Color(0xF2121316),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: TP.orange, width: 2),
                       boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 24, offset: Offset(0, 8))],
@@ -493,7 +493,7 @@ class _RemoteFieldState extends State<_RemoteField> {
       enableSuggestions: false,
       textInputAction: widget.action,
       keyboardType: widget.obscure ? TextInputType.visiblePassword : TextInputType.url,
-      style: ts(16),
+      style: ts(16, c: const Color(0xFF042F52)),
       cursorColor: TP.orange,
       decoration: widget.decoration,
       onTap: _startTyping,
