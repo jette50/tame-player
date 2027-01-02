@@ -741,6 +741,8 @@ class AppState extends ChangeNotifier {
     final before = [...accounts];
     try {
       await _try(a);
+      final id = returningId(_signedOut, a, inUse: {for (final x in accounts) x.key});
+      if (id != null) a = Account(id: id, name: a.name, server: a.server, user: a.user, pass: a.pass, alt: a.alt);
       accounts.removeWhere((x) => x.key == a.key);
       accounts.add(a);
       await _saveAccounts();
@@ -769,9 +771,34 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  List<Map<String, dynamic>> get _signedOut {
+    try {
+      return [for (final m in jsonDecode(_prefs.getString('signedout') ?? '[]') as List) Map<String, dynamic>.from(m as Map)];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// A login that was signed out and is coming back gets its old favorites and settings,
+  /// also when the provider's address was changed in between.
+  static String? returningId(List<Map<String, dynamic>> signedOut, Account a, {Set<String> inUse = const {}}) {
+    final mine = [for (final m in signedOut) if (m['user'] == a.user && !inUse.contains('${m['id']}')) m];
+    final here = {a.server.toLowerCase(), if (a.alt.isNotEmpty) a.alt.toLowerCase()};
+    for (final m in mine.reversed) {
+      if (here.contains('${m['server']}'.toLowerCase()) || here.contains('${m['alt']}'.toLowerCase())) return '${m['id']}';
+    }
+    // same username, new address: only when there is no doubt which one it was
+    return mine.length == 1 ? '${mine.first['id']}' : null;
+  }
+
   Future<void> removeActive() async {
     if (sample || acc == null) return;
-    accounts.removeAt(active);
+    // remember which saved favorites and settings were this login's (never the password)
+    final gone = accounts.removeAt(active);
+    await _prefs.setString('signedout', jsonEncode([
+      for (final m in _signedOut) if (m['id'] != gone.id) m,
+      {'id': gone.id, 'server': gone.server, 'alt': gone.alt, 'user': gone.user},
+    ]));
     await _saveAccounts();
     if (accounts.isEmpty) {
       active = -1;
