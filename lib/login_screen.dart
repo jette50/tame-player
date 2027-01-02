@@ -209,7 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       child: FocusTraversalGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text(_editing ? 'Change my login or web address' : (widget.addMode ? 'Add a subscription' : 'Sign in with Xtream Codes'),
+          Text(_editing ? 'Change login or web address' : (widget.addMode ? 'Add a subscription' : 'Sign in with Xtream Codes'),
               style: ts(20, w: FontWeight.w700)),
           if (_editing) ...[
             const SizedBox(height: 6),

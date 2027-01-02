@@ -1798,7 +1798,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           onTap: onTap,
           child: Container(
             constraints: BoxConstraints(minHeight: height),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            margin: const EdgeInsets.symmetric(vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(color: on ? Colors.white : null, borderRadius: BorderRadius.circular(10)),
             child: child(on ? const Color(0xFF1B2430) : Colors.white, on ? const Color(0xFF4A5566) : const Color(0xFFC9CDD3)),
@@ -1807,8 +1808,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     Widget line(int i) {
       final it = items[i];
       if (it.header) {
-        return Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-            child: Text(it.label, style: ts(16, w: FontWeight.w700, c: Colors.white)));
+        return Padding(padding: const EdgeInsets.fromLTRB(16, 26, 16, 10),
+            child: Text(it.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(24, w: FontWeight.w700, c: Colors.white)));
       }
       final on = !_secFocus && i == idx;
       void tap() {
@@ -1977,8 +1978,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         _eyeRow('Channel logos', 'logos', 'The pictures beside the channel names.'),
         _eyeRow('Program times', 'celltimes', 'The start and end time under each show.'),
         _SetItem('Clock', app.use24 ? '24-hour' : '12-hour', (d) => app.setUse24(!app.use24), ok: 'Change', help: '12-hour says 8:00 PM. 24-hour says 20:00.'),
-        _SetItem.header('History and favorites'),
-        _SetItem('Clear recent channels', app.recent.length == 1 ? '1 channel' : '${app.recent.length} channels', (d) {
+        _SetItem.header('Recent and favorites'),
+        _SetItem('Clear recent', app.recent.length == 1 ? '1 channel' : '${app.recent.length} channels', (d) {
           app.clearRecent();
           _toast('Recent channels cleared');
         }, button: true, ok: 'Clear', help: 'Empties the Recent row and the Recently watched playlist.'),
@@ -1989,14 +1990,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
         _choice('Full-screen picture', 'fsfit', 'fit', const {'fit': 'Fit', 'fill': 'Fill', 'movie': 'Zoom', 'stretch': 'Stretch'},
             help: 'Fit shows everything. Fill and Zoom take away black bars. Stretch pulls the picture to the edges.'),
         _SetItem.header('Sound and captions'),
-        _choice('Preferred audio language', 'alang', 'eng,en',
+        _choice('Audio language', 'alang', 'eng,en',
             const {'eng,en': 'English', 'spa,es': 'Spanish', 'fre,fra,fr': 'French', 'por,pt': 'Portuguese', 'kor,ko': 'Korean', 'chi,zho,zh': 'Chinese'},
             engine: true, help: 'The language you hear when a channel or movie has more than one.'),
         _choice('Default captions', 'subs', 'no', const {'no': 'Off', 'auto': 'On'},
             engine: true, help: 'Shows the words on the screen when a channel or movie has them.'),
         _choice('Caption size', 'capsize', 'l', const {'m': 'Medium', 'l': 'Large', 'xl': 'Extra large'},
             engine: true, help: 'How big the words are.'),
-        _SetItem.header('Stream troubleshooting'),
+        _SetItem.header('Troubleshooting'),
         _choice('Stream type', 'fmt', 'auto', const {'auto': 'Auto', 'ts': 'MPEG-TS', 'hls': 'HLS'},
             reopen: true, help: 'Try MPEG-TS or HLS if channels won\'t start. Auto is best for most people.'),
         ];
@@ -2021,7 +2022,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               : 'Use this subscription instead.',
         ),
       if (app.acc != null)
-        _SetItem('Change my login or web address', '›', (d) {
+        _SetItem('Change login', '›', (d) {
           // Settings stays open underneath, so Back comes back here and not to the guide.
           Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => LoginScreen(app: app, editIndex: app.active)))
@@ -5654,9 +5655,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                           )
                         else if (items[i].header)
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(30, 16, 30, 6),
-                            child: Text(items[i].label.toUpperCase(),
-                                style: ts(16, w: FontWeight.w700, c: const Color(0xFFD8D5D1)).copyWith(letterSpacing: .8)),
+                            padding: const EdgeInsets.fromLTRB(30, 24, 30, 8),
+                            child: Text(items[i].label, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                style: ts(23, w: FontWeight.w700, c: Colors.white)),
                           )
                         else
                           _setRow(items, i, idx, key: i == idx ? _setFocusKey : null),
