@@ -145,14 +145,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   InputDecoration _dec(String hint) => InputDecoration(
         hintText: hint,
-        hintStyle: ts(16, c: const Color(0xFF90949C)),
+        hintStyle: ts(16, c: const Color(0xFF8FA3B8)),
         filled: true,
-        fillColor: const Color(0xFF222429),
+        fillColor: const Color(0xFF20395A),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         isDense: true,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFF3B3E45), width: 2),
+          borderSide: const BorderSide(color: Color(0xFF3A5C85), width: 2),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
@@ -203,7 +203,7 @@ class _LoginScreenState extends State<LoginScreen> {
       width: wide ? 580 : 420,
       padding: const EdgeInsets.fromLTRB(26, 18, 26, 16),
       decoration: BoxDecoration(
-        color: const Color(0xFF191B1F),
+        color: const Color(0xD91D3758),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0x24C9D2DC)),
       ),
@@ -214,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if (_editing) ...[
             const SizedBox(height: 6),
             Text('Your favorites, hidden channels, reminders and settings all stay.',
-                style: ts(13.5, c: const Color(0xFFC3C6CC), h: 1.35)),
+                style: ts(13.5, c: const Color(0xFFB8C8D8), h: 1.35)),
           ],
           const SizedBox(height: 12),
           _field('Server address', _server, hint: 'e.g. http://provider.com:8080', autofocus: true, node: _serverNode),
@@ -246,7 +246,7 @@ class _LoginScreenState extends State<LoginScreen> {
             if (widget.addMode || _editing) ...[
               Expanded(
                 child: FilledButton(
-                  style: _btn(const Color(0xFF32353C), Colors.white),
+                  style: _btn(const Color(0xFF35577F), Colors.white),
                   onPressed: _busy ? null : () => Navigator.of(context).pop(),
                   child: const Text('Cancel'),
                 ),
@@ -255,14 +255,14 @@ class _LoginScreenState extends State<LoginScreen> {
             ],
             Expanded(
               child: FilledButton(
-                style: _btn(const Color(0xFFC07A34), const Color(0xFF111111)),
+                style: _btn(TP.orange, const Color(0xFF111111)),
                 onPressed: _submit, // stays on while it works, so the highlight doesn't jump away
                 child: Text(_busy ? 'Signing in…' : _editing ? 'Save' : (widget.addMode ? 'Add' : 'Sign in')),
               ),
             ),
           ]),
           const SizedBox(height: 10),
-          Text('Your login is saved only on this device.', style: ts(12.5, c: const Color(0xFF9A9EA6))),
+          Text('Your login is saved only on this device.', style: ts(12.5, c: const Color(0xFF9FB2C7))),
         ]),
       ),
     );
@@ -272,15 +272,13 @@ class _LoginScreenState extends State<LoginScreen> {
       const SizedBox(height: 8),
       BrandName(size: wide ? 34 : 40),
       const SizedBox(height: 4),
-      Text('Live TV · Full TV Guide', style: ts(15, c: const Color(0xFFC3C6CC))),
+      Text('Live TV · Full TV Guide', style: ts(15, c: TP.dim2)),
     ]);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF08090A),
+      backgroundColor: TP.bgBot,
       body: Container(
-        // calm charcoal: easy on the eyes in a dark room
-        decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.6), radius: 1.2,
-            colors: [Color(0xFF1C1E22), Color(0xFF101114), Color(0xFF08090A)], stops: [0, .45, 1])),
+        decoration: TP.background,
         child: SafeArea(
           child: Stack(children: [
             Center(
@@ -305,7 +303,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     constraints: const BoxConstraints(maxWidth: 760),
                     padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
                     decoration: BoxDecoration(
-                      color: const Color(0xF2121316),
+                      color: const Color(0xF20F2036),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: TP.orange, width: 2),
                       boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 24, offset: Offset(0, 8))],
