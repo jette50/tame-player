@@ -3004,6 +3004,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       });
       return;
     }
+    // scrolled away from what's playing: Back goes to that channel first, the next one opens the menu
+    if (_lost) {
+      setState(_toPlaying);
+      if (!_lost) return; // (if it can't be shown, carry on so Back never gets stuck)
+    }
     // Back at the current time is an alternate shortcut; no hidden header buttons.
     _openGuideMenu();
   }
@@ -4303,7 +4308,6 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     ('Search', Icons.search_rounded, () => _openInput('search')),
     ('Remote Guide', Icons.settings_remote_outlined, () => _openPanel('remote')),
     ('Settings', Icons.settings_outlined, _openSettings),
-    if (_lost) ('Current channel', Icons.play_arrow_rounded, () => setState(_toPlaying)),
     (app.sample ? 'Leave sample' : 'Exit', Icons.exit_to_app_rounded, _askExit),
   ];
 
