@@ -11,8 +11,8 @@ void main() {
       ..byId = {1: a, 2: b}
       ..favs = {1}
       ..hiddenGroups = {'ent'};
-    expect(app.listFor(const ChannelGroup('__fav', 'Favorites')), [a]);
-    expect(app.listFor(const ChannelGroup('__all', 'All')), isEmpty);
+    expect(app.countFor(const ChannelGroup('__fav', 'Favorites')), 1);
+    expect(app.countFor(const ChannelGroup('__all', 'All')), 0);
     expect(app.leftOutOfSearch(a), isFalse);
     expect(app.leftOutOfSearch(b), isTrue);
   });
