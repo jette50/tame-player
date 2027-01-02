@@ -1013,6 +1013,9 @@ class AppState extends ChangeNotifier {
     return l;
   }
 
+  /// Hiding a playlist never hides your favorites in it, in search either.
+  bool leftOutOfSearch(Channel c) => hiddenCh.contains(c.id) || (hiddenGroups.contains(c.catId) && !favs.contains(c.id));
+
   List<Channel> _listFor(ChannelGroup c) {
     if (c.id == '__all') {
       if (hiddenGroups.isEmpty && hiddenCh.isEmpty) return channels;

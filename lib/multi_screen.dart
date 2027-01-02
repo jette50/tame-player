@@ -435,7 +435,7 @@ class _MultiScreenState extends State<MultiScreen> with WidgetsBindingObserver {
     final hits = <(int, Channel)>[];
     if (!key.tooShort) {
       for (final c in app.channels) {
-        if (app.hiddenCh.contains(c.id) || app.hiddenGroups.contains(c.catId)) continue;
+        if (app.leftOutOfSearch(c)) continue;
         final f = key.fits(app.nameOf(c));
         if (f >= 0) hits.add((f * 2 + (app.favs.contains(c.id) ? 0 : 1), c));
       }
