@@ -1793,14 +1793,14 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
 
   /// Settings is a side panel: the five sections, and each one opens its own page in the same place.
   Widget _settingsScreen(List<_SetItem> items, int idx) {
-    Widget row({required bool on, required Widget Function(Color ink, Color quiet) child, required VoidCallback onTap, Key? key, double height = 58}) =>
+    Widget row({required bool on, required Widget Function(Color ink, Color quiet) child, required VoidCallback onTap, Key? key, double? height}) =>
         GestureDetector(
           key: key,
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
-            constraints: BoxConstraints(minHeight: height),
-            margin: const EdgeInsets.symmetric(vertical: 4),
+            constraints: BoxConstraints(minHeight: height ?? (items.length <= 6 ? 60 : 46)),
+            margin: EdgeInsets.symmetric(vertical: items.length <= 6 ? 5 : 2),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(color: on ? Colors.white : null, borderRadius: BorderRadius.circular(10)),
@@ -1810,7 +1810,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     Widget line(int i) {
       final it = items[i];
       if (it.header) {
-        return Padding(padding: const EdgeInsets.fromLTRB(16, 26, 16, 10),
+        return Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 8),
             child: Text(it.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(24, w: FontWeight.w700, c: Colors.white)));
       }
       final on = !_secFocus && i == idx;
