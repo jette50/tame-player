@@ -1845,7 +1845,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           Expanded(child: Text(it.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(19, w: FontWeight.w500, c: ink))),
           if (value.isNotEmpty) ...[
             const SizedBox(width: 14),
-            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 195),
                 child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(17, c: quiet))),
           ],
           if (it.eye case final open?)
