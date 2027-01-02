@@ -1009,8 +1009,11 @@ class AppState extends ChangeNotifier {
     if (sort == 'az') {
       return [...l]..sort((a, b) => nameOf(a).toLowerCase().compareTo(nameOf(b).toLowerCase()));
     }
-    if (sort == 'number') return [...l]..sort((a, b) => a.num.compareTo(b.num));
-    return l;
+    // "By number" (the usual setting) really is by number, not the order the provider happens to send
+    for (var i = 1; i < l.length; i++) {
+      if (l[i - 1].num > l[i].num) return [...l]..sort((a, b) => a.num.compareTo(b.num));
+    }
+    return l; // already in order: big lists aren't sorted again on every press
   }
 
   /// Hiding a playlist never hides your favorites in it, in search either.
